@@ -182,4 +182,9 @@
     <string name="tag_download_all">Download tag</string>
     <string name="toast_tag_downloading">Downloading #%1$s (%2$d)</string>
     <string name="toast_tag_all_downloaded">All streamable songs in #%1$s are already downloaded</string>
+
+    <!-- v2.1.1: Compact quick pills & secondary screen labels -->
+    <string name="quick_sound_short">Sound</string>
+    <string name="desk_stand_short">Desk</string>
+    <string name="search_kicker_jp">検索 · EXPLORE MUSIC</string>
 </resources>

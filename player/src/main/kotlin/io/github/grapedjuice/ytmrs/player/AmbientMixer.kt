@@ -50,22 +50,24 @@ class AmbientMixer(private val params: AmbientParams, rate: Int) {
     private val lfoStep = (2.0 * PI * 0.14 / sampleRate).toFloat()
 
     // Filter coefficients computed once for the stream's sample rate
-    private val rainLp = alphaFor(2600f)
-    private val rainHp = alphaFor(260f)
-    private val dropDecay = 1f - alphaFor(55f)
-    private val vinylLp = alphaFor(1500f)
-    private val vinylHp = alphaFor(3200f)
-    private val breezeLp = alphaFor(220f)
+    private val rainLp = alphaFor(2100f)
+    private val rainBedLp = alphaFor(420f)
+    private val rainHp = alphaFor(180f)
+    private val dropDecay = 1f - alphaFor(42f)
+    private val vinylLp = alphaFor(1350f)
+    private val vinylHp = alphaFor(2800f)
+    private val breezeLp = alphaFor(200f)
     private val dcBlock = 1f - alphaFor(25f)
 
     // Decorrelated stereo xorshift32 state
     private var rngL = 0x1A2B3C4D
     private var rngR = 0x5E6F7A8B
 
-    // Rain pink-noise & droplet states (L/R)
+    // Rain pink-noise, warm distant rain bed & soft droplet states (L/R)
     private var p0L = 0f; private var p1L = 0f; private var p2L = 0f
     private var p0R = 0f; private var p1R = 0f; private var p2R = 0f
     private var rLpL = 0f; private var rLpR = 0f
+    private var rBedL = 0f; private var rBedR = 0f
     private var rHpL = 0f; private var rHpR = 0f
     private var dropEnvL = 0f; private var dropEnvR = 0f
 
@@ -129,31 +131,33 @@ class AmbientMixer(private val params: AmbientParams, rate: Int) {
             AmbientKind.Rain -> {
                 val nL = nextNoiseL()
                 val nR = nextNoiseR()
-                // 3-pole pink noise approximation
+                // 3-pole pink noise approximation + warm distant low-mid rain bed
                 p0L = 0.997f * p0L + nL * 0.029f
                 p1L = 0.985f * p1L + nL * 0.032f
                 p2L = 0.950f * p2L + nL * 0.048f
-                val pinkL = (p0L + p1L + p2L + nL * 0.14f) * 1.45f
+                val pinkL = (p0L + p1L + p2L + nL * 0.11f) * 1.40f
                 rLpL += rainLp * (pinkL - rLpL)
+                rBedL += rainBedLp * (pinkL - rBedL)
                 rHpL += rainHp * (rLpL - rHpL)
-                val rainL = rLpL - rHpL
+                val rainL = (rLpL - rHpL) * 0.72f + rBedL * 0.52f
 
                 p0R = 0.997f * p0R + nR * 0.029f
                 p1R = 0.985f * p1R + nR * 0.032f
                 p2R = 0.950f * p2R + nR * 0.048f
-                val pinkR = (p0R + p1R + p2R + nR * 0.14f) * 1.45f
+                val pinkR = (p0R + p1R + p2R + nR * 0.11f) * 1.40f
                 rLpR += rainLp * (pinkR - rLpR)
+                rBedR += rainBedLp * (pinkR - rBedR)
                 rHpR += rainHp * (rLpR - rHpR)
-                val rainR = rLpR - rHpR
+                val rainR = (rLpR - rHpR) * 0.72f + rBedR * 0.52f
 
-                // Occasional soft raindrop ticks
-                if ((rngL and 0x1FFF) == 0) dropEnvL = 0.42f
-                if ((rngR and 0x1FFF) == 0) dropEnvR = 0.42f
+                // Soft rounded raindrop splashes
+                if ((rngL and 0x2FFF) == 0) dropEnvL = 0.34f
+                if ((rngR and 0x2FFF) == 0) dropEnvR = 0.34f
                 dropEnvL *= dropDecay
                 dropEnvR *= dropDecay
 
-                l = rainL + nL * dropEnvL * 0.35f
-                r = rainR + nR * dropEnvR * 0.35f
+                l = rainL + rLpL * dropEnvL * 0.45f
+                r = rainR + rLpR * dropEnvR * 0.45f
             }
 
             AmbientKind.Vinyl -> {

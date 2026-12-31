@@ -12,8 +12,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -85,7 +83,6 @@ import io.github.grapedjuice.ytmrs.player.KaraokeStrength
 import io.github.grapedjuice.ytmrs.player.PlayerState
 import io.github.grapedjuice.ytmrs.player.QueueItem
 import io.github.grapedjuice.ytmrs.player.QueueView
-import io.github.grapedjuice.ytmrs.player.Sleep
 import io.github.grapedjuice.ytmrs.player.YtmServices
 import io.github.grapedjuice.ytmrs.player.toTrack
 import io.github.grapedjuice.ytmrs.ui.Follow
@@ -295,8 +292,9 @@ internal val KaraokeMicIcon = icon(
 )
 
 /**
- * Compact scrollable 1-tap quick action pills surfaced directly inside Now Playing (both Portrait and Landscape):
- * Ambient Soundscapes Mixer, Karaoke Vocal Reduction, Timestamp Bookmarks, A-B Loop, Sleep Timer, and Desk Stand.
+ * Balanced 4-pill quick action bar surfaced directly inside Now Playing (both Portrait and Landscape):
+ * Sound/DSP (Ambient + Karaoke + Sleep shortcut), Track Bookmarks, A-B Loop, and Desk Stand.
+ * Always fits full-width with zero horizontal clipping.
  */
 @Composable
 internal fun NowPlayingQuickStrip(
@@ -309,72 +307,46 @@ internal fun NowPlayingQuickStrip(
     val services = YtmServices.get(context)
     val state by ui.player.state.collectAsState()
     val loop by services.abRepeat.state.collectAsState()
-    val sleep by ui.player.sleep.collectAsState()
     val jam by ui.player.jam.state.collectAsState()
     val ambKind by services.soundPrefs.ambientKind.collectAsState()
-    val ambLevel by services.soundPrefs.ambientLevel.collectAsState()
     val karaoke by services.soundPrefs.karaoke.collectAsState()
     val allBookmarks by services.bookmarks.state.collectAsState()
     val trackMarks = state.mediaId?.let { allBookmarks[it].orEmpty() }.orEmpty()
     val style = LocalSpec.current.style
     val pillShape = RoundedCornerShape(if (style == LookStyle.Walkman) 6.dp else 999.dp)
 
-    var sleepLeft by remember(sleep) { mutableStateOf(services.sleepTimer.minutesLeft()) }
-    LaunchedEffect(sleep) {
-        while (sleep is Sleep.After) {
-            delay(1000)
-            sleepLeft = services.sleepTimer.minutesLeft()
-        }
+    val dspActive = ambKind != AmbientKind.Off || karaoke != KaraokeStrength.Off
+    val dspLabel = when {
+        ambKind == AmbientKind.Rain -> stringResource(R.string.ambient_rain)
+        ambKind == AmbientKind.Vinyl -> stringResource(R.string.ambient_vinyl)
+        ambKind == AmbientKind.Breeze -> stringResource(R.string.ambient_breeze)
+        karaoke != KaraokeStrength.Off -> stringResource(R.string.karaoke_short)
+        else -> stringResource(R.string.quick_sound_short)
     }
-
-    val ambLabel = when (ambKind) {
-        AmbientKind.Off -> stringResource(R.string.ambient_rain)
-        AmbientKind.Rain -> stringResource(R.string.ambient_pill_active, stringResource(R.string.ambient_rain), ambLevel)
-        AmbientKind.Vinyl -> stringResource(R.string.ambient_pill_active, stringResource(R.string.ambient_vinyl), ambLevel)
-        AmbientKind.Breeze -> stringResource(R.string.ambient_pill_active, stringResource(R.string.ambient_breeze), ambLevel)
-    }
-    val bmLabel = if (trackMarks.isEmpty()) stringResource(R.string.bookmarks_add) else stringResource(R.string.bookmarks_count, trackMarks.size)
+    val dspIcon = if (ambKind == AmbientKind.Off && karaoke != KaraokeStrength.Off) KaraokeMicIcon else RainAmbienceIcon
+    val bmLabel = if (trackMarks.isEmpty()) stringResource(R.string.bookmarks_add) else "${trackMarks.size}"
     val abActive = loop != null
     val abLabel = when {
         loop == null -> stringResource(R.string.ab_loop_short)
         loop!!.end == null -> stringResource(R.string.ab_loop_start_only, formatTime((loop!!.start * 1000).toLong()))
-        else -> stringResource(
-            R.string.ab_loop_active,
-            formatTime((loop!!.start * 1000).toLong()),
-            formatTime((loop!!.end!! * 1000).toLong()),
-        )
-    }
-    val sleepActive = sleep != Sleep.Off
-    val sleepLabel = when (sleep) {
-        Sleep.Off -> stringResource(R.string.sleep_short)
-        Sleep.EndOfSong -> stringResource(R.string.sleep_end_short)
-        is Sleep.After -> stringResource(R.string.sleep_min_short, (sleepLeft ?: 0).coerceAtLeast(1))
+        else -> "A-B"
     }
 
     Row(
-        modifier = modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (!away) {
             QuickChip(
-                icon = RainAmbienceIcon,
-                label = ambLabel,
-                active = ambKind != AmbientKind.Off,
+                icon = dspIcon,
+                label = dspLabel,
+                active = dspActive,
                 enabled = !empty,
                 shape = pillShape,
+                modifier = Modifier.weight(1f),
             ) {
                 ui.openSound()
-            }
-            QuickChip(
-                icon = KaraokeMicIcon,
-                label = stringResource(R.string.karaoke_short),
-                active = karaoke != KaraokeStrength.Off,
-                enabled = !empty,
-                shape = pillShape,
-            ) {
-                val next = if (karaoke == KaraokeStrength.Off) KaraokeStrength.Medium else KaraokeStrength.Off
-                services.soundPrefs.setKaraoke(next)
             }
         }
         if (!away && !jam.guest) {
@@ -384,6 +356,7 @@ internal fun NowPlayingQuickStrip(
                 active = trackMarks.isNotEmpty(),
                 enabled = !empty && state.mediaId != null,
                 shape = pillShape,
+                modifier = Modifier.weight(1f),
             ) {
                 val tid = state.mediaId ?: return@QuickChip
                 val pos = ui.player.positionMs()
@@ -395,27 +368,18 @@ internal fun NowPlayingQuickStrip(
                 active = abActive,
                 enabled = !empty,
                 shape = pillShape,
+                modifier = Modifier.weight(1f),
             ) {
                 ui.openSheet { RepeatPartSheet() }
             }
         }
-        if (!away) {
-            QuickChip(
-                icon = Icons.Moon,
-                label = sleepLabel,
-                active = sleepActive,
-                enabled = !empty,
-                shape = pillShape,
-            ) {
-                if (jam.active) ui.toast(ui.string(R.string.jam_sleep_off)) else ui.show(Sheet.Sleep)
-            }
-        }
         QuickChip(
             icon = DeskStandIcon,
-            label = stringResource(R.string.desk_stand),
+            label = stringResource(R.string.desk_stand_short),
             active = ui.deskStand,
             enabled = !empty,
             shape = pillShape,
+            modifier = Modifier.weight(1f),
         ) {
             ui.openDeskStand()
         }
@@ -429,24 +393,25 @@ private fun QuickChip(
     active: Boolean,
     enabled: Boolean,
     shape: RoundedCornerShape,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val bg = if (active) Ytm.accentSoft else Ytm.npChip
     val fg = if (active) (if (Ytm.light) Ytm.accentText else PText) else PDim
     val border = if (active) Ytm.accent.copy(alpha = 0.65f) else Ytm.line
     Row(
-        modifier = Modifier
+        modifier = modifier
             .clip(shape)
             .background(bg)
             .border(1.dp, border, shape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .graphicsLayer { alpha = if (enabled) 1f else 0.4f }
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .padding(horizontal = 6.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
     ) {
-        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(14.dp))
-        Text(label, color = fg, style = tight(11.5.sp, if (active) FontWeight.Bold else FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(13.5.dp))
+        Text(label, color = fg, style = tight(11.sp, if (active) FontWeight.Bold else FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

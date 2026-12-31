@@ -117,4 +117,34 @@ class AyanaV21PlayerTest {
         store.clearTrack("vid1")
         assertTrue(store.forTrack("vid1").isEmpty())
     }
+
+    @Test
+    fun backupParts_includePersonalTagsAndTrackBookmarks() {
+        assertTrue("track_bookmarks.json must be backed up", BackupParts.known(BackupParts.BOOKMARKS))
+        assertTrue("ayana_personal_tags prefs must be backed up", BackupParts.settings("ayana_personal_tags"))
+    }
+
+    @Test
+    fun audioSpectrum_livelyResponseOnBroadbandLowLevelMusic() {
+        AudioSpectrum.reset()
+        val rate = 48_000
+        val frames = 512
+        val buf = java.nio.ByteBuffer.allocate(frames * 2 * 2).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        for (i in 0 until frames) {
+            // Realistic quiet broadband multi-tone (120 Hz bass + 880 Hz vocal + 5 kHz hi-hat @ ~0.08 amplitude)
+            val s = (
+                0.05 * sin(2.0 * PI * 120.0 * i / rate) +
+                0.05 * sin(2.0 * PI * 880.0 * i / rate) +
+                0.04 * sin(2.0 * PI * 5000.0 * i / rate)
+            ).toFloat()
+            val pcm = (s * 32767f).toInt().toShort()
+            buf.putShort(pcm)
+            buf.putShort(pcm)
+        }
+        buf.flip()
+        val bands = AudioSpectrum.computeBands(buf, rate, 2, isFloat = false)!!
+        assertEquals(AudioSpectrum.BAND_COUNT, bands.size)
+        val peak = bands.max()
+        assertTrue("Expected lively peak > 0.55 on realistic music, got $peak", peak > 0.55f)
+    }
 }

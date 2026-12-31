@@ -19,6 +19,10 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
@@ -528,7 +532,9 @@ private fun ArcCard(
         0f
     }
     val discAccent = Ytm.accent
+    val discOnAccent = Ytm.onAccent
     val discBg = Ytm.bg
+    val kanjiCols = remember(style) { io.github.grapedjuice.ytmrs.ui.ayana.kanjiVerticalFor(style).split('\n') }
     Box(
         Modifier.fillMaxSize().graphicsLayer {
             // A full-screen cover doesn't travel: the swipe's own picture is drawn over it.
@@ -594,37 +600,65 @@ private fun ArcCard(
                                 style = Stroke(2.5.dp.toPx()),
                             )
                         } else {
-                            // Signature Japanese CD Obi strip framing the left edge of the cover
-                            val obiW = 24.dp.toPx()
+                            // Authentic Japanese CD Obi strip with crisp vertical Kanji & subtle edge shadow
+                            val obiW = 26.dp.toPx()
                             drawRect(
-                                color = discAccent.copy(alpha = 0.92f * a),
+                                brush = Brush.verticalGradient(
+                                    listOf(
+                                        discAccent.copy(alpha = 0.96f * a),
+                                        androidx.compose.ui.graphics.lerp(discAccent, discBg, 0.24f).copy(alpha = 0.96f * a),
+                                    ),
+                                ),
                                 topLeft = Offset.Zero,
                                 size = Size(obiW, size.height),
                             )
+                            // Soft paper shadow cast by the Obi onto the album jacket
+                            drawRect(
+                                brush = Brush.horizontalGradient(
+                                    listOf(Color.Black.copy(alpha = 0.34f * a), Color.Transparent),
+                                    startX = obiW,
+                                    endX = obiW + 6.dp.toPx(),
+                                ),
+                                topLeft = Offset(obiW, 0f),
+                                size = Size(6.dp.toPx(), size.height),
+                            )
                             drawLine(
-                                color = Color.White.copy(alpha = 0.28f * a),
-                                start = Offset(obiW, 0f),
-                                end = Offset(obiW, size.height),
+                                color = Color.White.copy(alpha = 0.30f * a),
+                                start = Offset(obiW - 0.5.dp.toPx(), 0f),
+                                end = Offset(obiW - 0.5.dp.toPx(), size.height),
                                 strokeWidth = 1.dp.toPx(),
                             )
-                            // Minimalist center vinyl/obi dot emblem on the strip
+                            // Vertical Kanji typography: top "再生中", center dot, bottom theme Kanji (e.g. 青空)
+                            val cx = obiW / 2f
                             drawCircle(
-                                color = discBg.copy(alpha = 0.85f * a),
-                                radius = 3.5.dp.toPx(),
-                                center = Offset(obiW / 2f, size.height * 0.5f),
+                                color = discOnAccent.copy(alpha = 0.85f * a),
+                                radius = 2.6.dp.toPx(),
+                                center = Offset(cx, size.height * 0.50f),
                             )
-                            drawLine(
-                                color = discBg.copy(alpha = 0.55f * a),
-                                start = Offset(obiW / 2f, size.height * 0.16f),
-                                end = Offset(obiW / 2f, size.height * 0.36f),
-                                strokeWidth = 2.dp.toPx(),
-                            )
-                            drawLine(
-                                color = discBg.copy(alpha = 0.55f * a),
-                                start = Offset(obiW / 2f, size.height * 0.64f),
-                                end = Offset(obiW / 2f, size.height * 0.84f),
-                                strokeWidth = 2.dp.toPx(),
-                            )
+                            drawIntoCanvas { canvas ->
+                                val ink = discOnAccent.copy(alpha = 0.95f * a).toArgb()
+                                val tp = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                                    color = ink
+                                    textAlign = android.graphics.Paint.Align.CENTER
+                                    typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+                                    textSize = 11.5.dp.toPx()
+                                }
+                                val topChars = listOf("再", "生", "中")
+                                val topStart = size.height * 0.16f
+                                val topStep = 16.dp.toPx()
+                                topChars.forEachIndexed { i, ch ->
+                                    canvas.nativeCanvas.drawText(ch, cx, topStart + i * topStep, tp)
+                                }
+                                tp.textSize = 13.dp.toPx()
+                                val botStart = size.height * 0.64f
+                                val botStep = 18.dp.toPx()
+                                kanjiCols.forEachIndexed { i, ch ->
+                                    canvas.nativeCanvas.drawText(ch, cx, botStart + i * botStep, tp)
+                                }
+                                tp.textSize = 7.5.dp.toPx()
+                                tp.alpha = (180 * a).toInt().coerceIn(0, 255)
+                                canvas.nativeCanvas.drawText("HI-FI", cx, size.height - 14.dp.toPx(), tp)
+                            }
                         }
                     }
                 }

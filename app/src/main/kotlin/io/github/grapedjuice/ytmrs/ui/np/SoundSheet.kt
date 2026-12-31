@@ -42,6 +42,7 @@ import io.github.grapedjuice.ytmrs.player.AmbientKind
 import io.github.grapedjuice.ytmrs.player.AmbientParams
 import io.github.grapedjuice.ytmrs.player.KaraokeStrength
 import io.github.grapedjuice.ytmrs.player.Normalization
+import io.github.grapedjuice.ytmrs.player.Sleep
 import io.github.grapedjuice.ytmrs.player.SoundInfo
 import io.github.grapedjuice.ytmrs.player.SoundOrigin
 import io.github.grapedjuice.ytmrs.player.SoundPrefs
@@ -49,6 +50,7 @@ import io.github.grapedjuice.ytmrs.player.YtmServices
 import io.github.grapedjuice.ytmrs.ui.Icons
 import io.github.grapedjuice.ytmrs.ui.PlaceIcons
 import io.github.grapedjuice.ytmrs.ui.PlaceNote
+import io.github.grapedjuice.ytmrs.ui.Sheet
 import io.github.grapedjuice.ytmrs.ui.SheetTitle
 import io.github.grapedjuice.ytmrs.ui.Ui
 import io.github.grapedjuice.ytmrs.ui.Ytm
@@ -104,7 +106,45 @@ private fun SoundSheet(ui: Ui) {
             AmbientMixerCard(services.soundPrefs)
             Spacer(Modifier.height(10.dp))
             KaraokeControlCard(services.soundPrefs)
+            Spacer(Modifier.height(10.dp))
+            SleepTimerShortcutCard(ui, services)
         }
+    }
+}
+
+@Composable
+private fun SleepTimerShortcutCard(ui: Ui, services: YtmServices) {
+    val sleep by ui.player.sleep.collectAsState()
+    val jam by ui.player.jam.state.collectAsState()
+    val active = sleep != Sleep.Off
+    val statusText = when (sleep) {
+        Sleep.Off -> stringResource(R.string.ambient_off)
+        Sleep.EndOfSong -> stringResource(R.string.sleep_end_short)
+        is Sleep.After -> stringResource(R.string.sleep_min_short, (services.sleepTimer.minutesLeft() ?: 1).coerceAtLeast(1))
+    }
+    val shape = RoundedCornerShape(18.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .clip(shape)
+            .background(if (active) Ytm.accentSoft else Ytm.surface)
+            .border(1.dp, if (active) Ytm.accent.copy(alpha = 0.6f) else Ytm.line2, shape)
+            .clickable {
+                if (jam.active) {
+                    ui.toast(ui.string(R.string.jam_sleep_off))
+                } else {
+                    ui.closeSheet()
+                    ui.show(Sheet.Sleep)
+                }
+            }
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Moon, contentDescription = null, tint = if (active) Ytm.accentText else Ytm.dim, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(12.dp))
+        Text(stringResource(R.string.sleep_timer), color = Ytm.text, style = tight(14.sp, FontWeight.Bold), modifier = Modifier.weight(1f))
+        Text(statusText, color = if (active) Ytm.accentText else Ytm.dim, style = tight(12.5.sp, FontWeight.SemiBold))
     }
 }
 

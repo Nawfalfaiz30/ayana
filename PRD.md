@@ -333,4 +333,20 @@ Setiap rilis Ayana wajib melewati seluruh gerbang verifikasi berikut sebelum dis
   3. **Mode Karaoke (`KaraokeFilter.kt` di `SoundChain`):** filter Mid-Side Butterworth bandpass 250 Hz - 4 kHz tanpa alokasi memori per frame (`Halus 40%`, `Sedang 65%`, `Kuat 85%`) dengan tombol cepat di `SoundSheet`, Now Playing, dan `AyanaLyricsBar`.
   4. **Partikel Atmosfer per Tema (`AyanaParticles.kt`):** kanvas ringan bertema (gerimis Aozora, gelembung Shinkai, kunang-kunang Matcha, kelopak Sakura, bintang Yozora, debu metalik Walkman), dapat dimatikan di Setelan Tema, otomatis berhenti saat pause atau Reduce Motion aktif.
   5. **Kartu Mini-Recap PNG & Unduh Massal Tag (`MiniRecapCard.kt` & `PersonalTagsUi.kt`):** generator poster ringkasan 1080x1350 untuk rentang 7 hari / 30 hari / tahun / semua langsung dari `StatsPage` (simpan ke `Pictures/Ayana` atau bagikan via `ShareFiles`) serta tombol 1-ketuk `Unduh tag` untuk mengantrekan seluruh lagu streaming dalam satu Tag Pribadi.
-- **Rilis Terverifikasi:** `rilis/ayana-2.1.0-arm64-v8a.apk` (6,05 MB, `versionCode 20100`, `SHA-256 044511887e0647f15ad358cbac908e384e52c962f91339eef84d238085c5cabb`, signed keystore Ayana `CN=Ayana, O=Nawfal Ulinnuha Faiz, C=ID`).
+- **Rilis Terverifikasi (`v2.1.0`):** `rilis/ayana-2.1.0-arm64-v8a.apk` (6,05 MB, `versionCode 20100`, `SHA-256 044511887e0647f15ad358cbac908e384e52c962f91339eef84d238085c5cabb`, signed keystore Ayana `CN=Ayana, O=Nawfal Ulinnuha Faiz, C=ID`).
+
+---
+
+### Fase 5.1: Perbaikan Layout Now Playing, Visualizer AGC, Pita Obi Kanji & Cadangan (`v2.1.1`, Selesai 31 Desember 2026)
+
+- **Perbaikan Tumpukan Tombol Now Playing (`NowPlayingLayer.kt` & `AyanaLandscape.kt`):**
+  - Menambatkan posisi `transportTop` ke batas atas `NowPlayingQuickStrip` (bukan `ActionsInk` di bawahnya) dengan clamp aman `maxPlay`, sehingga tombol Putar/Jeda tidak lagi menimpa strip aksi cepat pada layar tinggi (Poco X7 Pro) sekaligus tetap memenuhi ruang layar kecil (`FullCoverScreenTest.onASmallPhone` lulus).
+  - Mengganti 6 pil geser yang terpotong di tepi kanan (`Loop A-E`) menjadi 4 pil penuh simetris `weight(1f)` (`Suara`, `Tandai`, `Loop A-B`, `Meja`) tanpa scroll horizontal, dan menambahkan kartu pintasan `Timer tidur` langsung di dalam `SoundSheet.kt` agar tetap 1 ketuk dari `Suara`.
+- **Peningkatan Visual & Audio Real-Time:**
+  - **Pita Obi CD Vertikal (`CoverStage.kt`):** pita kiri `26 dp` bergradien, bayangan kertas `6 dp`, dan tipografi Kanji vertikal (`再生中` + Kanji tema `青空`/`深海`/`抹茶`/`夜空` + label `HI-FI`).
+  - **Visualizer Spektrum 24-Pita (`AudioSpectrum.kt` & `NowPlayingLayer.kt`):** beralih dari subsampling strided ke 256 frame kontigu (menjaga Nyquist penuh 48 kHz), ditambah AGC adaptif + kurva log musikal + tilt treble dan tinggi bar `22 dp` agar bar bergerak dinamis pada musik pelan maupun kencang.
+  - **DSP Hujan Lebih Hangat (`AmbientMixer.kt`):** menambah lapisan dasar hujan jauh 420 Hz dan amplop rintik yang lebih bulat untuk kenyamanan earphone.
+- **Cadangan Data & Poles Layar Sekunder:**
+  - `BackupFile.kt`: memasukkan `track_bookmarks.json` ke `BackupParts.FILES` agar Penanda Waktu ikut tercakup otomatis dalam Backup/Restore (bersama `ayana_personal_tags` yang sudah tercakup di `BackupParts.settings`).
+  - `SearchScreen.kt` & `SettingsScreen.kt`: menambah kicker editorial Jepang (`検索 · JELAJAH MUSIK`) di Cari dan pil status tema interaktif (`青空 · v2.1.1`) di tajuk Setelan yang melompat langsung ke Setelan Tema.
+- **Rilis Terverifikasi (`v2.1.1`):** `rilis/ayana-2.1.1-arm64-v8a.apk` (6,05 MB, `versionCode 20101`, `SHA-256 361b523021a4cec5ddcac8f8787b848905eeba751f891cf12682fe387bfac23a`, signed keystore Ayana `CN=Ayana, O=Nawfal Ulinnuha Faiz, C=ID`).

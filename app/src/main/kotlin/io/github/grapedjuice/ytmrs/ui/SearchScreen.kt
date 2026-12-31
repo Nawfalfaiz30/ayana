@@ -266,16 +266,30 @@ fun SearchScreen(model: AppModel, player: PlayerController, state: PlayerState, 
         }
         LazyColumn(state = list, modifier = Modifier.fillMaxSize().underGlass().then(fadeIn).imePadding(), contentPadding = dockPadding()) {
             item(key = "title") {
-                Text(
-                    stringResource(R.string.search_title),
-                    color = Ytm.text,
-                    fontSize = 32.sp,
-                    lineHeight = 1.1.em,
-                    letterSpacing = lookSpacing((-0.035).em),
-                    fontWeight = lookWeight(FontWeight.ExtraBold),
+                Column(
                     modifier = Modifier.onSizeChanged { titleHeight = it.height }.statusBarsPadding()
                         .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 10.dp),
-                )
+                ) {
+                    if (LocalSpec.current.style.isAyana) {
+                        Text(
+                            stringResource(R.string.search_kicker_jp),
+                            color = Ytm.accentText,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.08.em,
+                            maxLines = 1,
+                            modifier = Modifier.padding(bottom = 2.dp),
+                        )
+                    }
+                    Text(
+                        stringResource(R.string.search_title),
+                        color = Ytm.text,
+                        fontSize = 32.sp,
+                        lineHeight = 1.1.em,
+                        letterSpacing = lookSpacing((-0.035).em),
+                        fontWeight = lookWeight(FontWeight.ExtraBold),
+                    )
+                }
             }
             // Room for the field, drawn over the list.
             item(key = "field") { Spacer(Modifier.height(fieldHeight + 8.dp)) }

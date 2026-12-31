@@ -1,7 +1,12 @@
 package io.github.grapedjuice.ytmrs.ui.settings
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -9,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,23 +23,32 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.grapedjuice.ytmrs.BuildConfig
 import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.ui.AppModel
 import io.github.grapedjuice.ytmrs.ui.GlassHeader
 import io.github.grapedjuice.ytmrs.ui.LocalMotion
+import io.github.grapedjuice.ytmrs.ui.LocalSpec
 import io.github.grapedjuice.ytmrs.ui.LocalUi
+import io.github.grapedjuice.ytmrs.ui.LookStyle
 import io.github.grapedjuice.ytmrs.ui.PageTitle
+import io.github.grapedjuice.ytmrs.ui.Route
 import io.github.grapedjuice.ytmrs.ui.SettingsPage
 import io.github.grapedjuice.ytmrs.ui.Ytm
+import io.github.grapedjuice.ytmrs.ui.ayana.kanjiBadge
 import io.github.grapedjuice.ytmrs.ui.glass.underGlass
 import io.github.grapedjuice.ytmrs.ui.headerScroll
 import io.github.grapedjuice.ytmrs.ui.pageEndPadding
 import io.github.grapedjuice.ytmrs.ui.statusTop
+import io.github.grapedjuice.ytmrs.ui.tight
 
 /** Settings and its pages, each a list under a header with Back. */
 @Composable
@@ -56,7 +71,35 @@ fun SettingsScreen(page: SettingsPage, model: AppModel) {
         CompositionLocalProvider(LocalFoundSetting provides found) {
             LazyColumn(state = list, modifier = Modifier.underGlass().fillMaxSize().imePadding(), contentPadding = pageEndPadding()) {
                 item(key = "title") {
-                    Box(Modifier.padding(top = statusTop() + 60.dp)) { PageTitle(title) }
+                    val style = LocalSpec.current.style
+                    if (page == SettingsPage.Root && style.isAyana) {
+                        val badgeShape = RoundedCornerShape(if (style == LookStyle.Walkman) 6.dp else 999.dp)
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = statusTop() + 60.dp, end = 16.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(Modifier.weight(1f)) { PageTitle(title) }
+                            Box(
+                                Modifier
+                                    .padding(bottom = 12.dp)
+                                    .clip(badgeShape)
+                                    .background(Ytm.accentSoft)
+                                    .border(1.dp, Ytm.line2, badgeShape)
+                                    .clickable { ui.go(Route.Settings(SettingsPage.Theme)) }
+                                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                            ) {
+                                Text(
+                                    "${style.kanjiBadge} · v${BuildConfig.VERSION_NAME}",
+                                    color = Ytm.accentText,
+                                    style = tight(11.sp, FontWeight.Bold),
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    } else {
+                        Box(Modifier.padding(top = statusTop() + 60.dp)) { PageTitle(title) }
+                    }
                 }
                 if (page == SettingsPage.Root) rootItems(model) else section?.let { s -> item(key = page.name) { s.content(model) } }
             }

@@ -175,7 +175,7 @@ internal fun NowPlayingLayer(
                         Meta(state, queue, ui, empty, song)
                         if (look.visualizer) {
                             Spacer(Modifier.height(8.dp))
-                            AyanaSpectrumBar(playing = state.isPlaying && awake, enabled = true, height = 18.dp)
+                            AyanaSpectrumBar(playing = state.isPlaying && awake, enabled = true, height = 22.dp)
                         }
                         Spacer(
                             Modifier.height(if (look.visualizer) 8.dp else 16.dp).onGloballyPositioned { gap ->
@@ -200,7 +200,7 @@ internal fun NowPlayingLayer(
                         }
                     }
                     Column(Modifier.padding(horizontal = 24.dp)) {
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(8.dp))
                         NowPlayingQuickStrip(ui = ui, empty = empty, away = state.computer != null)
                         Spacer(Modifier.height(8.dp))
                         Actions(ui, queue, empty, away = state.computer != null)
@@ -233,11 +233,15 @@ internal fun NowPlayingLayer(
                     cover.place((width - side) / 2, ((room - up - side) / 2f).roundToInt() + 4.dp.roundToPx())
                     top.place(0, room - up)
                     val rowAt = room + top.height + mid.height
-                    // Between what is seen over and under it: the times' digits, and the row's boxes or bare icons.
+                    // Between the seek bar times and the top of NowPlayingQuickStrip (never down to ActionsInk below the strip,
+                    // which caused the Play/Pause button to overlap NowPlayingQuickStrip on tall screens).
                     val times = top[TimesBaseline].takeIf { it != AlignmentLine.Unspecified } ?: top.height
-                    val row = bottom[ActionsInk].takeIf { it != AlignmentLine.Unspecified } ?: ROW_GAP.roundToPx()
                     val gap = TRANSPORT_GAP.roundToPx()
-                    val play = transportTop(room - up + times, rowAt + row, mid.height - gap, least = room - up + top.height + gap)
+                    val transportH = mid.height - gap
+                    val stripTop = rowAt + 8.dp.roundToPx()
+                    val maxPlay = (stripTop - transportH - 6.dp.roundToPx()).coerceAtLeast(room - up + top.height + gap)
+                    val play = transportTop(room - up + times, stripTop, transportH, least = room - up + top.height + gap)
+                        .coerceAtMost(maxPlay)
                     mid.place(0, play - gap)
                     bottom.place(0, rowAt)
                 }
@@ -277,9 +281,8 @@ internal fun LyricsOver(fade: LyricsFade, layer: @Composable () -> Modifier, con
 /** The room the cover always has around it, over and under together. */
 private val COVER_AIR = 40.dp
 
-/** The least between the seek bar and the transport, and the room kept over the row of buttons. */
+/** The least between the seek bar and the transport. */
 private val TRANSPORT_GAP = 10.dp
-private val ROW_GAP = 16.dp
 
 /**
  * How far the title and the seek bar are lifted off their place over the bottom row, for the [spare] room between

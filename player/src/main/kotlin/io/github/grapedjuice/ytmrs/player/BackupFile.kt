@@ -86,6 +86,7 @@ internal object BackupParts {
     const val SOUNDS = "song_sounds.json"
     const val RESUME = "resume_points.json"
     const val RECOGNIZED = "recognized.json"
+    const val BOOKMARKS = "track_bookmarks.json"
 
     /** The audio sources, without the addresses that may hold a secret. */
     const val SOURCES = "sources.json"
@@ -97,7 +98,7 @@ internal object BackupParts {
     const val SIGN_INS = "sign-ins.json"
 
     /** The files taken from the app's folder as they are. */
-    val FILES = listOf(LIKES, PLAYLISTS, RECENT, COUNTS, PLAYS, SOUNDS, RESUME, RECOGNIZED, WAITING)
+    val FILES = listOf(LIKES, PLAYLISTS, RECENT, COUNTS, PLAYS, SOUNDS, RESUME, RECOGNIZED, BOOKMARKS, WAITING)
 
     /**
      * The settings files that stay with the phone: what it has downloaded, where its own backups and saved songs go, which phone it is to a computer,
