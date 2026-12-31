@@ -1,305 +1,140 @@
 <div align="center">
-  <img src="docs/readme/icon.png" alt="Aeri app icon" width="96">
-  <h1>Aeri</h1>
-  <p><strong>YouTube Music in a native Android app.</strong></p>
-  <p>Built in Kotlin with Jetpack Compose and Media3. The phone companion to <a href="https://github.com/grapedjuice/aeri">Aeri for Windows, macOS and Linux</a>.</p>
+  <img src="docs/branding/ayana_icon_d3_master.png" alt="Ayana app icon" width="104">
+  <h1>Ayana</h1>
+  <p><strong>A personal, Japanese-inspired native Android YouTube Music &amp; local audio player.</strong></p>
+  <p>Built with Kotlin, Jetpack Compose, Media3, and embedded QuickJS-ng. Customized fork of <a href="https://github.com/grapedjuice/aeri-mobile">grapedjuice/aeri-mobile</a> under GPL-3.0.</p>
 
   <p>
-    <a href="https://github.com/grapedjuice/aeri-mobile/releases"><img src="https://img.shields.io/github/v/release/grapedjuice/aeri-mobile?include_prereleases&filter=v*&style=flat-square&color=ff4e45" alt="Latest release"></a>
-    <img src="https://img.shields.io/badge/platform-Android%208.0%2B-333?style=flat-square" alt="Platform: Android 8.0 or later">
-    <img src="https://img.shields.io/badge/license-GPL--3.0-333?style=flat-square" alt="License: GPL-3.0">
-    <a href="https://ko-fi.com/grapedjuice"><img src="https://img.shields.io/badge/Ko--fi-support-ff4e45?style=flat-square&logo=kofi&logoColor=white" alt="Support on Ko-fi"></a>
-    <a href="https://discord.gg/wj9ycNgHV6"><img src="https://img.shields.io/badge/Discord-join-5865f2?style=flat-square&logo=discord&logoColor=white" alt="Join the Discord"></a>
+    <img src="https://img.shields.io/badge/version-2.1.1-38bdf8?style=flat-square" alt="Version: 2.1.1">
+    <img src="https://img.shields.io/badge/platform-Android%208.0%2B-1e293b?style=flat-square" alt="Platform: Android 8.0 or later">
+    <img src="https://img.shields.io/badge/ABI-arm64--v8a-1e293b?style=flat-square" alt="ABI: arm64-v8a">
+    <img src="https://img.shields.io/badge/license-GPL--3.0-1e293b?style=flat-square" alt="License: GPL-3.0">
   </p>
 
   <p>
-    <a href="https://aerimusic.app/">Website</a> ·
-    <a href="https://github.com/grapedjuice/aeri-mobile/releases">Download</a> ·
-    <a href="#features">Features</a> ·
-    <a href="#screenshots">Screenshots</a> ·
-    <a href="#installation">Installation</a> ·
-    <a href="#building-from-source">Build from source</a> ·
-    <a href="https://github.com/grapedjuice/aeri-mobile/discussions/1">Roadmap</a> ·
-    <a href="https://github.com/grapedjuice/aeri">Desktop app</a> ·
-    <a href="https://discord.gg/wj9ycNgHV6">Discord</a>
+    <a href="#overview">Overview</a> ·
+    <a href="#whats-different-in-ayana">What's Different</a> ·
+    <a href="#themes--visual-identity">Themes</a> ·
+    <a href="#audio-dsp--listening-tools">Audio &amp; DSP</a> ·
+    <a href="#building-from-source">Build &amp; Release</a> ·
+    <a href="#modules">Modules</a> ·
+    <a href="#attribution--license">License</a>
   </p>
 </div>
 
-<p align="center">
-  <img src="docs/readme/hero.webp" alt="Aeri on three phones in its default look: the Home page, Now Playing with the cure by Olivia Rodrigo, and the song's word-synced lyrics" width="100%">
-</p>
+## Overview
 
-## Why Aeri
+**Ayana** (`app.ayana.music`) is a personal native Android music player forked from [Aeri Mobile](https://github.com/grapedjuice/aeri-mobile) (upstream base commit `cf153c7`) and customized by **Nawfal Ulinnuha Faiz**.
 
-Aeri isn't the YouTube Music website in a wrapper. Every page is drawn by the app itself and Media3 plays the music, with crossfade, a 10-band equalizer and word-by-word lyrics from several sources built in.
+Rather than wrapping a web view, every screen is rendered natively in Jetpack Compose and powered by Media3 with an in-process PCM DSP chain. Ayana removes dependency on upstream private services, adds full Indonesian (`id-ID`) localization alongside English, introduces a cohesive Japanese editorial visual system across portrait, landscape, and desk-stand layouts, and bundles offline audio DSP and library tools built for daily listening.
 
-| | Aeri |
+| Spec | Detail |
 | --- | --- |
-| Download | About 5 MB |
-| Interface | Native, in Jetpack Compose |
-| Web page inside | Only Google's own, to sign in |
-| Works without an account | Yes, with likes and playlists kept on the phone |
-| Analytics or crash reporting | None |
+| Package ID | `app.ayana.music` |
+| Current Release | `v2.1.1` (`versionCode 20101`) |
+| APK Footprint | ~6.05 MB (`arm64-v8a`, signed release build) |
+| Minimum / Target SDK | Android 8.0 (`minSdk 26`) / Android 17 (`targetSdk 37`) |
+| Stack | Kotlin 2.5, Jetpack Compose, Media3 1.11, QuickJS-ng (NDK 27.3.13750724) |
+| Localization | Indonesian (`values-in`) and English (1,838 validated strings) |
+| Telemetry / Analytics | None |
 
-## Table of contents
+## What's Different in Ayana
 
-- [Why Aeri](#why-aeri)
-- [Features](#features)
-- [Screenshots](#screenshots)
-- [Installation](#installation)
-- [Usage](#usage)
-- [Building from source](#building-from-source)
-- [Notes](#notes)
-- [Contributing](#contributing)
-- [License](#license)
+### Privacy, Independence & Core Hardening
+- **Zero private upstream proxy calls:** Requests to the private `lyrics.aerimusic.app` proxy are disconnected by default; Ayana fetches lyrics directly from public sources (Unison, LRCLib, YouTube Music, and NetEase when enabled).
+- **Private build update control:** Self-update checks are controlled by `BuildConfig.UPDATE_REPO` and disabled by default for private local releases.
+- **Google sign-in hardening:** Hardened WebView cookie capture and session handling in `SignInActivity`.
+- **Full Indonesian UI:** Complete `values-in` translation across 40 resource files validated by `scripts/validate_strings.py`.
 
-## Features
+### Themes & Visual Identity
+- **6 Curated Japanese Themes × 3 Brightness Modes (Dark, OLED Black, Light):**
+  - **Aozora Blue (`青空`):** Sky cobalt dark (`#060D1C` / `#38BDF8`) & Aozora Mist light (`#EFF6FC`).
+  - **Shinkai Ocean (`深海`):** Deep sea teal (`#041217` / `#2DD4BF`) & Shinkai Pearl light (`#EEF8F7`).
+  - **Matcha Forest (`抹茶`):** Kyoto emerald matcha (`#07130E` / `#34D399`) & Matcha Washi light (`#F2F7F3`).
+  - **Yozora Hi-Fi (`夜空`):** Midnight indigo & amethyst (`#080B18` / `#B983FF`) & Washi Daylight light (`#F6F3EC`).
+  - **Sakura Glass (`桜`):** Twilight plum & sakura petal (`#120A1A` / `#F472B6`) & Sakura Dawn light (`#FDF6F9`).
+  - **Walkman Disc (`録音`):** Sharp Hi-Fi geometry (`#0E1014` / `#F59E0B`), spinning CD disc artwork, & Walkman Silver light (`#ECEEF2`).
+  - Classic styles (`Ayana`, `Material You`, `Liquid Glass`), custom hex accent picker, and JSON theme/EQ export-import remain available.
+- **Distinct Home, Library & Now Playing Identity:**
+  - Horizontal **Obi-Strip Hero** card (`142 dp`), 2-column compact **Speed Dial** with header shuffle pill, **Obi-Sleeve** mix cards, and a **Unified Bottom Hi-Fi Deck** in portrait mode.
+  - **Vertical 26 dp Japanese CD Obi Strip** with Kanji typography (`再生中` + active theme Kanji + `HI-FI`) and paper shadow directly on Now Playing covers (`Aozora`, `Shinkai`, `Matcha`, `Yozora`).
+  - Balanced **4-pill full-width Quick Strip** (`Sound`, `Bookmark`, `A-B Loop`, `Desk`) with zero clipping and a 1-tap Sleep Timer shortcut inside `SoundSheet`.
+  - **Library Quick Cards** (`Local files` and `Personal tags`) plus subtle Japanese editorial accents in Search and Settings.
+  - **Home Screen Widgets:** Japanese Obi-Strip 4×2 card and 4×1 strip widgets matching the active theme.
 
-**Listening**
-- **Your music feed:** quick picks, your mixes, mood filters and a speed dial you can pin songs, albums, playlists and artists to. Hide Home's sections or change their order.
-- **Search and explore:** songs, videos, albums, artists and playlists, plus moods and genres, charts and new releases. Paste or share a link from YouTube Music, YouTube, Spotify, Apple Music, Shazam or TikTok to find what it names.
-- **Your library:** liked songs, playlists, albums, artists, uploads and history from your account. Upload your own songs too. Give a playlist a picture of your own. Signed out, likes and playlists are kept on the phone. Turn on podcasts to see shows and episodes too.
-- **Song lists:** find, sort or pick several songs in a playlist or album, and drag to reorder the queue and your own playlists. Save the queue as a playlist.
-- **Playback:** song radio, shuffle, Smart shuffle (songs like the one playing mixed in), repeat, repeat a part of a song, autoplay, gapless playback, fade or crossfade of 1 to 12 seconds, skip silence, and a sleep timer that can fade out or finish the song.
-- **Sound:** a 10-band equalizer with ready-made presets, your own, and AutoEq curves for your headphones. It can be kept separately for the phone's speaker, wired headphones and each Bluetooth device. Volume normalization, crossfeed, mono, balance and a night mode are there too.
-- **Speed and effects:** 0.5× to 2×, with or without changing the pitch, transpose up to an octave either way, and reverb. A song can remember its own sound.
-- **Sound quality:** about 130 kbps, or 256 kbps with YouTube Premium. Data saver picks smaller streams, and mobile data can have its own setting.
-- **Your own audio sources:** add one, and songs play from it when it has them, lossless included, in the quality you pick where a source has several. Aeri comes with none.
-- **Songs, not music videos:** an official music video plays as its album recording when there is one. For the videos that are left, you can turn on skipping of the parts without music, as marked by SponsorBlock.
-- **Recognize a song:** the button in the search box listens for up to 12 seconds and finds what is playing around you.
-- **Explicit songs:** marked with an E. Hide explicit leaves them out of lists and autoplay, and YouTube's Restricted mode can be turned on as well. You can also hide any song or artist.
-- **Downloads:** songs, albums and playlists for listening offline, in AAC or Opus, on Wi-Fi only unless you allow mobile data. Signed in, songs you like can download by themselves. Lyrics are fetched along when there are any, and kept for up to 28 days. Smart downloads, off at first, keeps the songs you play most on the phone. Keep a playlist downloaded, and songs added to it later download too. Songs you download can also be saved as files in a folder you choose.
-- **Comments:** read a song's comments and replies from Now Playing. Signed in, you can comment, reply and like.
+### Landscape Mode & Adaptive Desk Stand
+- **Full Landscape Support:** Responsive `AyanaNavRail` (display-cutout safe) and a 2-pane **Split-Screen Now Playing** view (artwork, visualizer, transport, and quick strip on the left; 3-layer lyrics and queue tabs on the right).
+- **Adaptive Desk Stand:** Dedicated ambient display supporting both landscape and portrait orientations with a live large clock, date, audio codec telemetry, Obi artwork, active 3-layer lyrics card, 24-band spectrum bar, and optional `KeepScreenOn`.
 
-**Lyrics and looks**
-- **Synced lyrics:** word by word where a source has it, from Better Lyrics, Unison, BiniLyrics, QQ Music, KuGou, LRCLib and YouTube Music, and NetEase Cloud Music if you turn it on. Put the sources in your own order, search by hand or open a lyrics file.
-- **Read along:** romanization, translation into 22 languages, and a timing offset for all songs or a single one. Text size, weight, alignment, spacing and movement can be changed.
-- **Lyrics to share:** hold a line to pick it, then copy up to five lines or share them as a picture. Turn the lyrics sideways to fill the screen.
-- **Three looks:** Aeri is the default: pure black, with the accent, Now Playing and the lyrics in the album art's colors. Material You takes its colors from your wallpaper (Android 12 or later) or the album art. Liquid Glass puts clear glass over the album art's colors.
-- **Your colors:** Aeri and Liquid Glass follow the album art, and Material You follows your wallpaper or the album art. Or pick one of six fixed colors, red among them. Corner size, text size, the background and motion are adjustable, and Material You and Liquid Glass come in light, dark and black.
+### Audio DSP & Listening Tools
+- **Offline Procedural Ambient Mixer (`AmbientMixer`):** Real-time synthesized background soundscapes (`Off`, `Rain`, `Vinyl`, `Breeze`) mixed at 0-40% directly inside Media3's `SoundChain` with zero external audio assets and full AudioFocus stability.
+- **Real-Time Karaoke Vocal Reduction (`KaraokeFilter`):** Allocation-free Mid-Side Butterworth bandpass filter (`250 Hz - 4 kHz`) with `Soft (40%)`, `Medium (65%)`, and `Strong (85%)` presets accessible from `SoundSheet`, Now Playing, and the lyrics bar.
+- **24-Band PCM Spectrum Visualizer (`AudioSpectrum`):** Reads 256 contiguous PCM frames directly from `SoundAudioProcessor` (preserving full 48 kHz Nyquist, no microphone permission needed) with adaptive AGC peak tracking and musical log scaling.
+- **Atmospheric Theme Particles (`AyanaParticlesOverlay`):** Lightweight per-theme particle layer (Aozora drizzle, Shinkai bubbles, Matcha fireflies, Sakura petals, Yozora stars, Walkman metallic dust) that pauses automatically when playback stops or Reduce Motion is enabled.
+- **Timestamp Bookmarks & 1-Tap A-B Loop:** Save named timestamps per track (`track_bookmarks.json`, automatically included in Backup/Restore), see pins directly on the `SeekBar`, jump with 1 tap, or convert any two bookmarks straight into an A-B loop.
+- **3-Layer Japanese Lyrics & Permanent Offline Lyrics:** Toggle Original/Kanji, Romaji, and Indonesian translation layers; cache lyrics permanently for downloaded songs with optional `.lrc` sidecar export.
+- **Local Device Audio (`MediaStore.Audio`):** Browse and play offline audio files stored on the device alongside YouTube Music streams.
+- **Personal Tags & Batch Tag Download:** Tag any song locally (`ayana_personal_tags`, backed up automatically), play instant tag mixes from Home or Library, and queue an entire tag for offline download in 1 tap.
+- **1080×1350 Mini-Recap Poster:** Generate and save/share listening summary cards (7 days / 30 days / year / all time) directly from Listening Stats.
 
-**Together and across devices**
-- **Listen together:** start a jam, share the code or link, and up to 16 people hear the same song at the same moment, on phones and computers. The host decides whether guests can add songs or control playback.
-- **Play on:** headphones and Bluetooth, or Chromecast, DLNA and FCast speakers and TVs on your Wi-Fi.
-- **Import and export playlists:** sign in to Spotify to bring in your own playlists and Liked Songs. Public Spotify links work without signing in, and so do CSV, M3U and Apple Music XML files. Aeri asks you when it isn't sure about a match. Save any playlist as M3U or CSV.
-- **Last.fm and ListenBrainz:** scrobble what you play. Last.fm is only there in builds made with an API key.
-- **Aeri Link:** pair the phone with Aeri on your computer over the same network, to control either one and move the music between them. It needs Android 9 or later and Aeri 0.5.1 or later on the computer.
+Inherited upstream capabilities remain intact: 10-band EQ with AutoEq headphone profiles, per-device EQ profiles, crossfade/gapless playback, skip silence, double-tap seek, SponsorBlock, song recognition, Cast (Chromecast/DLNA/FCast), Listen Together (Jam), playlist import/export, Android Auto, and full local Backup/Restore.
 
-**On your phone**
-- **Outside the app:** media controls with buttons you choose, two home screen widgets, Quick Settings tiles for playback and song recognition, and shortcuts on the app icon.
-- **Android Auto:** Home, your library, liked songs and downloads in the car, with voice search.
-- **History and stats:** your listening time, top songs, artists and albums, habits and a recap of the year, worked out on the phone from a history that stays there.
-- **New releases:** one notification a day at most when artists you follow put something out, if you turn it on.
-- **Backup:** your settings, history, sources, and the playlists and likes kept on the phone, in one file. Save it by hand, or every week to a folder you choose.
-- **Automatic updates** from this repository's releases, with release notes.
+## Building from Source
 
-## Screenshots
+### Prerequisites
+- **JDK 21** (tested with Eclipse Adoptium JDK 21)
+- **Android SDK** with Compile SDK **37** (`android-37`) and **NDK 27.3.13750724**
+- **Python 3** (for `scripts/validate_strings.py`)
 
-<p align="center">
-  <img src="docs/readme/looks.webp" alt="The Home page and Now Playing in the three looks, side by side: Aeri in pure black with the album art's colors, Material You, and Liquid Glass" width="100%">
-</p>
+Point Gradle at the Android SDK via `ANDROID_HOME` or `local.properties` (`sdk.dir=...`, gitignored).
 
-<p align="center">
-  <img src="docs/readme/features.webp" alt="Light mode on the Home page and Now Playing, an artist page, the Up next queue, the 10-band equalizer, the sleep timer, Listen together, the two home screen widgets, and importing playlists" width="100%">
-</p>
+### Validation & Tests
 
-## Installation
+```powershell
+# Validate all string resources and format placeholders
+python scripts/validate_strings.py
 
-Aeri for Android is in alpha, so expect bugs, and report them on the [issues page](https://github.com/grapedjuice/aeri-mobile/issues).
-
-Downloads are on the [releases page](https://github.com/grapedjuice/aeri-mobile/releases). Aeri needs Android 8.0 or later on an ARM phone running either 32-bit or 64-bit Android.
-
-<details open>
-<summary><b>Install the APK</b></summary>
-
-1. On your phone, download `aeri-mobile-<version>-arm64-v8a.apk` for 64-bit Android or `aeri-mobile-<version>-armeabi-v7a.apk` for 32-bit Android, if available in the release you want. A 64-bit processor can run a 32-bit Android OS; use `adb shell getprop ro.product.cpu.abilist` to check which ABI the system supports.
-2. Open the file. The first time, Android asks you to allow installs from the browser or file app you opened it with.
-3. Go back and tap **Install**.
-
-The `.sha256` file beside the APK holds its checksum, if you want to check the download.
-
-</details>
-
-<details>
-<summary><b>Updates</b></summary>
-
-Once installed, Aeri checks for a new version once a day, downloads it on Wi-Fi and tells you when it's ready to install. The first update asks you to allow Aeri to install apps. You can turn automatic updates off, let them use mobile data, and see the update channel in **Settings › Updates**. For now it is Nightly, and Stable isn't available yet.
-
-Before installing, Aeri checks the download against the release's checksum, and makes sure it is this app, newer, and signed with the same key.
-
-Updates install over the version you have and keep your data. The package name is `app.aerimusic.android`. Test builds from before 0.0.1 had another one, so this installs beside them; to move over, back up in the old app and restore in the new one.
-
-</details>
-
-<details>
-<summary><b>What the app connects to</b></summary>
-
-Aeri has no analytics. It connects to these services to do its work:
-
-| Service | What for |
-| --- | --- |
-| YouTube Music, YouTube and Google | Browsing, search, covers and playback. Signed in, also your library, and the songs you play are added to your YouTube history. |
-| `lyrics.aerimusic.app`, Unison and LRCLib, and NetEase if turned on | Finding lyrics for songs you play or download, by the song's title and artist. The first two also get its album, length and video ID. |
-| Unison and Google Translate | Translating lyrics, if turned on, and romanizing the ones in other scripts. |
-| GitHub | Checking for updates, and the list of headphone curves when you open it. |
-| SponsorBlock, if turned on | Parts to skip. It is asked with the first four digits of a hash, so it doesn't learn which video plays. |
-| Shazam, when you recognize a song | A fingerprint of the sound. The sound itself never leaves the phone. |
-| Last.fm and ListenBrainz, if connected | The songs you play. |
-| Discord, if connected | Showing what you play on your profile. Its component is downloaded once from `files.aerimusic.app`. |
-| `jam.aerimusic.app`, while you're in a jam | Your name in the jam, the queue and the place in the song. |
-| Apple Music, if animated covers are turned on | Finding and downloading the clip for the song that plays while Now Playing is open, by its title, artist and album. |
-| Spotify, Apple, Shazam and TikTok | Reading a link of theirs that you open in Aeri. If you sign in to Spotify, also reading your playlists and Liked Songs to import them. |
-| Audio sources you add | The title and artist of songs you play and the ones up next, and of downloads if you allow it. |
-
-</details>
-
-## Usage
-
-Tap your picture at the top of Home to open **Settings**. The search box there finds any setting by name.
-
-| To… | Do this |
-| --- | --- |
-| **Sign in** | **Settings**, tap the account card, then **Sign in with Google**, or **Use an account on this phone** to have its address filled in. If your account has more than one YouTube channel, pick one there too. |
-| **Play a song next** | Swipe it to the right. Hold a song for its menu, with playlists, downloads, radio and more. |
-| **Skip songs** | Swipe the mini player left for the next song, right for the one before. |
-| **Listen together** | **Settings › Listen together**, or the **⋯** menu in Now Playing and **Jam**. Start a jam and share the code or link. Songs guests play are added to the queue; the host sets how many each guest can have waiting (5 by default). |
-| **Play on a speaker or TV** | Tap the button with the headphones in Now Playing, then pick it from the list. Both need to be on the same Wi-Fi. |
-| **Import playlists** | **Library › Playlists › Import**, or **Settings › Import playlists**. Sign in to Spotify for your own playlists and Liked Songs, paste a link to a public Spotify playlist, or choose a file. |
-| **Upload your own songs** | **Library › Uploads › Upload**, signed in. Pick MP3, M4A, FLAC, OGG or WMA files of up to 300 MB each. |
-| **Download songs** | Hold a song and tap **Download**, or use the button on an album or playlist. **Keep downloaded** in a playlist's **⋮** menu also gets the songs added to it later. They are in **Library › Downloaded**, and in the **Downloads** playlist. Format, quality and Smart downloads are in **Settings › Downloads and storage**. |
-| **Change the look** | **Settings › Theme**. Colors, corners, text size and the background are there too. |
-| **Shape the sound** | **Settings › Equalizer** has the equalizer and headphone presets, **Settings › Audio quality** normalization, **Settings › Speed and effects** speed and reverb, and **Settings › Playback** crossfade and gapless playback. |
-| **Tune the lyrics** | **Settings › Lyrics** sets the look, translation, timing offset and the order of the sources. |
-| **Rearrange Home** | **Settings › Home sections**, or hold a heading on Home. |
-| **Scrobble** | **Settings › Last.fm and ListenBrainz**. Songs count after half their length or four minutes. |
-| **Back up** | **Settings › Backup**. Sign-ins and your sources' full addresses are left out unless you include them. Your YouTube Music library isn't in it. |
-
-## Building from source
-
-You need JDK 21 or newer and the Android SDK, with platform 37.2 and NDK 27.3.13750724.
-
-```sh
-git clone https://github.com/grapedjuice/aeri-mobile.git
-cd aeri-mobile
+# Run player and app unit tests + Android Lint
+.\gradlew.bat :player:testDebugUnitTest :app:testDebugUnitTest :app:lintDebug --no-daemon
 ```
 
-Point Gradle at the SDK with `sdk.dir` in `local.properties` or the `ANDROID_HOME` environment variable, then:
+### Signed Local Release Build
 
-```sh
-./gradlew assembleDebug
-./gradlew assembleRelease
-./gradlew assembleRelease -PaeriAbi=armeabi-v7a
-```
-
-The APKs are in `app/build/outputs/apk/`. To run the tests, and check that the plain Kotlin modules call nothing Android 8 lacks:
-
-```sh
-./gradlew :innertube:test :jam:test :link:test :cast:test testDebugUnitTest animalsnifferMain
-```
-
-<details>
-<summary><b>Signing</b></summary>
-
-The release build is signed with the key named in `keystore.properties`, in the root of the project:
+Create a gitignored `keystore.properties` in the repository root pointing to your local release keystore (never commit keystores or passwords):
 
 ```properties
-storeFile=release.jks
+storeFile=C:\\path\\to\\ayana-release.jks
 storePassword=...
-keyAlias=release
+keyAlias=ayana
 keyPassword=...
 ```
 
-Without that file it falls back to the debug key, so it installs for testing but is not meant for publishing.
-
-</details>
-
-<details>
-<summary><b>Last.fm and the lyrics proxy</b></summary>
-
-Last.fm scrobbling needs `YTM_LASTFM_API_KEY` and `YTM_LASTFM_API_SECRET` set in the environment at build time. A build without them leaves Last.fm off. Get a key at [last.fm/api](https://www.last.fm/api/account/create).
-
-Official releases have an access key for the lyrics proxy (`lyrics.aerimusic.app`), from `LYRICS_PROXY_KEY` in the environment at build time. They send it to that address only, with the app's version, the phone's processor type and the release channel. The key is the same in every copy of a release. A build without one sends none of this, and loses the lyrics that come through the proxy once it asks for a key. Never commit a key, and don't share `app/build/` after building with one.
-
-</details>
-
-### Modules
-
-| Module | What it does |
-| --- | --- |
-| `app` | The Compose user interface and the app itself |
-| `innertube` | The YouTube Music API client and response parsing, lyrics and scrobbling |
-| `player` | Playback, built on Media3 |
-| `cast` | Playing on speakers and TVs over Chromecast, DLNA and FCast |
-| `jam` | Listening together over the Jam relay |
-| `link` | The encrypted connection to Aeri on a computer |
-| `solver` | Runs the stream challenge solver in an embedded QuickJS engine |
-
-### Releasing
-
-<details>
-<summary><b>How a release is made</b></summary>
-
-1. Set `appVersion` in `app/build.gradle.kts` to the new version and commit it.
-2. Push a tag named for it, such as `v0.0.2`. The Release workflow builds the signed APK and creates a draft release, marked as a pre-release, with the APK, a SHA-256 checksum, and a build provenance attestation while the repository is public. A draft release made beforehand for the same tag is used instead, with its title and notes kept.
-3. Review the draft, add the release notes, and publish it.
-
-The app updates itself from this repository's published releases. It reads the tag (`vX.Y.Z`, or a pre-release tagged like `v0.6.0-nightly.20261223`; the Nightly channel takes pre-releases of both kinds, Stable takes none), the release notes, the compatible `aeri-mobile-<version>-<abi>.apk` asset (`arm64-v8a` or `armeabi-v7a`), and the `.sha256` file beside it (or GitHub's own digest of the APK when there is no such file). It reads them without signing in, so the repository has to be public for the app to see its releases; until then it finds nothing newer. Every release must be signed with the same key: Android and the app both refuse an update signed with another one.
-
-The build takes these repository secrets:
-
-| Secret | What it is | Without it |
-| --- | --- | --- |
-| `ANDROID_KEYSTORE_BASE64` | The keystore file, base64-encoded | The build fails |
-| `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | The keystore's password, and the key's name and password | The build fails |
-| `LYRICS_PROXY_KEY_ANDROID_STABLE` | The lyrics proxy's key for Android releases | A tag fails, a dry run warns |
-| `LASTFM_API_KEY`, `LASTFM_API_SECRET` | The Last.fm API key and secret | It warns, and Last.fm is off in the APK |
-
-Create a keystore with:
-
-```sh
-keytool -genkeypair -v -keystore release.jks -alias release -keyalg RSA -keysize 4096 -validity 10000
-```
-
-Encode it for `ANDROID_KEYSTORE_BASE64` with:
-
-```sh
-base64 -w0 release.jks
-```
-
-Or in PowerShell:
+Then run the release build and verification script:
 
 ```powershell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("release.jks"))
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-ayana.ps1 -Abi arm64-v8a
 ```
 
-Running the workflow by hand from the Actions tab does a dry run: it builds and checks the APK and keeps it as a workflow artifact, but creates no release.
+`scripts/build-ayana.ps1` compiles `assembleRelease`, runs `lintVitalRelease`, copies the signed APK to `rilis/ayana-<version>-arm64-v8a.apk`, verifies package metadata via `aapt2 dump badging`, verifies V2 signing via `apksigner verify --verbose --print-certs`, and generates the matching `.sha256` checksum file.
 
-</details>
+## Modules
 
-## Notes
+| Module | Responsibility |
+| --- | --- |
+| `app` | Jetpack Compose UI, Ayana themes/layouts, landscape & Desk Stand, widgets, localization, Android entrypoints |
+| `player` | Media3 playback engine, `SoundChain` DSP (`AmbientMixer`, `KaraokeFilter`, `AudioSpectrum`), EQ, bookmarks, tags, downloads, backup |
+| `innertube` | YouTube Music API client, response parsing, direct public lyrics fetchers, scrobbling |
+| `solver` | Embedded QuickJS-ng stream challenge solver (JNI/NDK) |
+| `cast` | Chromecast, DLNA, and FCast playback |
+| `jam` | Listen Together real-time relay client |
+| `link` | Encrypted local companion connection |
 
-- Aeri is an unofficial client. It isn't made by or connected to Google or YouTube, and changes to YouTube Music or third-party services can affect playback, sign-in or lyrics.
-- Google's own sign-in page opens in a web view, and the app never sees your password. The session is kept encrypted on the phone.
-- YouTube sometimes asks for a sign-in before it plays a song. Signing in under **Settings** usually gets it playing.
-- The 256 kbps streams, and picking up the queue from your other devices, need YouTube Premium.
-- Lyrics come from other services, so availability depends on the song. Machine translations and romanization can be rough.
-- Downloads stay inside the app. They are removed if you uninstall it. With **Save downloads as files** on, new ones are also saved in a folder you choose, and those files stay.
-- No audio goes through the Listen together relay. It only passes along what's playing and where; everyone streams the song themselves. Music on a speaker, TV or computer has to come back to the phone before you start or join a jam.
-- Real glass in the Liquid Glass look needs Android 12 or later. Before that, its bars and sheets are nearly solid.
-- The app's own text is in English. The language and country of what YouTube Music shows can be changed in **Settings › Filters and language**.
-- If the music stops by itself in the background, set Aeri's battery use to **Unrestricted** in Android's app info.
+Full product and architectural history is tracked in [PRD.md](PRD.md).
 
-## Contributing
+## Attribution & License
 
-Found a bug or have an idea? [Open an issue](https://github.com/grapedjuice/aeri-mobile/issues), or chat with us on [Discord](https://discord.gg/wj9ycNgHV6). What's planned is on the [roadmap](https://github.com/grapedjuice/aeri-mobile/discussions/1). For the desktop app, use [its own repository](https://github.com/grapedjuice/aeri).
+Ayana is a personal modified fork of [grapedjuice/aeri-mobile](https://github.com/grapedjuice/aeri-mobile) (base commit `cf153c7`).
 
-> [!CAUTION]
-> **The lyrics proxy is for Aeri only**
->
-> The lyrics proxy at `lyrics.aerimusic.app` is a private service that I pay for. It's there for official Aeri releases.
->
-> **Don't use it in anything else unless I've given you direct permission and an API key of your own.** That includes forks, other apps, scripts and personal projects.
+This project is licensed under the **GNU General Public License v3.0 (GPL-3.0)**. See [LICENSE](LICENSE) for the full license text and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for modification notices and all upstream/third-party attributions.
 
-## License
-
-Aeri is licensed under the GNU General Public License v3.0 (GPL-3.0).
+Ayana is an unofficial client and is not affiliated with or endorsed by Google, YouTube, or the original Aeri project.
