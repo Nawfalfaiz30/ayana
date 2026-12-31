@@ -5,6 +5,10 @@
   <p>Built in Kotlin with Jetpack Compose, Media3, an in-process PCM DSP chain, and embedded QuickJS-ng.<br>Customized personal fork of <a href="https://github.com/grapedjuice/aeri-mobile">grapedjuice/aeri-mobile</a> under GPL-3.0.</p>
 
   <p>
+    <a href="https://github.com/Nawfalfaiz30/ayana/releases/latest"><img src="https://img.shields.io/badge/Download_APK-v2.1.1_(arm64--v8a)-0284c7?style=for-the-badge&logo=android&logoColor=white" alt="Download Ayana v2.1.1 APK"></a>
+  </p>
+
+  <p>
     <a href="https://github.com/Nawfalfaiz30/ayana/releases/tag/v2.1.1"><img src="https://img.shields.io/badge/release-v2.1.1-38bdf8?style=flat-square" alt="Release: v2.1.1"></a>
     <img src="https://img.shields.io/badge/Android-8.0%2B%20(SDK%2026--37)-1e293b?style=flat-square" alt="Platform: Android 8.0 to 17">
     <img src="https://img.shields.io/badge/ABI-arm64--v8a-1e293b?style=flat-square" alt="ABI: arm64-v8a">
@@ -13,12 +17,12 @@
   </p>
 
   <p>
+    <a href="#download--installation"><strong>Download</strong></a> ·
     <a href="#why-ayana">Overview</a> ·
     <a href="#themes--visual-identity">Themes</a> ·
     <a href="#landscape-desk-stand-widgets--recap">Landscape &amp; Desk</a> ·
     <a href="#audio-dsp--architecture">Audio &amp; DSP</a> ·
     <a href="#full-feature-set">Features</a> ·
-    <a href="#installation">Installation</a> ·
     <a href="#usage-guide">Usage</a> ·
     <a href="#building-from-source">Build</a> ·
     <a href="#changelog">Changelog</a> ·
@@ -50,11 +54,11 @@ It is not a WebView wrapper around the YouTube Music website. Every screen is dr
 ## Table of Contents
 
 - [Why Ayana](#why-ayana)
+- [Download & Installation](#download--installation)
 - [Themes & Visual Identity](#themes--visual-identity)
 - [Landscape, Desk Stand, Widgets & Recap](#landscape-desk-stand-widgets--recap)
 - [Audio DSP & Architecture](#audio-dsp--architecture)
 - [Full Feature Set](#full-feature-set)
-- [Installation](#installation)
 - [Usage Guide](#usage-guide)
 - [Privacy & Network Connections](#privacy--network-connections)
 - [Building from Source](#building-from-source)
@@ -138,29 +142,40 @@ All custom audio processing runs inside `:player`'s Media3 `SoundChain` (`SoundA
 
 ---
 
-## Installation
+## Download & Installation
 
-Ayana requires **Android 8.0 or later** (`minSdk 26`) on a 64-bit ARM device (`arm64-v8a`).
+Ayana requires **Android 8.0 or later** (`minSdk 26`). Prebuilt signed releases target 64-bit ARM devices (`arm64-v8a`), which covers virtually all modern Android phones.
+
+### Direct Download (Latest: `v2.1.1`)
+
+| File | Size | Architecture / Purpose | Link |
+| --- | --- | --- | --- |
+| `ayana-2.1.1-arm64-v8a.apk` | `6.05 MB` | Android 8.0+ 64-bit ARM (recommended) | [Download APK](https://github.com/Nawfalfaiz30/ayana/releases/download/v2.1.1/ayana-2.1.1-arm64-v8a.apk) |
+| `ayana-2.1.1-arm64-v8a.apk.sha256` | `92 B` | SHA-256 verification checksum | [Download Checksum](https://github.com/Nawfalfaiz30/ayana/releases/download/v2.1.1/ayana-2.1.1-arm64-v8a.apk.sha256) |
+| Release Notes & History | - | Browse all versions on GitHub | [GitHub Releases](https://github.com/Nawfalfaiz30/ayana/releases) |
 
 <details open>
-<summary><b>Install from Private GitHub Releases</b></summary>
+<summary><b>How to Install on Android</b></summary>
 
-1. Open the [v2.1.1 Release page](https://github.com/Nawfalfaiz30/ayana/releases/tag/v2.1.1) and download `ayana-2.1.1-arm64-v8a.apk` (and optionally `ayana-2.1.1-arm64-v8a.apk.sha256`).
-2. Verify the SHA-256 digest if desired:
+1. Download **`ayana-2.1.1-arm64-v8a.apk`** using the direct link above or from the [Releases page](https://github.com/Nawfalfaiz30/ayana/releases/latest).
+2. *(Optional)* Verify the file integrity against the published SHA-256 checksum:
    ```text
    361b523021a4cec5ddcac8f8787b848905eeba751f891cf12682fe387bfac23a  ayana-2.1.1-arm64-v8a.apk
    ```
-3. Open the APK on your phone, allow installation from your browser or file manager if prompted, and tap **Install**.
-4. Upgrading from any earlier Ayana release (`v1.0.0`, `v2.0.0`, `v2.1.0`) signed with the same local release keystore installs cleanly **in place** without losing sign-in state, downloads, tags, bookmarks, or settings.
+3. Open the downloaded `.apk` file from your browser downloads or file manager.
+4. On first install, Android will prompt you to enable **Install unknown apps** for the browser or file manager you used. Enable it, then return and tap **Install**.
+5. If Google Play Protect displays a standard "unrecognized developer" notice (common for independently signed open-source APKs outside the Play Store), tap **More details > Install anyway**.
+6. **Upgrading from an older Ayana version:** Install the new APK directly over `v1.0.0`, `v2.0.0`, or `v2.1.0`. Because every official Ayana release uses the same signing key, it updates **in place** while keeping your Google sign-in, downloads, personal tags, bookmarks, and theme settings intact.
 
 </details>
 
 <details>
-<summary><b>Signing & Package Identity Details</b></summary>
+<summary><b>32-bit Devices, Side-by-Side Install & Signing Details</b></summary>
 
-- **Package Name:** `app.ayana.music` (installs side-by-side with stock Aeri `app.aerimusic.android` without conflict)
-- **Signing Scheme:** APK Signature Scheme v2 (`CN=Ayana, O=Nawfal Ulinnuha Faiz, C=ID`, RSA-4096)
-- **Auto-Updates:** Disabled by default (`BuildConfig.UPDATE_REPO = ""`) so private builds never ping upstream release endpoints.
+- **32-bit ARM (`armeabi-v7a`):** Check your phone's supported ABI with `adb shell getprop ro.product.cpu.abilist`. If you need a 32-bit APK, build it from source with `powershell -File scripts/build-ayana.ps1 -Abi armeabi-v7a`.
+- **Side-by-Side with Aeri:** Ayana uses package ID `app.ayana.music`, so it installs cleanly alongside stock Aeri (`app.aerimusic.android`) without overwriting data.
+- **Release Signature:** APK Signature Scheme v2 (`CN=Ayana, O=Nawfal Ulinnuha Faiz, C=ID`, RSA-4096).
+- **Manual Updates:** Self-update polling is disabled by default (`BuildConfig.UPDATE_REPO = ""`); download new releases directly from GitHub Releases.
 
 </details>
 
