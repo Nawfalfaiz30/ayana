@@ -81,7 +81,7 @@ internal fun LineSlider(
     val held = remember { mutableStateOf(false) }
     val thin = if (material) handleThin(held.value) else 1f
     fun at(x: Float, width: Float, pad: Float): Float = from + (Sideways.at(x, width, pad, rtl) * steps).roundToInt() * step
-    val knob = if (style == LookStyle.Glass) rememberKnobMotion() else null
+    val knob = if (style.usesGlass) rememberKnobMotion() else null
     val drawn = Modifier.drawBehind {
         val pad = room.toPx()
         val y = size.height / 2f

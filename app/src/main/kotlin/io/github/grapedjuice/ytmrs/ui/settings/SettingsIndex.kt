@@ -169,6 +169,7 @@ internal val settingEntries: List<SettingEntry> = listOf(
     SettingEntry(SettingsPage.Theme, R.string.theme_export_json, "export share save json theme look backup file"),
     SettingEntry(SettingsPage.Theme, R.string.theme_import_json, "import load json theme look restore file"),
     SettingEntry(SettingsPage.Theme, R.string.ayana_visualizer, "visualizer spectrum equalizer bars audio wave real time"),
+    SettingEntry(SettingsPage.Theme, R.string.ayana_seekbar_style, "seekbar progress bar style wave sonar pill glow glass pitch ruler follow theme"),
     SettingEntry(SettingsPage.Theme, R.string.ayana_particles, "ambient particles rain bubbles fireflies sakura starlight atmosphere motion"),
     SettingEntry(SettingsPage.Theme, R.string.ayana_sakura_character, "sakura glass anime character emblem header accent"),
     SettingEntry(SettingsPage.Theme, R.string.ayana_desk_keep_on, "desk stand horizontal landscape ambient keep screen awake on"),

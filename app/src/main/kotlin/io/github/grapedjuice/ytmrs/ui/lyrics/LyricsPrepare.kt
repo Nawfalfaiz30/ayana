@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import io.github.grapedjuice.ytmrs.innertube.Lyrics
 import io.github.grapedjuice.ytmrs.innertube.LyricsSync
 import io.github.grapedjuice.ytmrs.ui.LocalMotion
+import io.github.grapedjuice.ytmrs.ui.LocalSpec
 import io.github.grapedjuice.ytmrs.ui.LyricsAlign
 import io.github.grapedjuice.ytmrs.ui.LyricsLook
 import io.github.grapedjuice.ytmrs.ui.LyricsMotion
@@ -25,6 +26,7 @@ import io.github.grapedjuice.ytmrs.ui.LyricsOptions
 import io.github.grapedjuice.ytmrs.ui.LyricsTiming
 import io.github.grapedjuice.ytmrs.ui.SongLyrics
 import io.github.grapedjuice.ytmrs.ui.Ytm
+import io.github.grapedjuice.ytmrs.ui.ayana.resolveLyricsMotion
 import io.github.grapedjuice.ytmrs.ui.np.PText
 import io.github.grapedjuice.ytmrs.ui.translationOf
 import kotlinx.coroutines.Dispatchers
@@ -42,6 +44,7 @@ internal fun rememberLyricsStyle(width: Dp, options: LyricsOptions, language: St
         LyricsFaces(main = face(weight), small = face(600), plain = face(400), background = face(if (options.weight == LyricsOptions().weight) 600 else weight))
     }
     val room = width.coerceAtLeast(1.dp)
+    val effectiveMotion = resolveLyricsMotion(options.motion, LocalSpec.current.style)
     return LyricsStyle(
         em = LyricSize.text(room.value, options.scale, density.fontScale) * density.density,
         dp = density.density,
@@ -54,10 +57,11 @@ internal fun rememberLyricsStyle(width: Dp, options: LyricsOptions, language: St
         spacing = LyricsLook.SPACINGS[options.spacing],
         faces = faces,
         language = language,
-        moves = options.motion != LyricsMotion.Fade && !motion.still,
+        moves = effectiveMotion != LyricsMotion.Fade && !motion.still,
         snaps = motion.still,
-        glows = !motion.lite && Ytm.litGlow.alpha > 0f,
+        glows = !motion.lite && Ytm.litGlow.alpha > 0f && effectiveMotion != LyricsMotion.TelemetrySnap,
         lite = motion.lite,
+        motion = effectiveMotion,
     )
 }
 

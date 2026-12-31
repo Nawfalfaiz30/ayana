@@ -54,6 +54,10 @@ import io.github.grapedjuice.ytmrs.ui.LocalSpec
 import io.github.grapedjuice.ytmrs.ui.LookStyle
 import io.github.grapedjuice.ytmrs.ui.Switch
 import io.github.grapedjuice.ytmrs.ui.Ytm
+import io.github.grapedjuice.ytmrs.ui.ayana.AyanaThemeCraft
+import io.github.grapedjuice.ytmrs.ui.ayana.ayanaChipShape
+import io.github.grapedjuice.ytmrs.ui.ayana.ayanaSurface
+import io.github.grapedjuice.ytmrs.ui.ayana.craftOf
 import io.github.grapedjuice.ytmrs.ui.glass.GlassSegmented
 import io.github.grapedjuice.ytmrs.ui.material.LocalGroupGaps
 import io.github.grapedjuice.ytmrs.ui.material.MaterialGap
@@ -84,10 +88,16 @@ internal fun Modifier.fieldBox(high: Dp, side: Dp): Modifier =
 @Composable
 internal fun SearchBox(state: androidx.compose.foundation.text.input.TextFieldState, hint: Int) {
     val material = inMaterial()
+    val style = LocalSpec.current.style
     val words = if (material) 16.sp else 15.sp
+    val shape = Ytm.corners.button(if (material) 28 else if (style == LookStyle.Walkman) 8 else if (style == LookStyle.Shinkai) 12 else 23)
+    val boxMod = when {
+        style.isAyana -> Modifier.ayanaSurface(shape = shape)
+        else -> Modifier.clip(shape).background(Ytm.surface)
+    }
     Row(
-        Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp).fillMaxWidth().height(if (material) 56.dp else 46.dp).clip(Ytm.corners.button(if (material) 28 else 23))
-            .background(Ytm.surface).padding(start = 16.dp, end = 4.dp),
+        Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp).fillMaxWidth().height(if (material) 56.dp else 46.dp)
+            .then(boxMod).padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Search, contentDescription = null, tint = Ytm.dim, modifier = Modifier.size(if (material) 24.dp else 18.dp))
@@ -129,6 +139,12 @@ internal fun Group(title: String, content: @Composable ColumnScope.() -> Unit) {
 @Composable
 internal fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     if (inMaterial()) return MaterialPanel(modifier, content)
+    val style = LocalSpec.current.style
+    if (style.isAyana) {
+        val craft = craftOf(style)
+        Column(modifier.fillMaxWidth().ayanaSurface(shape = Ytm.corners.panel(craft.cardRadiusDp)), content = content)
+        return
+    }
     Column(modifier.fillMaxWidth().clip(Ytm.corners.panel(24)).background(Ytm.surface), content = content)
 }
 
@@ -148,7 +164,18 @@ internal fun NavRow(icon: ImageVector, title: String, detail: String?, chevron: 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val material = inMaterial()
-        Box(Modifier.size(36.dp).clip(if (material) CircleShape else Ytm.corners.thumb(14)).background(Ytm.accentSoft), contentAlignment = Alignment.Center) {
+        val style = LocalSpec.current.style
+        val iconShape = when {
+            material -> CircleShape
+            style == LookStyle.Walkman -> androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
+            style == LookStyle.Shinkai -> androidx.compose.foundation.shape.RoundedCornerShape(9.dp)
+            else -> Ytm.corners.thumb(14)
+        }
+        Box(
+            Modifier.size(36.dp).clip(iconShape).background(Ytm.accentSoft)
+                .then(if (style == LookStyle.Walkman || style == LookStyle.Shinkai) Modifier.border(1.dp, Ytm.line2, iconShape) else Modifier),
+            contentAlignment = Alignment.Center,
+        ) {
             Icon(icon, contentDescription = null, tint = if (material) Ytm.chipSelFg else Ytm.accentText, modifier = Modifier.size(19.dp))
         }
         Spacer(Modifier.width(12.dp))
@@ -195,16 +222,18 @@ internal fun Toggle(title: String, detail: String?, on: Boolean, enabled: Boolea
 /** A choice of a few: equal buttons on the overlay color, the chosen one in the chip colors. Those in [disabled] are dimmed and can't be picked. */
 @Composable
 internal fun Segmented(labels: List<String>, selected: Int, disabled: Set<Int> = emptySet(), onPick: (Int) -> Unit) {
-    when (LocalSpec.current.style) {
-        LookStyle.Glass -> return GlassSegmented(labels, selected, disabled, onPick)
-        LookStyle.Material -> return MaterialSegmented(labels, selected, disabled, onPick)
-        else -> {}
+    val style = LocalSpec.current.style
+    when {
+        style.usesGlass -> return GlassSegmented(labels, selected, disabled, onPick)
+        style == LookStyle.Material -> return MaterialSegmented(labels, selected, disabled, onPick)
     }
-    Row(Modifier.fillMaxWidth().clip(Ytm.corners.panel(16)).background(Ytm.surface2).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    val outerShape = Ytm.corners.panel(if (style == LookStyle.Walkman) 8 else if (style == LookStyle.Shinkai) 10 else 16)
+    val itemShape = Ytm.corners.panel(if (style == LookStyle.Walkman) 5 else if (style == LookStyle.Shinkai) 7 else 12)
+    Row(Modifier.fillMaxWidth().clip(outerShape).background(Ytm.surface2).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         labels.forEachIndexed { i, l ->
             val on = i == selected
             Box(
-                Modifier.weight(1f).height(38.dp).clip(Ytm.corners.panel(12)).background(if (on) Ytm.chipSelBg else Color.Transparent)
+                Modifier.weight(1f).height(38.dp).clip(itemShape).background(if (on) Ytm.chipSelBg else Color.Transparent)
                     .selectable(selected = on, enabled = i !in disabled, role = Role.RadioButton) { onPick(i) }
                     .graphicsLayer { alpha = if (i in disabled) 0.38f else 1f },
                 contentAlignment = Alignment.Center,

@@ -63,11 +63,11 @@
 
     <!-- v2.0.0: 3 Japanese Anime Themes & Visual Settings -->
     <string name="look_yozora">Yozora Hi-Fi</string>
-    <string name="look_yozora_detail">Indigo malam dan ametis lembut bergaya light novel Jepang, dengan kertas Washi hangat di mode Terang.</string>
+    <string name="look_yozora_detail">Dek Hi-Fi tengah malam dengan pita Obi vertikal khas, rel progres bercahaya, bilah LED VU bersegmen, dan lirik sorot sinema.</string>
     <string name="look_sakura">Sakura Glass</string>
-    <string name="look_sakura_detail">Ungu senja dan kelopak sakura dengan permukaan kaca lembut serta aksen karakter opsional.</string>
+    <string name="look_sakura_detail">Panel kaca buram transparan nyata di atas latar sampul lembut, spektrum mekar, navigasi pil melayang, dan animasi lirik lembut.</string>
     <string name="look_walkman">Walkman Disc</string>
-    <string name="look_walkman_detail">Sudut metalik Hi-Fi Jepang yang tegas, aksen LED amber, dan piringan CD berputar di Sedang Diputar.</string>
+    <string name="look_walkman_detail">Sasis perangkat keras metalik, sampul CD melingkar berputar, mistar progres terkalibrasi, meter puncak, dan lirik telemetri presisi.</string>
     <string name="color_theme_own">Khas tema</string>
     <string name="color_theme_own_detail">Pertahankan palet aksen terkurasi milik tema Jepang yang dipilih.</string>
 
@@ -120,17 +120,17 @@
 
     <!-- v2.1.0: 3 New Cool-Spectrum Japanese Themes -->
     <string name="look_aozora">Aozora Blue</string>
-    <string name="look_aozora_detail">Dominan biru langit dan biru kobalt dengan aksen cyan jernih, berpasangan dengan Aozora Mist di mode Terang.</string>
+    <string name="look_aozora_detail">Bingkai poster editorial musim panas yang lapang, bilah progres gelombang mengalir, pita spektrum halus, dan lirik kedalaman pegas.</string>
     <string name="look_shinkai">Shinkai Ocean</string>
-    <string name="look_shinkai_detail">Biru laut dalam dan teal bioluminesensi dengan sudut tegas, berpasangan dengan Shinkai Pearl di mode Terang.</string>
+    <string name="look_shinkai_detail">HUD laut dalam dengan siku bidik presisi, bilah sonar cermin, angka monospace, dan animasi lirik sapuan fluida.</string>
     <string name="look_matcha">Matcha Forest</string>
-    <string name="look_matcha_detail">Hijau zamrud dan matcha Kyoto yang teduh untuk sesi dengar malam, berpasangan dengan Matcha Washi di mode Terang.</string>
+    <string name="look_matcha_detail">Bingkai galeri Washi Kyoto dengan tekstur kertas halus, bilah progres pil tenang, titik organik bernapas, dan lirik luncur tenang.</string>
 
     <!-- v2.1.0: Atmospheric Particles -->
     <string name="ayana_particles">Partikel atmosfer per tema</string>
     <string name="ayana_particles_detail">Efek halus gerimis, gelembung, kunang-kunang, sakura, atau bintang di Sedang Diputar dan Mode Meja. Otomatis berhenti saat dijeda.</string>
 
-    <!-- v2.1.0: Anti-Aeri Home & Library Quick Access -->
+    <!-- v2.1.0: Ayana Editorial Home & Library Quick Access -->
     <string name="home_shuffle_short">Acak</string>
     <string name="lib_quick_local_sub">MP3, FLAC &amp; folder lokal</string>
     <string name="lib_quick_tags_sub">Suasana kustom &amp; mix instan</string>
@@ -147,11 +147,13 @@
 
     <!-- v2.1.0: Karaoke Mid-Side Vocal Reduction (DSP) -->
     <string name="karaoke_title">Mode Karaoke</string>
-    <string name="karaoke_detail">Redam vokal tengah (250 Hz - 4 kHz) sambil menjaga instrumen stereo dan bass tetap utuh.</string>
+    <string name="karaoke_detail">Peredam vokal Mid-Side 3-pita LR4 yang selaras fase agar instrumen stereo dan sub-bass tetap utuh.</string>
     <string name="karaoke_short">Karaoke</string>
-    <string name="karaoke_light">Halus 40%</string>
-    <string name="karaoke_medium">Sedang 65%</string>
-    <string name="karaoke_strong">Kuat 85%</string>
+    <string name="karaoke_light">Halus 45%</string>
+    <string name="karaoke_medium">Sedang 72%</string>
+    <string name="karaoke_strong">Kuat 88%</string>
+    <string name="karaoke_extreme">Maks 100%</string>
+    <string name="karaoke_extreme_note">Mode Maks (100%) meredam penuh pita tengah lebar (160 Hz - 7,5 kHz) dengan penguatan sisi stereo. Instrumen mono/snare di tengah bisa menipis, dan gema vokal stereo tetap mungkin terdengar tipis.</string>
 
     <!-- v2.1.0: Timestamp Bookmarks per Track -->
     <string name="bookmarks_title">Penanda waktu</string>
@@ -187,4 +189,46 @@
     <string name="quick_sound_short">Suara</string>
     <string name="desk_stand_short">Meja</string>
     <string name="search_kicker_jp">検索 · JELAJAH MUSIK</string>
+
+    <!-- v2.2.0: Theme craft, SeekBar & Lyrics motion presets, Focus Mode, Audio DSP -->
+    <string name="style_follow_theme">Ikuti tema (Otomatis)</string>
+    <string name="ayana_seekbar_style">Gaya bilah progres</string>
+    <string name="seek_style_wave">Gelombang Mengalir (Aozora)</string>
+    <string name="seek_style_sonar">Bilah Sonar (Shinkai)</string>
+    <string name="seek_style_pill">Pil Washi (Matcha)</string>
+    <string name="seek_style_glow">Rel Hi-Fi (Yozora)</string>
+    <string name="seek_style_glass">Kaca Buram (Sakura)</string>
+    <string name="seek_style_ruler">Mistar Pitch (Walkman)</string>
+    <string name="seek_style_classic">Garis Klasik</string>
+
+    <string name="lyrics_motion_spring_depth">Kedalaman Pegas (DoF)</string>
+    <string name="lyrics_motion_fluid_sweep">Sapuan Fluida</string>
+    <string name="lyrics_motion_cinema">Sorot Sinema</string>
+    <string name="lyrics_motion_telemetry">Telemetri Presisi</string>
+    <string name="lyrics_motion_bloom">Mekar Lembut</string>
+
+    <string name="ayana_settings_audio_ready">DSP 32-bit Float siap</string>
+    <string name="sound_pipeline">Jalur audio</string>
+    <string name="ambient_fireplace">Perapian</string>
+    <string name="ambient_cafe">Kafe</string>
+
+    <string name="desk_focus_short">Meja &amp; Fokus</string>
+    <string name="desk_tab_ambient">Meja</string>
+    <string name="desk_tab_focus">Fokus</string>
+    <string name="focus_phase_study">SESI FOKUS</string>
+    <string name="focus_phase_break">ISTIRAHAT SINGKAT</string>
+    <string name="focus_sessions_count">%1$d selesai</string>
+    <string name="focus_start">Mulai</string>
+    <string name="focus_reset">Reset</string>
+    <string name="focus_next_phase">Lewati fase</string>
+    <string name="focus_ambient_standalone_active">Suara ambien mandiri aktif</string>
+    <string name="focus_music_paused">Musik dijeda</string>
+    <string name="focus_lyrics_hidden">Sembunyikan lirik</string>
+    <string name="focus_lyrics_visible">Tampilkan lirik</string>
+
+    <string name="lyrics_loop_line">Ulangi baris</string>
+    <string name="toast_lyrics_line_loop">Mengulang baris lirik saat ini</string>
+    <string name="player_cover_circle">Lingkaran</string>
+    <string name="studio_short">Studio</string>
+    <string name="studio_sheet_title">Studio &amp; Suara</string>
 </resources>

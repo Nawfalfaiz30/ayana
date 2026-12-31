@@ -9,7 +9,7 @@ class ActionsRowTest {
 
     @Test
     fun theRowHasLyricsUpNextAndPlayOn() {
-        assertEquals(listOf(lyricsAction, upNextAction, outputAction), rowActions)
+        assertEquals(listOf(lyricsAction, upNextAction, studioAction, outputAction), rowActions)
     }
 
     @Test

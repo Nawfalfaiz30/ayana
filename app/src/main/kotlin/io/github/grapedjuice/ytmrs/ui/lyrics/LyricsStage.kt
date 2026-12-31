@@ -7,7 +7,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import io.github.grapedjuice.ytmrs.player.AudioSpectrum
 import io.github.grapedjuice.ytmrs.ui.Follow
+import io.github.grapedjuice.ytmrs.ui.LyricsMotion
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
@@ -434,7 +436,18 @@ internal class LyricsStage(private val reader: Follow, resume: Double = LyricSec
         } else if (touching && !dropped) {
             scroller.touched()
         }
-        scroller.frame(t, now, jump, held, perLine = style.moves, snaps = style.snaps)
+        val perLine = when (style.motion) {
+            LyricsMotion.FluidSweep, LyricsMotion.CinemaSpotlight, LyricsMotion.TelemetrySnap, LyricsMotion.Fade -> false
+            else -> style.moves
+        }
+        val tempo = when (style.motion) {
+            LyricsMotion.TelemetrySnap -> 0.48f
+            LyricsMotion.CinemaSpotlight -> 1.28f
+            LyricsMotion.SoftBloom -> 1.15f
+            LyricsMotion.FluidSweep -> 0.90f
+            else -> 1f
+        }
+        scroller.frame(t, now, jump, held, perLine = perLine, snaps = style.snaps, tempo = tempo)
         if (!opening && reader.manual != scroller.reading) reader.manual = scroller.reading
         val going = place(now)
 
@@ -453,7 +466,9 @@ internal class LyricsStage(private val reader: Follow, resume: Double = LyricSec
             light.step(line, nextStart(lines, i), t, passed, playing, jump, style.moves)
             if (light.on) latest = i
             // In a pause only what follows a line's end goes on.
-            val busy = (playing || light.leaving) && lineBusy(line, light)
+            val pulseLive = playing && light.on && style.moves && style.motion != LyricsMotion.Fade &&
+                (AudioSpectrum.vocalEnergy > 0.02f || AudioSpectrum.beatEnergy > 0.02f)
+            val busy = (playing || light.leaving) && (lineBusy(line, light) || pulseLive)
             // Or the song was moved a little in a pause, by the person's offset, say.
             val elsewhere = jump || passed > GAP || (!playing && gone != 0.0)
             if (busy || block.busy || on != light.on || selected != light.selected || leaving != light.leaving || (light.selected && elsewhere)) {
@@ -464,7 +479,7 @@ internal class LyricsStage(private val reader: Follow, resume: Double = LyricSec
             if (!block.near) continue
             if (busy) {
                 words = true
-                if (light.leaving || (light.on && t - line.start < LyricSeconds.SCALE)) full = true
+                if (light.leaving || pulseLive || (light.on && t - line.start < LyricSeconds.SCALE)) full = true
             }
             if (!opening && block.comeIn(now, born)) full = true
             if (block.stale) {

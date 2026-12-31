@@ -59,6 +59,8 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import io.github.grapedjuice.ytmrs.player.elsewhere.ElsewhereLink
+import io.github.grapedjuice.ytmrs.ui.ayana.ayanaSurface
+import io.github.grapedjuice.ytmrs.ui.ayana.craftOf
 import io.github.grapedjuice.ytmrs.ui.glass.floatingGlass
 import io.github.grapedjuice.ytmrs.ui.glass.isGlass
 import io.github.grapedjuice.ytmrs.ui.glass.underGlass
@@ -406,9 +408,12 @@ private fun SearchField(state: TextFieldState, stuck: Boolean, onSearch: () -> U
     val base = Ytm.search
     val solid = Ytm.menu
     val shadow = Ytm.shadow(0.5f)
-    val drawn = when (style) {
-        LookStyle.Material -> Modifier.blockPointers().clip(shape).background(base)
-        LookStyle.Glass -> Modifier.floatingGlass(shape).blockPointers()
+    val drawn = when {
+        style == LookStyle.Material -> Modifier.blockPointers().clip(shape).background(base)
+        style.usesGlass -> Modifier.floatingGlass(shape).blockPointers()
+        style.isAyana -> Modifier.easedShadow(shape, radius = 26.dp, spread = (-12).dp, offset = DpOffset(0.dp, 10.dp)) { shadow.copy(alpha = shadow.alpha * lift) }
+            .blockPointers()
+            .ayanaSurface(shape = shape, accented = lift > 0.5f)
         else -> Modifier.easedShadow(shape, radius = 26.dp, spread = (-12).dp, offset = DpOffset(0.dp, 10.dp)) { shadow.copy(alpha = shadow.alpha * lift) }
             .blockPointers()
             .clip(shape)

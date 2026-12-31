@@ -199,7 +199,13 @@ private fun LyricsLookSheet(ui: Ui) {
             }
             Column {
                 SmallLabel(stringResource(R.string.lyrics_motion))
-                Segmented(lyricsMotions().mapIndexed { i, l -> l to LyricsLook.MOTIONS[i] }, LyricsLook.offered(o.motion)) { v -> set { it.copy(motion = v) } }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val names = lyricsMotions()
+                    val picked = LyricsLook.offered(o.motion)
+                    LyricsLook.MOTIONS.forEachIndexed { idx, m ->
+                        Chip(names[idx], m == picked) { set { it.copy(motion = m) } }
+                    }
+                }
             }
             FlowRow(Modifier.padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Chip(stringResource(R.string.lyrics_dim_far), o.dimFar) { set { it.copy(dimFar = !it.dimFar) } }
@@ -226,7 +232,19 @@ internal fun lyricsWeights(): List<String> = listOf(R.string.lyrics_weight_mediu
 internal fun lyricsSpacings(): List<String> = listOf(R.string.lyrics_spacing_tight, R.string.lyrics_spacing_normal, R.string.lyrics_spacing_wide).map { stringResource(it) }
 
 @Composable
-internal fun lyricsMotions(): List<String> = LyricsLook.MOTIONS.map { stringResource(if (it == LyricsMotion.Fade) R.string.lyrics_motion_fade else R.string.lyrics_motion_glide) }
+internal fun lyricsMotions(): List<String> = LyricsLook.MOTIONS.map { m ->
+    stringResource(
+        when (m) {
+            LyricsMotion.Auto -> R.string.style_follow_theme
+            LyricsMotion.SpringDepth, LyricsMotion.Glide, LyricsMotion.Spring -> R.string.lyrics_motion_spring_depth
+            LyricsMotion.FluidSweep -> R.string.lyrics_motion_fluid_sweep
+            LyricsMotion.CinemaSpotlight -> R.string.lyrics_motion_cinema
+            LyricsMotion.TelemetrySnap -> R.string.lyrics_motion_telemetry
+            LyricsMotion.SoftBloom -> R.string.lyrics_motion_bloom
+            LyricsMotion.Fade -> R.string.lyrics_motion_fade
+        },
+    )
+}
 
 /** A source's name; with the kind of timing after it when the same site gives more than one. */
 @Composable

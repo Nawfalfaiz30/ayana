@@ -30,17 +30,29 @@ class LyricsLookTest {
         assertEquals(LyricsAlign.Left, o.align)
         assertEquals(800, LyricsLook.WEIGHTS[o.weight])
         assertEquals(1f, LyricsLook.SPACINGS[o.spacing], 0f)
-        assertEquals(LyricsMotion.Glide, o.motion)
+        assertEquals(LyricsMotion.Auto, o.motion)
         assertTrue(!o.dimFar)
         assertEquals(0.30f, LyricsLook.UNSUNG, 0f)
     }
 
     @Test
     fun `a movement saved before reads as one that is offered`() {
-        // Saved by place, so the places stay.
-        assertEquals(listOf(LyricsMotion.Glide, LyricsMotion.Spring, LyricsMotion.Fade), LyricsMotion.entries.toList())
-        assertEquals(listOf(LyricsMotion.Glide, LyricsMotion.Fade), LyricsLook.MOTIONS)
-        assertEquals(LyricsMotion.Glide, LyricsLook.offered(LyricsMotion.Spring))
+        // Legacy values stay at ordinals 0..2 so earlier installs keep decoding safely.
+        assertEquals(listOf(LyricsMotion.Glide, LyricsMotion.Spring, LyricsMotion.Fade), LyricsMotion.entries.take(3))
+        assertEquals(
+            listOf(
+                LyricsMotion.Auto,
+                LyricsMotion.SpringDepth,
+                LyricsMotion.FluidSweep,
+                LyricsMotion.CinemaSpotlight,
+                LyricsMotion.TelemetrySnap,
+                LyricsMotion.SoftBloom,
+                LyricsMotion.Fade,
+            ),
+            LyricsLook.MOTIONS,
+        )
+        assertEquals(LyricsMotion.SpringDepth, LyricsLook.offered(LyricsMotion.Glide))
+        assertEquals(LyricsMotion.SpringDepth, LyricsLook.offered(LyricsMotion.Spring))
         for (motion in LyricsLook.MOTIONS) assertEquals(motion, LyricsLook.offered(motion))
     }
 }

@@ -23,6 +23,7 @@ import io.github.grapedjuice.ytmrs.player.PlayingNow
 import io.github.grapedjuice.ytmrs.player.PlayingNowStore
 import io.github.grapedjuice.ytmrs.ui.LookMode
 import io.github.grapedjuice.ytmrs.ui.LookStyle
+import io.github.grapedjuice.ytmrs.ui.ayana.kanjiVerticalFor
 import io.github.grapedjuice.ytmrs.ui.savedMode
 import io.github.grapedjuice.ytmrs.ui.savedStyle
 import kotlinx.coroutines.CoroutineScope
@@ -111,7 +112,7 @@ internal object Widgets {
         val manager = AppWidgetManager.getInstance(context) ?: return
         val style = savedStyle(context)
         val material = material(context)
-        val glass = style == LookStyle.Glass
+        val glass = style.usesGlass
         for ((id, card) in widgets) manager.updateAppWidget(id, if (now == null) empty(context, material) else views(context, now, art, look(context, manager, id, card), material, glass, style))
     }
 
@@ -241,6 +242,8 @@ internal object Widgets {
             if (!material) {
                 v.setInt(R.id.widget_obi, "setBackgroundColor", accentTint)
                 v.setTextColor(R.id.widget_obi_text, onAccentTint)
+                val obiChars = if (style.isAyana) kanjiVerticalFor(style) else "再\n生\n中"
+                v.setTextViewText(R.id.widget_obi_text, obiChars)
             }
             v.setOnClickPendingIntent(R.id.widget_previous, WidgetCommands.press(context, WidgetCommand.Previous))
             v.setViewVisibility(R.id.widget_like, if (look.like) View.VISIBLE else View.GONE)

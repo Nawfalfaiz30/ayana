@@ -14,7 +14,7 @@ plugins {
 }
 
 // Ayana's own version (fork of grapedjuice/aeri-mobile).
-val appVersion = "2.1.1"
+val appVersion = "2.2.0"
 
 // Keep the default release small, but allow a separate APK for 32-bit ARM phones.
 val releaseAbi = providers.gradleProperty("aeriAbi").orElse("arm64-v8a").get()

@@ -45,7 +45,7 @@ data class LyricsOptions(
     val weight: Int = 2,
     /** A place in [LyricsLook.SPACINGS]. */
     val spacing: Int = 1,
-    val motion: LyricsMotion = LyricsMotion.Glide,
+    val motion: LyricsMotion = LyricsMotion.Auto,
     /** Lines further from the sung one are dimmer. */
     val dimFar: Boolean = false,
     /** The controls go after a while without a touch. */

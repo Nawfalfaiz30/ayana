@@ -37,8 +37,10 @@ class SoundAudioProcessor(private val params: SoundParams) : BaseAudioProcessor(
         if (f == AudioProcessor.AudioFormat.NOT_SET) return
         val c = chain
         if (c == null || format != f) {
-            chain = SoundChain(params, f.sampleRate, f.channelCount, f.encoding == C.ENCODING_PCM_FLOAT)
+            val isFloat = f.encoding == C.ENCODING_PCM_FLOAT
+            chain = SoundChain(params, f.sampleRate, f.channelCount, isFloat)
             format = f
+            AudioPipelineStatus.update(f.sampleRate, isFloat, f.channelCount)
         } else {
             c.jump()
         }
@@ -82,5 +84,6 @@ class SoundAudioProcessor(private val params: SoundParams) : BaseAudioProcessor(
         chain = null
         format = AudioProcessor.AudioFormat.NOT_SET
         AudioSpectrum.reset()
+        AudioPipelineStatus.clear()
     }
 }

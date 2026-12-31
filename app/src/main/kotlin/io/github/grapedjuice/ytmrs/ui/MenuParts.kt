@@ -75,10 +75,10 @@ import io.github.grapedjuice.ytmrs.ui.material.morphing
 /** The on/off switch: 51 x 31, the accent when on, with a white thumb. Its shadow keeps the thumb apart from a light accent. */
 @Composable
 fun Switch(on: Boolean, label: String, onChange: (Boolean) -> Unit) {
-    when (LocalSpec.current.style) {
-        LookStyle.Glass -> return GlassSwitch(on, label, onChange)
-        LookStyle.Material -> return MaterialSwitch(on, label, onChange)
-        else -> {}
+    val cur = LocalSpec.current.style
+    when {
+        cur.usesGlass -> return GlassSwitch(on, label, onChange)
+        cur == LookStyle.Material -> return MaterialSwitch(on, label, onChange)
     }
     val motion = LocalMotion.current
     val knob by animateFloatAsState(if (on) 1f else 0f, motion.moveTween(220), label = "switch")
@@ -205,16 +205,17 @@ internal fun MenuRound(icon: ImageVector, label: String, enabled: Boolean = true
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val look = LocalSpec.current.style
-        val face = when (look) {
+        val face = when {
             // As wide as its column has room for.
-            LookStyle.Material -> Modifier.padding(horizontal = 4.dp).fillMaxWidth().height(48.dp).clip(morphing(press, rest = 24.dp, held = 12.dp)).background(Ytm.chipSelBg)
-            LookStyle.Glass -> Modifier.size(46.dp).glassPane(CircleShape, press) { it.surface2 }
+            look == LookStyle.Material -> Modifier.padding(horizontal = 4.dp).fillMaxWidth().height(48.dp).clip(morphing(press, rest = 24.dp, held = 12.dp)).background(Ytm.chipSelBg)
+            look.usesGlass -> Modifier.size(46.dp).glassPane(CircleShape, press) { it.surface2 }
+            look == LookStyle.Walkman -> Modifier.size(46.dp).clip(RoundedCornerShape(8.dp)).background(Ytm.surface2)
             else -> Modifier.size(46.dp).clip(CircleShape).background(Ytm.surface2)
         }
         val ink = if (look == LookStyle.Material) Ytm.chipSelFg else Ytm.text
         Box(
             face.drawBehind { if (light > 0f) drawRect(soft, alpha = light) }
-                .then(if (look == LookStyle.Glass) Modifier else Modifier.indication(press, LocalIndication.current)),
+                .then(if (look.usesGlass) Modifier else Modifier.indication(press, LocalIndication.current)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(icon, contentDescription = null, tint = lerp(ink, Ytm.accentText, light), modifier = Modifier.size(23.dp))
@@ -246,14 +247,14 @@ internal fun MenuToggle(icon: ImageVector, label: String, on: Boolean, modifier:
     val press = remember { MutableInteractionSource() }
     val look = LocalSpec.current.style
     val base = modifier.heightIn(min = 48.dp).onPlaced { spot.at = it }
-    val face = when (look) {
-        LookStyle.Material -> base.materialToggle(on, press)
-        LookStyle.Glass -> base.glassPane(CircleShape, press) { if (on) it.chipSelBg else it.surface2 }
+    val face = when {
+        look == LookStyle.Material -> base.materialToggle(on, press)
+        look.usesGlass -> base.glassPane(CircleShape, press) { if (on) it.chipSelBg else it.surface2 }
         else -> base.clip(Ytm.corners.panel(16)).background(if (on) Ytm.chipSelBg else Ytm.surface2)
     }
     Row(
         face.drawBehind { if (light > 0f) drawRect(soft, alpha = light) }
-            .clickable(press, indication = if (look == LookStyle.Aeri || look.isAyana) LocalIndication.current else null, onClick = onClick)
+            .clickable(press, indication = if (!look.usesGlass && look != LookStyle.Material) LocalIndication.current else null, onClick = onClick)
             .semantics { stateDescription = if (on) label else "" },
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,

@@ -4,6 +4,7 @@ import android.graphics.Typeface
 import android.text.StaticLayout
 import android.text.TextPaint
 import androidx.compose.runtime.Immutable
+import io.github.grapedjuice.ytmrs.ui.LyricsMotion
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -373,6 +374,8 @@ internal data class LyricsStyle(
     val glows: Boolean = true,
     /** Fewer frames while only words change. */
     val lite: Boolean = false,
+    /** Effective animation preset resolved from user preference or active theme craft. */
+    val motion: LyricsMotion = LyricsMotion.SpringDepth,
 ) {
     /** The height of a row of the line's own text. */
     val row: Float get() = em * LyricEm.ROW

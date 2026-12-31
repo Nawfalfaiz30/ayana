@@ -254,7 +254,7 @@ private fun RowScope.Band(i: Int, db: Float, enabled: Boolean, set: (Float, Bool
     val line = Ytm.ov2
     val ring = Ytm.surface
     val style = LocalSpec.current.style
-    val knob = if (style == LookStyle.Glass) rememberKnobMotion(upright = true) else null
+    val knob = if (style.usesGlass) rememberKnobMotion(upright = true) else null
     val material = style == LookStyle.Material
     val held = remember { mutableStateOf(false) }
     val thin = if (material) handleThin(held.value) else 1f

@@ -49,6 +49,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.innertube.Track
+import io.github.grapedjuice.ytmrs.player.AmbientKind
+import io.github.grapedjuice.ytmrs.player.KaraokeStrength
 import io.github.grapedjuice.ytmrs.player.QueueView
 import io.github.grapedjuice.ytmrs.player.Sleep
 import io.github.grapedjuice.ytmrs.player.YtmServices
@@ -64,6 +66,8 @@ import io.github.grapedjuice.ytmrs.ui.Sheet
 import io.github.grapedjuice.ytmrs.ui.Ui
 import io.github.grapedjuice.ytmrs.ui.Ytm
 import io.github.grapedjuice.ytmrs.ui.fittingSize
+import androidx.compose.foundation.border
+import io.github.grapedjuice.ytmrs.ui.ayana.craftOf
 import io.github.grapedjuice.ytmrs.ui.glass.isGlass
 import io.github.grapedjuice.ytmrs.ui.glass.playerGlass
 import io.github.grapedjuice.ytmrs.ui.material.connected
@@ -174,8 +178,33 @@ private fun sleepWords(sleep: Sleep): String? {
     }
 }
 
-/** The row under the transport: what most people use, always these three. */
-internal val rowActions: List<NpAction> = listOf(lyricsAction, upNextAction, outputAction)
+// Unified Ayana Studio hub: Desk & Focus mode, Track Bookmarks, A-B Loop, Ambient DSP, Karaoke, and Sleep Timer in one clean sheet.
+internal val studioAction = NpAction { scene ->
+    val ui = scene.ui
+    val services = YtmServices.get(LocalContext.current)
+    val ambKind by services.soundPrefs.ambientKind.collectAsState()
+    val karaoke by services.soundPrefs.karaoke.collectAsState()
+    val loop by services.abRepeat.state.collectAsState()
+    val sleep by ui.player.sleep.collectAsState()
+    val activeCount = if (scene.empty || scene.away) {
+        0
+    } else {
+        (if (ambKind != AmbientKind.Off) 1 else 0) +
+            (if (karaoke != KaraokeStrength.Off) 1 else 0) +
+            (if (loop != null) 1 else 0) +
+            (if (sleep != Sleep.Off) 1 else 0)
+    }
+    NpButton(
+        Icons.Sliders,
+        stringResource(R.string.studio_short),
+        on = activeCount > 0,
+        badge = activeCount,
+        enabled = !scene.empty,
+    ) { ui.openSound() }
+}
+
+/** The row under the transport: Lyrics, Up next, unified Ayana Studio hub, and Output device. */
+internal val rowActions: List<NpAction> = listOf(lyricsAction, upNextAction, studioAction, outputAction)
 
 /**
  * The player's own actions, on top of the menu its three dots open, in order. A feature adds its own
@@ -277,6 +306,10 @@ private fun RowScope.ActionButton(b: NpButton, size: Float, box: Shape?) {
     val press by animateFloatAsState(if (pressed) 0.95f else 1f, motion.moveTween(160), label = "actPress")
     val bg by animateFloatAsState(if (pressed) 1f else 0f, motion.fadeTween(200, ColorEase), label = "actBg")
     val glass = isGlass()
+    val style = LocalSpec.current.style
+    val craft = craftOf(style)
+    val ayanaTile = style.isAyana && !glass
+    val tileShape = RoundedCornerShape(craft.cardRadiusDp.coerceAtMost(16).dp)
     // On glass the small words need all the ink there is; the icon says that it is on.
     val color = if (glass) PText else if (box != null && b.on) Ytm.chipSelFg else if (b.on) Ytm.accentText else PDim
     Column(
@@ -287,11 +320,16 @@ private fun RowScope.ActionButton(b: NpButton, size: Float, box: Shape?) {
                 if (!b.enabled) alpha = 0.4f
             }
             .then(
-                if (glass) Modifier.playerGlass(Ytm.corners.panel(16), source)
-                else Modifier.clip(box ?: Ytm.corners.panel(16)).background(if (box == null) PChip.copy(alpha = PChip.alpha * bg) else if (b.on) Ytm.chipSelBg else Ytm.chipBg),
+                when {
+                    glass -> Modifier.playerGlass(Ytm.corners.panel(16), source)
+                    ayanaTile -> Modifier.clip(tileShape)
+                        .background(if (b.on) Ytm.accentSoft else PChip.copy(alpha = (PChip.alpha * (0.72f + 0.28f * bg)).coerceIn(0f, 1f)))
+                        .border(1.dp, if (b.on) Ytm.accent.copy(alpha = 0.55f) else Ytm.line, tileShape)
+                    else -> Modifier.clip(box ?: Ytm.corners.panel(16)).background(if (box == null) PChip.copy(alpha = PChip.alpha * bg) else if (b.on) Ytm.chipSelBg else Ytm.chipBg)
+                },
             )
             .clickable(source, indication = if (box != null) LocalIndication.current else null, enabled = b.enabled, onClickLabel = b.tap, role = Role.Button, onClick = b.onClick)
-            .padding(horizontal = COLUMN_PAD),
+            .padding(horizontal = COLUMN_PAD, vertical = if (ayanaTile) 5.dp else 0.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {

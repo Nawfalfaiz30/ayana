@@ -144,7 +144,8 @@ object Palette {
 
     /** The tokens for a cover's colors, or the untinted ones when [cover] is null, in the look [spec]. */
     fun tokens(cover: CoverColors?, spec: ThemeSpec = ThemeSpec()): Tokens = when (spec.style) {
-        LookStyle.Aozora, LookStyle.Shinkai, LookStyle.Matcha, LookStyle.Yozora, LookStyle.Sakura, LookStyle.Walkman -> ayanaTokens(cover, spec)
+        LookStyle.Sakura -> glassTokens(ayanaTokens(cover, spec), spec)
+        LookStyle.Aozora, LookStyle.Shinkai, LookStyle.Matcha, LookStyle.Yozora, LookStyle.Walkman -> ayanaTokens(cover, spec)
         LookStyle.Aeri -> designTokens(cover, spec)
         LookStyle.Material -> materialTokens(cover, spec)
         LookStyle.Glass -> glassTokens(designTokens(cover, spec), spec)
@@ -247,7 +248,8 @@ object Palette {
      * [app]'s, in the look [spec]. The page keeps its accent and its text, which is made to read there where it doesn't.
      */
     fun onPage(own: Tokens, app: Tokens, spec: ThemeSpec): Tokens = when (spec.style) {
-        LookStyle.Aozora, LookStyle.Shinkai, LookStyle.Matcha, LookStyle.Yozora, LookStyle.Sakura, LookStyle.Walkman -> designOnPage(own, app, spec)
+        LookStyle.Sakura -> glassTokens(designOnPage(own, app, spec), spec)
+        LookStyle.Aozora, LookStyle.Shinkai, LookStyle.Matcha, LookStyle.Yozora, LookStyle.Walkman -> designOnPage(own, app, spec)
         LookStyle.Aeri -> designOnPage(own, app, spec)
         LookStyle.Material -> materialOnPage(own, app, spec)
         LookStyle.Glass -> glassTokens(designOnPage(own, app, spec), spec)

@@ -120,11 +120,12 @@ internal fun TopBar(state: PlayerState, ui: Ui, queue: QueueView, overCover: Boo
             val style = LocalSpec.current.style
             val look = LocalLook.current
             if (style.isAyana && s == null) {
+                val badgeShape = io.github.grapedjuice.ytmrs.ui.ayana.ayanaChipShape(style)
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(if (style == LookStyle.Walkman) 6.dp else 999.dp))
+                        .clip(badgeShape)
                         .background(Ytm.accentSoft)
-                        .border(1.dp, Ytm.line2, RoundedCornerShape(if (style == LookStyle.Walkman) 6.dp else 999.dp))
+                        .border(1.dp, Ytm.line2, badgeShape)
                         .padding(horizontal = 10.dp, vertical = 3.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp),

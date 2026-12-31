@@ -42,6 +42,8 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import io.github.grapedjuice.ytmrs.ui.ayana.ayanaSurface
+import io.github.grapedjuice.ytmrs.ui.ayana.craftOf
 import io.github.grapedjuice.ytmrs.ui.glass.OnGlassSheet
 import io.github.grapedjuice.ytmrs.ui.glass.glassPane
 import io.github.grapedjuice.ytmrs.ui.glass.glassSheet
@@ -63,9 +65,9 @@ private val AFLOAT = 8.dp
 /** How dark what is under a sheet gets. Less for glass, which has to have something to show. */
 @Composable
 @ReadOnlyComposable
-internal fun sheetScrim(): Float = when (LocalSpec.current.style) {
-    LookStyle.Material -> 0.32f
-    LookStyle.Glass -> if (Ytm.light) 0.2f else 0.3f
+internal fun sheetScrim(): Float = when {
+    LocalSpec.current.style == LookStyle.Material -> 0.32f
+    LocalSpec.current.style.usesGlass -> if (Ytm.light) 0.2f else 0.3f
     else -> if (Ytm.light) 0.32f else 0.5f
 }
 
@@ -74,28 +76,29 @@ internal fun sheetScrim(): Float = when (LocalSpec.current.style) {
 @ReadOnlyComposable
 internal fun sheetShape(tall: Boolean): RoundedCornerShape {
     val top = Ytm.corners.sheet(28)
-    return if (LocalSpec.current.style == LookStyle.Glass && !tall) RoundedCornerShape(top.topStart) else top
+    return if (LocalSpec.current.style.usesGlass && !tall) RoundedCornerShape(top.topStart) else top
 }
 
 /** How wide a sheet is, and how far from the edges. */
 @Composable
 @ReadOnlyComposable
-internal fun Modifier.sheetWidth(tall: Boolean): Modifier = when (LocalSpec.current.style) {
-    LookStyle.Aeri -> fillMaxWidth()
-    LookStyle.Material -> widthIn(max = WIDEST).fillMaxWidth()
-    LookStyle.Glass -> widthIn(max = WIDEST).then(if (tall) Modifier else Modifier.padding(start = AFLOAT, end = AFLOAT, bottom = AFLOAT)).fillMaxWidth()
+internal fun Modifier.sheetWidth(tall: Boolean): Modifier = when {
+    LocalSpec.current.style == LookStyle.Aeri -> fillMaxWidth()
+    LocalSpec.current.style == LookStyle.Material -> widthIn(max = WIDEST).fillMaxWidth()
+    LocalSpec.current.style.usesGlass -> widthIn(max = WIDEST).then(if (tall) Modifier else Modifier.padding(start = AFLOAT, end = AFLOAT, bottom = AFLOAT)).fillMaxWidth()
     else -> widthIn(max = WIDEST).fillMaxWidth()
 }
 
 /** What a sheet is made of, with its shadow; it cuts its content to [shape]. [clear] is for glass ([glass]). */
 @Composable
-internal fun Modifier.sheetFace(shape: RoundedCornerShape, tall: Boolean, clear: () -> Float = { 1f }): Modifier = when (LocalSpec.current.style) {
-    LookStyle.Material -> dropShadow(shape, Shadow(radius = 8.dp, color = Ytm.shadow(0.4f), offset = DpOffset(0.dp, (-1).dp)))
+internal fun Modifier.sheetFace(shape: RoundedCornerShape, tall: Boolean, clear: () -> Float = { 1f }): Modifier = when {
+    LocalSpec.current.style == LookStyle.Material -> dropShadow(shape, Shadow(radius = 8.dp, color = Ytm.shadow(0.4f), offset = DpOffset(0.dp, (-1).dp)))
         .blockPointers().clip(shape).background(Ytm.menu)
-    LookStyle.Glass -> blockPointers().glassSheet(shape, tall, clear)
+    LocalSpec.current.style.usesGlass -> blockPointers().glassSheet(shape, tall, clear)
+    LocalSpec.current.style.isAyana -> dropShadow(shape, Shadow(radius = 40.dp, color = Ytm.shadow(0.35f), offset = DpOffset(0.dp, (-10).dp)))
+        .blockPointers().ayanaSurface(shape = shape)
     else -> dropShadow(shape, Shadow(radius = 40.dp, color = Ytm.shadow(0.35f), offset = DpOffset(0.dp, (-10).dp)))
         .blockPointers().clip(shape).background(Ytm.menu)
-        .then(if (LocalSpec.current.style.isAyana) Modifier.border(1.dp, Ytm.line, shape) else Modifier)
 }
 
 /** The handle on top of a sheet, in the area that drags it. */
@@ -103,20 +106,21 @@ internal fun Modifier.sheetFace(shape: RoundedCornerShape, tall: Boolean, clear:
 internal fun SheetHandle(drag: Modifier) {
     val style = LocalSpec.current.style
     Box(drag.fillMaxWidth().height(if (style == LookStyle.Material) 32.dp else 26.dp), contentAlignment = Alignment.Center) {
-        val color = when (style) {
-            LookStyle.Material -> Ytm.dim
-            LookStyle.Glass -> Ytm.text.copy(alpha = 0.34f)
+        val color = when {
+            style == LookStyle.Material -> Ytm.dim
+            style.usesGlass -> Ytm.text.copy(alpha = 0.34f)
             else -> Ytm.faint.copy(alpha = 0.7f)
         }
-        val wide = if (style == LookStyle.Material) 32.dp else 36.dp
-        Box(Modifier.width(wide).height(4.dp).clip(RoundedCornerShape(2.dp)).background(color))
+        val wide = if (style == LookStyle.Material) 32.dp else if (style == LookStyle.Walkman) 42.dp else 36.dp
+        val hShape = RoundedCornerShape(if (style == LookStyle.Walkman) 1.dp else 2.dp)
+        Box(Modifier.width(wide).height(4.dp).clip(hShape).background(color))
     }
 }
 
 /** What is on a sheet has the colors that read there: other ones only on glass. */
 @Composable
 internal fun SheetGround(content: @Composable () -> Unit) {
-    if (LocalSpec.current.style == LookStyle.Glass) OnGlassSheet(content) else content()
+    if (LocalSpec.current.style.usesGlass) OnGlassSheet(content) else content()
 }
 
 /** Whether the content is in a box in the middle of the screen ([AskBox]) and not on a sheet. */
@@ -180,9 +184,9 @@ internal fun SheetGroupTitle(text: String, modifier: Modifier = Modifier) {
  * clickable after it has no indication of its own. What is written on it is in [actionInk].
  */
 @Composable
-internal fun Modifier.sheetAction(shape: Shape, filled: Boolean, press: InteractionSource, enabled: Boolean = true): Modifier = when (LocalSpec.current.style) {
-    LookStyle.Material -> materialAction(filled, press, enabled)
-    LookStyle.Glass -> glassPane(shape, press) { if (filled && enabled) it.accent else it.surface2 }
+internal fun Modifier.sheetAction(shape: Shape, filled: Boolean, press: InteractionSource, enabled: Boolean = true): Modifier = when {
+    LocalSpec.current.style == LookStyle.Material -> materialAction(filled, press, enabled)
+    LocalSpec.current.style.usesGlass -> glassPane(shape, press) { if (filled && enabled) it.accent else it.surface2 }
     // Not ready yet (a filled one): the plain button with its edge, so it is still seen.
     else -> clip(shape).background(if (filled && enabled) Ytm.accent else Ytm.surface2)
         .then(if (filled && !enabled) Modifier.border(1.dp, Ytm.line2, shape) else Modifier)
@@ -202,10 +206,12 @@ internal fun actionInk(filled: Boolean, enabled: Boolean = true): Color {
 
 /** A chip on a sheet, [on] or not. It shows the press of [press], as [sheetAction] does. */
 @Composable
-internal fun Modifier.sheetChip(shape: Shape, on: Boolean, press: InteractionSource): Modifier = when (LocalSpec.current.style) {
-    LookStyle.Material -> materialChip(on, press)
-    LookStyle.Glass -> glassPane(shape, press) { if (on) it.chipSelBg else it.surface2 }
-    else -> clip(shape).background(if (on) Ytm.chipSelBg else Ytm.surface2).indication(press, LocalIndication.current)
+internal fun Modifier.sheetChip(shape: Shape, on: Boolean, press: InteractionSource): Modifier = when {
+    LocalSpec.current.style == LookStyle.Material -> materialChip(on, press)
+    LocalSpec.current.style.usesGlass -> glassPane(shape, press) { if (on) it.chipSelBg else it.surface2 }
+    else -> clip(shape).background(if (on) Ytm.chipSelBg else Ytm.surface2)
+        .then(if (LocalSpec.current.style.isAyana && !on) Modifier.border(1.dp, Ytm.line, shape) else Modifier)
+        .indication(press, LocalIndication.current)
 }
 
 /**
@@ -213,9 +219,9 @@ internal fun Modifier.sheetChip(shape: Shape, on: Boolean, press: InteractionSou
  * bottom; [boxed] when it is in a group's box. For [typing] see [materialField].
  */
 @Composable
-internal fun Modifier.sheetField(shape: Shape, high: Dp, side: Dp, up: Dp = 0.dp, boxed: Boolean = false, typing: Boolean? = null): Modifier = when (LocalSpec.current.style) {
-    LookStyle.Material -> materialField(typing).padding(vertical = up)
-    LookStyle.Glass -> heightIn(min = high).glassPane(shape) { if (boxed) it.surface else it.surface2 }.padding(horizontal = side, vertical = up)
+internal fun Modifier.sheetField(shape: Shape, high: Dp, side: Dp, up: Dp = 0.dp, boxed: Boolean = false, typing: Boolean? = null): Modifier = when {
+    LocalSpec.current.style == LookStyle.Material -> materialField(typing).padding(vertical = up)
+    LocalSpec.current.style.usesGlass -> heightIn(min = high).glassPane(shape) { if (boxed) it.surface else it.surface2 }.padding(horizontal = side, vertical = up)
     else -> heightIn(min = high).clip(shape).background(Ytm.surface2).padding(horizontal = side, vertical = up)
 }
 

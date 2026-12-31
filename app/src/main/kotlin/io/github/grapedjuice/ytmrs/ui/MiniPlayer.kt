@@ -106,9 +106,9 @@ internal val MINI_COVER = 44.dp
 @Composable
 internal fun MiniBar(height: Dp, unified: Boolean = false) {
     val style = LocalSpec.current.style
-    val isUnified = unified && style.isAyana
+    val isUnified = unified && style.isAyana && !style.usesGlass
     val shape = if (isUnified) {
-        val topR = (if (style == LookStyle.Walkman) 10.dp else 18.dp) * Ytm.corners.bar.coerceAtLeast(0.4f)
+        val topR = (if (style == LookStyle.Walkman) 8.dp else if (style == LookStyle.Shinkai) 12.dp else 18.dp) * Ytm.corners.bar.coerceAtLeast(0.4f)
         RoundedCornerShape(topStart = topR, topEnd = topR, bottomStart = 0.dp, bottomEnd = 0.dp)
     } else {
         Ytm.corners.bar(24)

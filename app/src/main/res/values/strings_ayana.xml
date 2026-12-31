@@ -63,11 +63,11 @@
 
     <!-- v2.0.0: 3 Japanese Anime Themes & Visual Settings -->
     <string name="look_yozora">Yozora Hi-Fi</string>
-    <string name="look_yozora_detail">Midnight indigo and soft amethyst inspired by Japanese light novels, with warm Washi paper in Light mode.</string>
+    <string name="look_yozora_detail">Midnight Hi-Fi deck with signature vertical Obi strips, glowing seek rail, segmented LED VU bars, and cinema spotlight lyrics.</string>
     <string name="look_sakura">Sakura Glass</string>
-    <string name="look_sakura_detail">Translucent plum twilight and sakura petals with airy frosted surfaces and optional character accent.</string>
+    <string name="look_sakura_detail">Real translucent frosted glass panels over soft album backdrop, bloom spectrum, floating pill navigation, and gentle bloom lyrics.</string>
     <string name="look_walkman">Walkman Disc</string>
-    <string name="look_walkman_detail">Sharp Japanese Hi-Fi metallic edges, amber LED highlights, and a spinning circular CD cover in Now Playing.</string>
+    <string name="look_walkman_detail">Metallic hardware chassis, rotating circular CD cover, calibrated pitch ruler seekbar, peak-hold meter, and precision telemetry lyrics.</string>
     <string name="color_theme_own">Theme signature</string>
     <string name="color_theme_own_detail">Keep the selected Japanese theme\'s curated accent palette.</string>
 
@@ -120,17 +120,17 @@
 
     <!-- v2.1.0: 3 New Cool-Spectrum Japanese Themes -->
     <string name="look_aozora">Aozora Blue</string>
-    <string name="look_aozora_detail">Dominant summer sky and cobalt blue with crisp cyan highlights, paired with airy Aozora Mist in Light mode.</string>
+    <string name="look_aozora_detail">Airy summer editorial poster framing, flowing wave seekbar and ribbon visualizer, paired with spring depth-of-field lyrics.</string>
     <string name="look_shinkai">Shinkai Ocean</string>
-    <string name="look_shinkai_detail">Abyssal ocean teal and bioluminescent cyan with sleek technical edges, paired with Shinkai Pearl in Light mode.</string>
+    <string name="look_shinkai_detail">Abyssal oceanic HUD with reticle brackets, mirrored sonar bars, monospace counters, and fluid sweep lyrics.</string>
     <string name="look_matcha">Matcha Forest</string>
-    <string name="look_matcha_detail">Calm Kyoto emerald and matcha green crafted for long night sessions, paired with Matcha Washi in Light mode.</string>
+    <string name="look_matcha_detail">Kyoto Washi gallery mat frames, subtle paper grain, calm pill seekbar, breathing organic dots, and soft glide lyrics.</string>
 
     <!-- v2.1.0: Atmospheric Particles -->
     <string name="ayana_particles">Theme ambient particles</string>
     <string name="ayana_particles_detail">Subtle rain, ocean bubbles, fireflies, sakura petals, or starlight behind Now Playing and Desk Stand. Auto-pauses when paused.</string>
 
-    <!-- v2.1.0: Anti-Aeri Home & Library Quick Access -->
+    <!-- v2.1.0: Ayana Editorial Home & Library Quick Access -->
     <string name="home_shuffle_short">Shuffle</string>
     <string name="lib_quick_local_sub">MP3, FLAC &amp; local folders</string>
     <string name="lib_quick_tags_sub">Custom moods &amp; instant mix</string>
@@ -147,11 +147,13 @@
 
     <!-- v2.1.0: Karaoke Mid-Side Vocal Reduction (DSP) -->
     <string name="karaoke_title">Karaoke mode</string>
-    <string name="karaoke_detail">Attenuate center-panned vocals (250 Hz - 4 kHz) while keeping stereo instruments and bass intact.</string>
+    <string name="karaoke_detail">Phase-coherent 3-band LR4 Mid-Side vocal attenuator keeping stereo instruments and sub-bass intact.</string>
     <string name="karaoke_short">Karaoke</string>
-    <string name="karaoke_light">Soft 40%</string>
-    <string name="karaoke_medium">Medium 65%</string>
-    <string name="karaoke_strong">Strong 85%</string>
+    <string name="karaoke_light">Soft 45%</string>
+    <string name="karaoke_medium">Medium 72%</string>
+    <string name="karaoke_strong">Strong 88%</string>
+    <string name="karaoke_extreme">Max 100%</string>
+    <string name="karaoke_extreme_note">Max mode (100%) cancels the wide center band (160 Hz - 7.5 kHz) with side lift. Center snare or mono instruments may thin, and stereo vocal reverb can still be faintly audible.</string>
 
     <!-- v2.1.0: Timestamp Bookmarks per Track -->
     <string name="bookmarks_title">Track bookmarks</string>
@@ -187,4 +189,46 @@
     <string name="quick_sound_short">Sound</string>
     <string name="desk_stand_short">Desk</string>
     <string name="search_kicker_jp">検索 · EXPLORE MUSIC</string>
+
+    <!-- v2.2.0: Theme craft, SeekBar & Lyrics motion presets, Focus Mode, Audio DSP -->
+    <string name="style_follow_theme">Follow theme (Auto)</string>
+    <string name="ayana_seekbar_style">Seek bar style</string>
+    <string name="seek_style_wave">Flowing Wave (Aozora)</string>
+    <string name="seek_style_sonar">Sonar Bars (Shinkai)</string>
+    <string name="seek_style_pill">Washi Pill (Matcha)</string>
+    <string name="seek_style_glow">Hi-Fi Glow Rail (Yozora)</string>
+    <string name="seek_style_glass">Frosted Glass (Sakura)</string>
+    <string name="seek_style_ruler">Pitch Ruler (Walkman)</string>
+    <string name="seek_style_classic">Classic Line</string>
+
+    <string name="lyrics_motion_spring_depth">Spring Depth (DoF)</string>
+    <string name="lyrics_motion_fluid_sweep">Fluid Sweep</string>
+    <string name="lyrics_motion_cinema">Cinema Spotlight</string>
+    <string name="lyrics_motion_telemetry">Telemetry Snap</string>
+    <string name="lyrics_motion_bloom">Soft Bloom</string>
+
+    <string name="ayana_settings_audio_ready">32-bit Float DSP ready</string>
+    <string name="sound_pipeline">Audio path</string>
+    <string name="ambient_fireplace">Fireplace</string>
+    <string name="ambient_cafe">Cafe</string>
+
+    <string name="desk_focus_short">Desk &amp; Focus</string>
+    <string name="desk_tab_ambient">Desk</string>
+    <string name="desk_tab_focus">Focus</string>
+    <string name="focus_phase_study">FOCUS SESSION</string>
+    <string name="focus_phase_break">SHORT BREAK</string>
+    <string name="focus_sessions_count">%1$d done</string>
+    <string name="focus_start">Start</string>
+    <string name="focus_reset">Reset</string>
+    <string name="focus_next_phase">Skip phase</string>
+    <string name="focus_ambient_standalone_active">Standalone ambient audio active</string>
+    <string name="focus_music_paused">Music paused</string>
+    <string name="focus_lyrics_hidden">Hide lyrics</string>
+    <string name="focus_lyrics_visible">Show lyrics</string>
+
+    <string name="lyrics_loop_line">Loop line</string>
+    <string name="toast_lyrics_line_loop">Looping current lyric line</string>
+    <string name="player_cover_circle">Circle</string>
+    <string name="studio_short">Studio</string>
+    <string name="studio_sheet_title">Studio &amp; Sound</string>
 </resources>

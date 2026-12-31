@@ -89,10 +89,13 @@ private fun Header(model: AppModel) {
             verticalArrangement = Arrangement.spacedBy(1.dp),
         ) {
             if (style.isAyana) {
+                val craft = io.github.grapedjuice.ytmrs.ui.ayana.craftOf(style)
                 Text(
-                    "今夜の選曲 · $greeting",
+                    "${craft.headerEyebrow} · $greeting",
                     color = Ytm.accentText,
-                    style = tight(11.sp, FontWeight.SemiBold, letterSpacing = 0.04.em),
+                    style = tight(10.5.sp, FontWeight.SemiBold, letterSpacing = 0.04.em).copy(
+                        fontFamily = io.github.grapedjuice.ytmrs.ui.ayana.ayanaNumericFont(style),
+                    ),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -107,11 +110,12 @@ private fun Header(model: AppModel) {
             )
         }
         if (style.isAyana) {
+            val chipShape = io.github.grapedjuice.ytmrs.ui.ayana.ayanaChipShape(style)
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(if (style == LookStyle.Walkman) 6.dp else 999.dp))
+                    .clip(chipShape)
                     .background(Ytm.accentSoft)
-                    .border(1.dp, Ytm.line2, RoundedCornerShape(if (style == LookStyle.Walkman) 6.dp else 999.dp))
+                    .border(1.dp, Ytm.line2, chipShape)
                     .clickable { ui.go(Route.Settings(SettingsPage.Theme)) }
                     .padding(horizontal = 9.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,

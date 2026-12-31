@@ -1,17 +1,24 @@
 package io.github.grapedjuice.ytmrs.player
 
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.PI
 import kotlin.math.sin
 
 /**
- * Offline procedural ambient soundscape kinds synthesized in real time inside [SoundChain].
- * Zero external audio assets required (<20 KB code footprint, zero AudioFocus conflicts).
+ * Offline procedural ambient soundscape kinds synthesized in real time inside [SoundChain]
+ * or standalone during Focus/Study mode when music is paused.
+ * Zero external audio assets required (<25 KB code footprint, zero AudioFocus conflicts).
  */
 enum class AmbientKind(val key: String) {
     Off("off"),
     Rain("rain"),
     Vinyl("vinyl"),
-    Breeze("breeze");
+    Breeze("breeze"),
+    Fireplace("fireplace"),
+    Cafe("cafe");
 
     companion object {
         fun fromKey(key: String?): AmbientKind = entries.firstOrNull { it.key == key } ?: Off
@@ -42,12 +49,13 @@ class AmbientParams {
 /**
  * Allocation-free real-time float PCM ambient soundscape synthesizer mixed softly underneath music
  * right before [Limiter]. Uses decorrelated stereo xorshift noise shaped for rain, vinyl crackle,
- * or slow night breeze, gliding smoothly over [RAMP_MS] whenever switched so transitions never pop.
+ * night breeze, warm fireplace crackle, or distant cafe murmur, gliding smoothly over [RAMP_MS].
  */
 class AmbientMixer(private val params: AmbientParams, rate: Int) {
     private val sampleRate = rate.coerceAtLeast(8000).toFloat()
     private val step = 1f / (sampleRate * RAMP_MS / 1000f).coerceAtLeast(1f)
     private val lfoStep = (2.0 * PI * 0.14 / sampleRate).toFloat()
+    private val cafeLfoStep = (2.0 * PI * 0.27 / sampleRate).toFloat()
 
     // Filter coefficients computed once for the stream's sample rate
     private val rainLp = alphaFor(2100f)
@@ -57,6 +65,11 @@ class AmbientMixer(private val params: AmbientParams, rate: Int) {
     private val vinylLp = alphaFor(1350f)
     private val vinylHp = alphaFor(2800f)
     private val breezeLp = alphaFor(200f)
+    private val fireBedLp = alphaFor(150f)
+    private val fireMidLp = alphaFor(680f)
+    private val fireCrackDecay = 1f - alphaFor(65f)
+    private val cafeLowLp = alphaFor(920f)
+    private val cafeHp = alphaFor(210f)
     private val dcBlock = 1f - alphaFor(25f)
 
     // Decorrelated stereo xorshift32 state
@@ -80,6 +93,16 @@ class AmbientMixer(private val params: AmbientParams, rate: Int) {
     private var bIntL = 0f; private var bIntR = 0f
     private var bDcL = 0f; private var bDcR = 0f
     private var lfoPhase = 0f
+
+    // Fireplace warm rumble + wood ember crackle states
+    private var fBedL = 0f; private var fBedR = 0f
+    private var fMidL = 0f; private var fMidR = 0f
+    private var fCrackL = 0f; private var fCrackR = 0f
+
+    // Cafe distant warm room murmur states
+    private var cLpL = 0f; private var cLpR = 0f
+    private var cHpL = 0f; private var cHpR = 0f
+    private var cafePhase = 0f
 
     private var bits = 0
     internal var activeKind: AmbientKind = AmbientKind.Off
@@ -107,7 +130,7 @@ class AmbientMixer(private val params: AmbientParams, rate: Int) {
         if (wantKind == AmbientKind.Off || level <= 0) return 0f
         // If switching directly between two active ambient kinds, glide down to 0 first
         if (activeKind != AmbientKind.Off && activeKind != wantKind) return 0f
-        // Max 40% maps to ~0.20 peak scale (-14 dBFS cozy layer beneath music)
+        // Max 40% maps to ~0.22 peak scale (-13 dBFS cozy layer beneath music)
         return (level / AmbientParams.MAX_LEVEL.toFloat()) * 0.22f
     }
 
@@ -131,7 +154,6 @@ class AmbientMixer(private val params: AmbientParams, rate: Int) {
             AmbientKind.Rain -> {
                 val nL = nextNoiseL()
                 val nR = nextNoiseR()
-                // 3-pole pink noise approximation + warm distant low-mid rain bed
                 p0L = 0.997f * p0L + nL * 0.029f
                 p1L = 0.985f * p1L + nL * 0.032f
                 p2L = 0.950f * p2L + nL * 0.048f
@@ -150,7 +172,6 @@ class AmbientMixer(private val params: AmbientParams, rate: Int) {
                 rHpR += rainHp * (rLpR - rHpR)
                 val rainR = (rLpR - rHpR) * 0.72f + rBedR * 0.52f
 
-                // Soft rounded raindrop splashes
                 if ((rngL and 0x2FFF) == 0) dropEnvL = 0.34f
                 if ((rngR and 0x2FFF) == 0) dropEnvR = 0.34f
                 dropEnvL *= dropDecay
@@ -163,10 +184,8 @@ class AmbientMixer(private val params: AmbientParams, rate: Int) {
             AmbientKind.Vinyl -> {
                 val nL = nextNoiseL()
                 val nR = nextNoiseR()
-                // Warm lo-fi surface floor
                 vLpL += vinylLp * (nL - vLpL)
                 vLpR += vinylLp * (nR - vLpR)
-                // Sparse subtle crackle clicks
                 val popL = if ((rngL and 0x7FFF) < 3) nL * 2.2f else 0f
                 val popR = if ((rngR and 0x7FFF) < 3) nR * 2.2f else 0f
                 vHpL = vinylHp * (vHpL + popL - vLastL)
@@ -192,6 +211,55 @@ class AmbientMixer(private val params: AmbientParams, rate: Int) {
 
                 l = (bIntL - bDcL) * swellL * 1.6f
                 r = (bIntR - bDcR) * swellR * 1.6f
+            }
+
+            AmbientKind.Fireplace -> {
+                val nL = nextNoiseL()
+                val nR = nextNoiseR()
+                // Deep hearth rumble + flickering mid warmth + soft ember snaps
+                fBedL += fireBedLp * (nL * 2.6f - fBedL)
+                fBedR += fireBedLp * (nR * 2.6f - fBedR)
+                fMidL += fireMidLp * (nL - fMidL)
+                fMidR += fireMidLp * (nR - fMidR)
+                lfoPhase += lfoStep * 2.3f
+                if (lfoPhase > 2f * PI.toFloat()) lfoPhase -= 2f * PI.toFloat()
+                val flickerL = 0.72f + 0.28f * sin(lfoPhase)
+                val flickerR = 0.72f + 0.28f * sin(lfoPhase * 1.37f + 0.8f)
+
+                if ((rngL and 0x3FFF) == 0) fCrackL = 0.68f
+                if ((rngR and 0x3FFF) == 0) fCrackR = 0.68f
+                fCrackL *= fireCrackDecay
+                fCrackR *= fireCrackDecay
+
+                val snapL = (nL - fMidL) * fCrackL * 0.85f
+                val snapR = (nR - fMidR) * fCrackR * 0.85f
+                l = fBedL * flickerL * 1.35f + fMidL * 0.22f + snapL
+                r = fBedR * flickerR * 1.35f + fMidR * 0.22f + snapR
+            }
+
+            AmbientKind.Cafe -> {
+                val nL = nextNoiseL()
+                val nR = nextNoiseR()
+                // Soft pink-weighted warm room ambience modulated slowly like distant conversation murmur
+                p0L = 0.996f * p0L + nL * 0.032f
+                p1L = 0.980f * p1L + nL * 0.038f
+                val pinkL = (p0L + p1L + nL * 0.08f) * 1.3f
+                cLpL += cafeLowLp * (pinkL - cLpL)
+                cHpL += cafeHp * (cLpL - cHpL)
+
+                p0R = 0.996f * p0R + nR * 0.032f
+                p1R = 0.980f * p1R + nR * 0.038f
+                val pinkR = (p0R + p1R + nR * 0.08f) * 1.3f
+                cLpR += cafeLowLp * (pinkR - cLpR)
+                cHpR += cafeHp * (cLpR - cHpR)
+
+                cafePhase += cafeLfoStep
+                if (cafePhase > 2f * PI.toFloat()) cafePhase -= 2f * PI.toFloat()
+                val murmurL = 0.78f + 0.22f * sin(cafePhase)
+                val murmurR = 0.78f + 0.22f * sin(cafePhase * 1.61f + 1.4f)
+
+                l = (cLpL - cHpL) * murmurL * 0.85f + cLpL * 0.30f
+                r = (cLpR - cHpR) * murmurR * 0.85f + cLpR * 0.30f
             }
 
             AmbientKind.Off -> return false
@@ -223,5 +291,95 @@ class AmbientMixer(private val params: AmbientParams, rate: Int) {
     private companion object {
         const val RAMP_MS = 120f
         const val INV_24 = 1f / 8388608f
+    }
+}
+
+/**
+ * Lightweight standalone PCM ambient runner for Focus / Study Mode when music is paused.
+ * Synthesizes via [AmbientMixer] on a dedicated background thread using Android's native
+ * float [AudioTrack], stopping cleanly whenever music resumes or Focus Mode closes.
+ */
+class StandaloneAmbientPlayer(private val params: AmbientParams) {
+    private val running = AtomicBoolean(false)
+    @Volatile private var worker: Thread? = null
+
+    fun setActive(active: Boolean) {
+        if (active) start() else stop()
+    }
+
+    fun start() {
+        if (!running.compareAndSet(false, true)) return
+        val t = Thread({
+            val rate = 32_000
+            val channels = 2
+            val minBuf = AudioTrack.getMinBufferSize(
+                rate,
+                AudioFormat.CHANNEL_OUT_STEREO,
+                AudioFormat.ENCODING_PCM_FLOAT,
+            ).coerceAtLeast(4096)
+            val track = runCatching {
+                AudioTrack.Builder()
+                    .setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_MEDIA)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                            .build(),
+                    )
+                    .setAudioFormat(
+                        AudioFormat.Builder()
+                            .setEncoding(AudioFormat.ENCODING_PCM_FLOAT)
+                            .setSampleRate(rate)
+                            .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
+                            .build(),
+                    )
+                    .setBufferSizeInBytes(minBuf * 2)
+                    .setTransferMode(AudioTrack.MODE_STREAM)
+                    .build()
+            }.getOrNull()
+            if (track == null || track.state != AudioTrack.STATE_INITIALIZED) {
+                track?.release()
+                running.set(false)
+                return@Thread
+            }
+            val mixer = AmbientMixer(params, rate)
+            val blockFrames = 512
+            val pcm = FloatArray(blockFrames * channels)
+            val frame = FloatArray(channels)
+            try {
+                track.play()
+                while (running.get()) {
+                    var any = false
+                    for (i in 0 until blockFrames) {
+                        frame[0] = 0f
+                        frame[1] = 0f
+                        if (mixer.process(frame)) any = true
+                        pcm[i * 2] = (frame[0] * 1.45f).coerceIn(-0.95f, 0.95f)
+                        pcm[i * 2 + 1] = (frame[1] * 1.45f).coerceIn(-0.95f, 0.95f)
+                    }
+                    if (!any) {
+                        Thread.sleep(40)
+                    } else {
+                        track.write(pcm, 0, pcm.size, AudioTrack.WRITE_BLOCKING)
+                    }
+                }
+            } catch (_: InterruptedException) {
+            } finally {
+                try {
+                    track.pause()
+                    track.flush()
+                    track.release()
+                } catch (_: IllegalStateException) {
+                }
+                running.set(false)
+            }
+        }, "AyanaFocusAmbient").apply { isDaemon = true }
+        worker = t
+        t.start()
+    }
+
+    fun stop() {
+        running.set(false)
+        worker?.interrupt()
+        worker = null
     }
 }

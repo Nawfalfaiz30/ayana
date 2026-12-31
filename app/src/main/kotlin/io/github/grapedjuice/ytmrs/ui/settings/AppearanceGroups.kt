@@ -77,17 +77,20 @@ internal fun CoversGroup(prefs: LookPrefs) {
     }
 }
 
-/** The cover on Now Playing, square or over the whole screen. With covers [hidden] it shows as square and can't be picked. */
+/** The cover on Now Playing: square, spinning circular disc, or over the whole screen. With covers [hidden] it shows as square and can't be picked. */
 @Composable
 internal fun PlayerCoverRow(cover: PlayerCover, hidden: Boolean, light: Boolean, onPick: (PlayerCover) -> Unit) {
-    // A light look keeps the square one, and says so: the pick is for when it is dark again.
+    // A light look keeps the square/circle cover instead of full-screen, and says so: the pick is for when it is dark again.
     val detail = if (hidden) R.string.player_cover_hidden else if (light) R.string.player_cover_light else R.string.player_cover_detail
+    val choices = listOf(PlayerCover.Square, PlayerCover.Circle, PlayerCover.Full)
+    val labels = listOf(R.string.player_cover_square, R.string.player_cover_circle, R.string.player_cover_full).map { stringResource(it) }
+    val selected = choices.indexOf(if (hidden) PlayerCover.Square else cover).coerceAtLeast(0)
     Opt(stringResource(R.string.player_cover), stringResource(detail)) {
         Segmented(
-            listOf(R.string.player_cover_square, R.string.player_cover_full).map { stringResource(it) },
-            if (hidden) PlayerCover.Square.ordinal else cover.ordinal,
-            disabled = if (hidden) setOf(0, 1) else emptySet(),
-        ) { onPick(PlayerCover.entries[it]) }
+            labels,
+            selected,
+            disabled = if (hidden) setOf(0, 1, 2) else emptySet(),
+        ) { onPick(choices[it]) }
     }
 }
 

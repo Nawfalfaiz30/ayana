@@ -59,7 +59,7 @@ private val LocalPageLayer = compositionLocalOf<LayerBackdrop?> { null }
 internal fun rememberGlassLayers(): GlassLayers? {
     val view = LocalView.current
     val able = remember(view) { canBlur(view) }
-    if (LocalSpec.current.style != LookStyle.Glass || !able) return null
+    if (!LocalSpec.current.style.usesGlass || !able) return null
     val behind = rememberLayerBackdrop()
     val pages = rememberLayerBackdrop()
     val all = rememberLayerBackdrop()
@@ -72,7 +72,7 @@ internal fun rememberGlassLayers(): GlassLayers? {
 internal fun rememberGlassLayer(): LayerBackdrop? {
     val view = LocalView.current
     val able = remember(view) { canBlur(view) }
-    return if (LocalSpec.current.style == LookStyle.Glass && able) rememberLayerBackdrop() else null
+    return if (LocalSpec.current.style.usesGlass && able) rememberLayerBackdrop() else null
 }
 
 /** Blurring what is behind takes Android 12, a window drawn by the graphics chip, and some memory. */

@@ -315,14 +315,14 @@ Setiap rilis Ayana wajib melewati seluruh gerbang verifikasi berikut sebelum dis
 
 ---
 
-### Fase 5: Rombakan Identitas Anti-Aeri, 3 Tema Sejuk & 5 Fitur Riset (`v2.1.0`, Selesai 31 Desember 2026)
+### Fase 5: Identitas Editorial Jepang, 3 Tema Sejuk & 5 Fitur Riset (`v2.1.0`, Selesai 31 Desember 2026)
 
 - **3 Tema Sejuk Jepang Baru (Total 6 Tema Kurasi x Gelap / Hitam OLED / Terang):**
   - `Aozora Blue` (`青空`): biru langit & kobalt (`#060D1C` / `#0E1A33` / `#38BDF8`), mode Terang `Aozora Mist` (`#EFF6FC`).
   - `Shinkai Ocean` (`深海`): biru laut dalam & cyan-teal (`#041217` / `#0A2129` / `#2DD4BF`), mode Terang `Shinkai Pearl` (`#EEF8F7`).
   - `Matcha Forest` (`抹茶`): hijau zamrud & matcha Kyoto (`#07130E` / `#10231B` / `#34D399`), mode Terang `Matcha Washi` (`#F2F7F3`).
   - Disimpan juga pada halaman Figma `05 · v2.1.0 Identity Overhaul` dan `06 · v2.1.0 Cool Themes & New Features` beserta 3 koleksi variabel lokal.
-- **Rombakan Identitas Anti-Aeri:**
+- **Rombakan Identitas Editorial Khas Ayana:**
   - Beranda Baru: kartu Hero horizontal Obi-Strip (`142 dp`, strip Kanji vertikal kiri, sampul bersih bebas teks, tombol putar), Akses cepat 2 kolom kompak (sampul kiri + judul/artis kanan + pil `Acak` di tajuk), kartu Kompilasi Obi-Sleeve ber-footer bawah, dan Unified Bottom Hi-Fi Deck menyatu pada mode potret.
   - Now Playing: bingkai Obi vertikal fisik pada `CoverStage` untuk tema Obi (`Aozora`, `Shinkai`, `Matcha`, `Yozora`), halo frosted pada `Sakura`, dan piringan CD berputar pada `Walkman`.
   - Pustaka Baru: 2 kartu pintasan atas (`File lokal` & `Tag pribadi`) di atas chip filter.
@@ -350,3 +350,36 @@ Setiap rilis Ayana wajib melewati seluruh gerbang verifikasi berikut sebelum dis
   - `BackupFile.kt`: memasukkan `track_bookmarks.json` ke `BackupParts.FILES` agar Penanda Waktu ikut tercakup otomatis dalam Backup/Restore (bersama `ayana_personal_tags` yang sudah tercakup di `BackupParts.settings`).
   - `SearchScreen.kt` & `SettingsScreen.kt`: menambah kicker editorial Jepang (`検索 · JELAJAH MUSIK`) di Cari dan pil status tema interaktif (`青空 · v2.1.1`) di tajuk Setelan yang melompat langsung ke Setelan Tema.
 - **Rilis Terverifikasi (`v2.1.1`):** `rilis/ayana-2.1.1-arm64-v8a.apk` (6,05 MB, `versionCode 20101`, `SHA-256 361b523021a4cec5ddcac8f8787b848905eeba751f891cf12682fe387bfac23a`, signed keystore Ayana `CN=Ayana, O=Nawfal Ulinnuha Faiz, C=ID`).
+
+---
+
+### Fase 6: Identitas Struktural 6 Tema, Desain Editorial Menyeluruh, Preset Lirik Anime & SeekBar, Sampul Lingkaran, Hub Studio, Mode Meja & Fokus, serta Upgrade DSP (`v2.2.0`, Selesai 1 Januari 2027)
+
+- **Identitas Struktural Nyata per Tema (`AyanaThemeCraft.kt`, Opsi 1):**
+  - Setiap dari 6 tema Jepang sekarang memiliki identitas material, bingkai sampul, bilah progres bawaan, gaya visualizer 24-pita, animasi lirik bawaan, serta tombol transport tersendiri (tidak lagi sekadar ganti warna):
+    - `Aozora Blue`: bingkai poster editorial, permukaan udara lapang, SeekBar gelombang (`Wave`), visualizer pita gelombang (`WaveRibbon`), animasi lirik `SpringDepth`.
+    - `Shinkai Ocean`: bingkai HUD retikel presisi, angka monospace, SeekBar `SonarBars`, visualizer cermin (`MirroredSonar`), animasi lirik `FluidSweep`.
+    - `Matcha Forest`: bingkai galeri Washi Kyoto bertekstur serat halus, SeekBar `SoftPill`, visualizer `OrganicDots`, animasi lirik `Fade`.
+    - `Yozora Hi-Fi`: pita Obi Kanji vertikal 26 dp, dek Hi-Fi berkilau atas, SeekBar `GlowRail`, visualizer `LedVu`, animasi lirik `CinemaSpotlight`.
+    - `Sakura Glass`: tersambung ke pipeline kaca buram nyata (`usesGlass = true`, `glassPane`, `GlassNavPill`, `GlassMini`, `GlassSeekBar`, latar sampul buram), halo ganda, visualizer `SoftBloom`, animasi lirik `SoftBloom`.
+    - `Walkman Disc`: sasis metalik tajam, angka monospace, sampul CD bundar berputar, SeekBar `PitchRuler`, visualizer `PeakMeter`, animasi lirik `TelemetrySnap`.
+  - Pratinjau mini `SmallPhone` pada `ThemePage.kt` dan widget Obi (`MusicWidget.kt`) ikut menampilkan siluet dan Kanji khas tiap tema.
+- **Rombakan Desain Editorial & Konsolidasi Hub Studio:**
+  - `SettingsScreen.kt`: `AyanaSettingsDashboard` bergaya pusat kontrol (banner tema aktif + status DSP `32-bit Float` + pintasan cepat `Meja & Fokus`) dan kisi 2x2 Quick Hub (`Tema`, `Equalizer`, `Lirik`, `Statistik`).
+  - Permukaan kartu, sheet, dialog, pencarian, pustaka, halaman artis/koleksi, dan tombol transport Now Playing mengikuti `ayanaSurface()` dan `craftOf(style)`.
+  - **Sampul Pemutar Lingkaran (`PlayerCover.Circle`):** menambahkan opsi ke-3 (`Persegi` | `Lingkaran` | `Layar penuh`) di Setelan Tema agar sampul CD berputar ala Walkman Disc dapat dipakai pada tema mana saja (otomatis terpilih saat memilih Walkman Disc).
+  - **Konsolidasi Alat Now Playing (`Studio` Hub):** melepas baris 4 pil terpisah di atas tombol aksi agar Now Playing lebih lega, lalu menggabungkan `Meja & Fokus`, `Tandai`, `Loop A-B`, `Jalur Audio`, `Mixer Ambien 6-suara`, `Mode Karaoke`, dan `Timer Tidur` ke dalam 1 tombol `Studio` pada baris aksi bawah (`Actions.kt` + `SoundSheet.kt`).
+- **Preset Animasi Lirik Kinetik Anime & Gaya SeekBar (`Auto` Ikuti Tema + Override Manual):**
+  - Lirik (`LyricsLook.kt`, `LyricsColumn.kt`, `LyricsLine.kt`, `QuadPainter.kt`, `LyricsStage.kt`, `AudioSpectrum.kt`, `LyricsOptionsSheet.kt`, `LyricsPage.kt`): default `Ikuti tema (Otomatis)` plus 6 preset manual (`Kedalaman Pegas DoF` dengan `RenderEffect` Android 12+, `Sapuan Fluida`, `Sorot Sinema`, `Telemetri Presisi` dengan rel indikator, `Mekar Lembut`, dan `Pudar`). Karakter/suku kata membesar-mengecil dan memantul secara kinetik ala OP/ED anime sekaligus berdenyut mengikuti energi vokal & beat real-time (`AudioSpectrum.vocalEnergy`/`beatEnergy`) secara zero-allocation dan zero-recomposition (`LyricsPageTest` lulus 0 rekomposisi).
+  - SeekBar (`SeekBar.kt`, `ThemePage.kt`, `AyanaTransfer.kt`): default `Ikuti tema (Otomatis)` plus 7 gaya (`Wave`, `SonarBars`, `SoftPill`, `GlowRail`, `Glass`, `PitchRuler`, `Classic`) dengan dukungan penuh pin Penanda Waktu dan rentang Loop A-B, tersimpan di preferensi dan ekspor/impor JSON tema.
+- **Mode Meja -> Mode Meja & Fokus (`AyanaLandscape.kt` & `AyanaFocusMode.kt`):**
+  - Layar penuh imersif (`ImmersiveSystemBars`) menghilangkan bar status yang sebelumnya tampak menumpuk, tombol tutup eksplisit, kontrol yang otomatis tersembunyi, jam & lirik terisolasi tanpa memicu ulang layout induk, serta batas lebar bar visualizer (`6-7,5 dp`) agar tidak menggembung di mode lanskap.
+  - Tata letak Potret dirombak ulang dengan baris sampul kompak, panggung lirik lega `22 sp` 3-lapis, dan transport proporsional tanpa tumpang tindih.
+  - Tab **Fokus** terintegrasi: timer Pomodoro (`25/5`, `50/10`, `15/3`, pelacak sesi selesai), tombol sembunyikan lirik saat belajar, dan Mixer Ambien 6-suara yang tetap bisa berbunyi mandiri lewat `StandaloneAmbientPlayer` ketika musik sedang dijeda.
+- **Upgrade Audio DSP, Performa & Fitur Belajar Harian:**
+  - **Jalur Audio 32-bit Float PCM (`AudioChain.kt`, `SoundAudioProcessor.kt`, `SoundChain.kt`):** mengaktifkan `setEnableFloatOutput(true)` pada `DefaultAudioSink`, dither TPDF sadar-hening untuk jalur fallback 16-bit, dan telemetri `AudioPipelineStatus` live di `SoundSheet` & `SettingsScreen`.
+  - **Karaoke Maks 100% (`KaraokeFilter.kt`):** beralih ke crossover 3-pita Linkwitz-Riley orde-4 (`LR4`) selaras fase dengan pilihan `Halus 45%`, `Sedang 72%`, `Kuat 88%`, dan `Maks 100%` (`160 Hz - 7,5 kHz` + kompensasi sisi `+12%`) beserta catatan DSP jujur di `SoundSheet`.
+  - **Suara Ambien Baru (`AmbientMixer.kt`):** menambah suara prosedural `Perapian` (`Fireplace`) dan `Kafe` (`Cafe`) sehingga total 6 opsi (`Mati`, `Hujan`, `Vinyl`, `Angin`, `Perapian`, `Kafe`).
+  - **Optimasi Zero-Allocation Spektrum (`AudioSpectrum.kt`):** prekomputasi jendela Hann, koefisien Goertzel per sample rate, dan double-buffer emit tanpa alokasi `FloatArray` berulang di thread audio.
+  - **Kontrol Belajar Bahasa di Layar Lirik (`AyanaLyricsBar.kt`):** tombol 1-ketuk `Ulangi baris` (set A-B Loop otomatis pada baris lirik aktif minimal 2,2 dtk) dan chip kecepatan cepat (`1×`, `0,85×`, `0,75×`).
+- **Rilis Terverifikasi (`v2.2.0`):** `rilis/ayana-2.2.0-arm64-v8a.apk` (6,10 MB, `versionCode 20200`, `SHA-256 b7a72a7355a9a2b4d0ab7ccd0f1b25d37f6270b4af6efbe8dda8e4be545f2154`, signed keystore Ayana `CN=Ayana, O=Nawfal Ulinnuha Faiz, C=ID`, lulus `validate_strings.py` 1.876 string 0 error, `:player:test`, `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:lintVitalRelease`, `aapt2`, dan `apksigner`).

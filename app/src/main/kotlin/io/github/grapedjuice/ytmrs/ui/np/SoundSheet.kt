@@ -40,13 +40,24 @@ import androidx.compose.ui.unit.sp
 import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.player.AmbientKind
 import io.github.grapedjuice.ytmrs.player.AmbientParams
+import io.github.grapedjuice.ytmrs.player.AudioPipelineStatus
 import io.github.grapedjuice.ytmrs.player.KaraokeStrength
 import io.github.grapedjuice.ytmrs.player.Normalization
+import io.github.grapedjuice.ytmrs.player.PlayerState
 import io.github.grapedjuice.ytmrs.player.Sleep
 import io.github.grapedjuice.ytmrs.player.SoundInfo
 import io.github.grapedjuice.ytmrs.player.SoundOrigin
 import io.github.grapedjuice.ytmrs.player.SoundPrefs
 import io.github.grapedjuice.ytmrs.player.YtmServices
+import io.github.grapedjuice.ytmrs.ui.RepeatPartSheet
+import io.github.grapedjuice.ytmrs.ui.ayana.BookmarkIcon
+import io.github.grapedjuice.ytmrs.ui.ayana.DeskStandIcon
+import io.github.grapedjuice.ytmrs.ui.ayana.TrackBookmarksSheet
+import io.github.grapedjuice.ytmrs.ui.ayana.ambientLabelRes
+import io.github.grapedjuice.ytmrs.ui.ayana.ayanaCardShape
+import io.github.grapedjuice.ytmrs.ui.ayana.ayanaChipShape
+import io.github.grapedjuice.ytmrs.ui.ayana.ayanaNumericFont
+import io.github.grapedjuice.ytmrs.ui.ayana.ayanaSurface
 import io.github.grapedjuice.ytmrs.ui.Icons
 import io.github.grapedjuice.ytmrs.ui.PlaceIcons
 import io.github.grapedjuice.ytmrs.ui.PlaceNote
@@ -86,14 +97,23 @@ private fun SoundSheet(ui: Ui) {
     val norm by services.playbackPrefs.normalization.collectAsState()
     val place = playsElsewhere(ui)
     val output = rememberOutputName()
+    val pipeline by AudioPipelineStatus.info.collectAsState()
     val id = state.mediaId
     val sound = now?.takeIf { place == null && it.videoId == id }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = sheetBottom())) {
-        SheetTitle(stringResource(R.string.set_sound))
+        SheetTitle(stringResource(R.string.studio_sheet_title))
+        if (place == null) {
+            StudioQuickDeck(ui, services, state)
+            Spacer(Modifier.height(10.dp))
+        }
         if (sound != null) {
             sound.codec?.let { SoundRow(SoundIcons.Format, stringResource(R.string.sound_format), it) }
             soundQuality(sound)?.let { SoundRow(SoundIcons.Quality, stringResource(R.string.sound_quality), it) }
             soundOrigin(sound.origin)?.let { SoundRow(Icons.Link, stringResource(R.string.sound_origin), it) }
+        }
+        if (place == null && pipeline.sampleRate > 0) {
+            val pathDesc = listOfNotNull(pipeline.bitLabel, pipeline.khzLabel).joinToString(" · ")
+            SoundRow(Icons.Sliders, stringResource(R.string.sound_pipeline), pathDesc)
         }
         if (place == null && id != null) {
             SoundRow(PlaceIcons.Volume, stringResource(R.string.sound_loudness), loudnessWords(norm, services.loudness[id]))
@@ -113,6 +133,95 @@ private fun SoundSheet(ui: Ui) {
 }
 
 @Composable
+private fun StudioQuickDeck(ui: Ui, services: YtmServices, state: PlayerState) {
+    val loop by services.abRepeat.state.collectAsState()
+    val jam by ui.player.jam.state.collectAsState()
+    val allBookmarks by services.bookmarks.state.collectAsState()
+    val trackMarks = state.mediaId?.let { allBookmarks[it].orEmpty() }.orEmpty()
+    val cardShape = ayanaCardShape()
+    val abActive = loop != null
+    val abLabel = when {
+        loop == null -> stringResource(R.string.ab_loop_short)
+        loop!!.end == null -> stringResource(R.string.ab_loop_start_only, formatTime((loop!!.start * 1000).toLong()))
+        else -> "A-B"
+    }
+    val bmLabel = if (trackMarks.isEmpty()) stringResource(R.string.bookmarks_add) else stringResource(R.string.bookmarks_count, trackMarks.size)
+
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        StudioQuickTile(
+            icon = DeskStandIcon,
+            label = stringResource(R.string.desk_focus_short),
+            active = ui.deskStand,
+            enabled = state.mediaId != null,
+            shape = cardShape,
+            modifier = Modifier.weight(1f),
+        ) {
+            ui.closeSheet()
+            ui.openDeskStand()
+        }
+        if (!jam.guest) {
+            StudioQuickTile(
+                icon = BookmarkIcon,
+                label = bmLabel,
+                active = trackMarks.isNotEmpty(),
+                enabled = state.mediaId != null,
+                shape = cardShape,
+                modifier = Modifier.weight(1f),
+            ) {
+                val tid = state.mediaId ?: return@StudioQuickTile
+                val pos = ui.player.positionMs()
+                ui.closeSheet()
+                ui.openSheet { TrackBookmarksSheet(ui, tid, pos, state.durationMs) }
+            }
+            StudioQuickTile(
+                icon = Icons.Repeat,
+                label = abLabel,
+                active = abActive,
+                enabled = state.mediaId != null,
+                shape = cardShape,
+                modifier = Modifier.weight(1f),
+            ) {
+                ui.closeSheet()
+                ui.openSheet { RepeatPartSheet() }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StudioQuickTile(
+    icon: ImageVector,
+    label: String,
+    active: Boolean,
+    enabled: Boolean,
+    shape: RoundedCornerShape,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier = modifier
+            .ayanaSurface(shape = shape, accented = active)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = if (active) Ytm.accentText else Ytm.text, modifier = Modifier.size(19.dp))
+        Text(
+            label,
+            color = if (active) Ytm.accentText else Ytm.text,
+            style = tight(11.5.sp, if (active) FontWeight.Bold else FontWeight.SemiBold),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
 private fun SleepTimerShortcutCard(ui: Ui, services: YtmServices) {
     val sleep by ui.player.sleep.collectAsState()
     val jam by ui.player.jam.state.collectAsState()
@@ -122,14 +231,12 @@ private fun SleepTimerShortcutCard(ui: Ui, services: YtmServices) {
         Sleep.EndOfSong -> stringResource(R.string.sleep_end_short)
         is Sleep.After -> stringResource(R.string.sleep_min_short, (services.sleepTimer.minutesLeft() ?: 1).coerceAtLeast(1))
     }
-    val shape = RoundedCornerShape(18.dp)
+    val shape = ayanaCardShape()
     Row(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .clip(shape)
-            .background(if (active) Ytm.accentSoft else Ytm.surface)
-            .border(1.dp, if (active) Ytm.accent.copy(alpha = 0.6f) else Ytm.line2, shape)
+            .ayanaSurface(shape = shape, accented = active)
             .clickable {
                 if (jam.active) {
                     ui.toast(ui.string(R.string.jam_sleep_off))
@@ -144,7 +251,7 @@ private fun SleepTimerShortcutCard(ui: Ui, services: YtmServices) {
         Icon(Icons.Moon, contentDescription = null, tint = if (active) Ytm.accentText else Ytm.dim, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(12.dp))
         Text(stringResource(R.string.sleep_timer), color = Ytm.text, style = tight(14.sp, FontWeight.Bold), modifier = Modifier.weight(1f))
-        Text(statusText, color = if (active) Ytm.accentText else Ytm.dim, style = tight(12.5.sp, FontWeight.SemiBold))
+        Text(statusText, color = if (active) Ytm.accentText else Ytm.dim, style = tight(12.5.sp, FontWeight.SemiBold).copy(fontFamily = ayanaNumericFont()))
     }
 }
 
@@ -152,14 +259,14 @@ private fun SleepTimerShortcutCard(ui: Ui, services: YtmServices) {
 private fun AmbientMixerCard(soundPrefs: SoundPrefs) {
     val kind by soundPrefs.ambientKind.collectAsState()
     val level by soundPrefs.ambientLevel.collectAsState()
-    val shape = RoundedCornerShape(18.dp)
+    val shape = ayanaCardShape()
+    val chipShape = ayanaChipShape()
+    val numFont = ayanaNumericFont()
     Column(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .clip(shape)
-            .background(Ytm.surface)
-            .border(1.dp, Ytm.line2, shape)
+            .ayanaSurface(shape = shape, accented = kind != AmbientKind.Off)
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -169,36 +276,37 @@ private fun AmbientMixerCard(soundPrefs: SoundPrefs) {
                 Text(stringResource(R.string.ambient_subtitle), color = Ytm.dim, fontSize = 11.5.sp, lineHeight = 1.3.em)
             }
             if (kind != AmbientKind.Off) {
-                Text("$level%", color = Ytm.accentText, style = tight(12.sp, FontWeight.Bold))
+                Text("$level%", color = Ytm.accentText, style = tight(12.sp, FontWeight.Bold).copy(fontFamily = numFont))
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            val options = listOf(
-                AmbientKind.Off to R.string.ambient_off,
-                AmbientKind.Rain to R.string.ambient_rain,
-                AmbientKind.Vinyl to R.string.ambient_vinyl,
-                AmbientKind.Breeze to R.string.ambient_breeze,
-            )
-            for ((opt, res) in options) {
-                val active = opt == kind
-                val pillShape = RoundedCornerShape(11.dp)
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .clip(pillShape)
-                        .background(if (active) Ytm.accent else Ytm.surface2)
-                        .border(1.dp, if (active) Ytm.accent else Ytm.line, pillShape)
-                        .clickable { soundPrefs.setAmbientKind(opt) }
-                        .padding(vertical = 8.dp, horizontal = 4.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        stringResource(res),
-                        color = if (active) Ytm.onAccent else Ytm.text,
-                        style = tight(11.5.sp, if (active) FontWeight.Bold else FontWeight.Medium),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+        val rows = listOf(
+            listOf(AmbientKind.Off, AmbientKind.Rain, AmbientKind.Vinyl),
+            listOf(AmbientKind.Breeze, AmbientKind.Fireplace, AmbientKind.Cafe),
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (row in rows) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for (opt in row) {
+                        val active = opt == kind
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .clip(chipShape)
+                                .background(if (active) Ytm.accent else Ytm.surface2)
+                                .border(1.dp, if (active) Ytm.accent else Ytm.line, chipShape)
+                                .clickable { soundPrefs.setAmbientKind(opt) }
+                                .padding(vertical = 8.dp, horizontal = 4.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                stringResource(ambientLabelRes(opt)),
+                                color = if (active) Ytm.onAccent else Ytm.text,
+                                style = tight(11.5.sp, if (active) FontWeight.Bold else FontWeight.Medium),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -206,7 +314,7 @@ private fun AmbientMixerCard(soundPrefs: SoundPrefs) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(stringResource(R.string.ambient_volume), color = Ytm.dim, fontSize = 11.5.sp)
-                    Text("$level% / ${AmbientParams.MAX_LEVEL}%", color = Ytm.accentText, style = tight(11.sp, FontWeight.Bold))
+                    Text("$level% / ${AmbientParams.MAX_LEVEL}%", color = Ytm.accentText, style = tight(11.sp, FontWeight.Bold).copy(fontFamily = numFont))
                 }
                 Slider(
                     value = level.toFloat(),
@@ -226,14 +334,13 @@ private fun AmbientMixerCard(soundPrefs: SoundPrefs) {
 @Composable
 private fun KaraokeControlCard(soundPrefs: SoundPrefs) {
     val strength by soundPrefs.karaoke.collectAsState()
-    val shape = RoundedCornerShape(18.dp)
+    val shape = ayanaCardShape()
+    val chipShape = ayanaChipShape()
     Column(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .clip(shape)
-            .background(Ytm.surface)
-            .border(1.dp, Ytm.line2, shape)
+            .ayanaSurface(shape = shape, accented = strength != KaraokeStrength.Off)
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -241,35 +348,49 @@ private fun KaraokeControlCard(soundPrefs: SoundPrefs) {
             Text(stringResource(R.string.karaoke_title), color = Ytm.text, style = tight(14.5.sp, FontWeight.Bold))
             Text(stringResource(R.string.karaoke_detail), color = Ytm.dim, fontSize = 11.5.sp, lineHeight = 1.35.em)
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            val options = listOf(
-                KaraokeStrength.Off to R.string.ambient_off,
-                KaraokeStrength.Soft to R.string.karaoke_light,
-                KaraokeStrength.Medium to R.string.karaoke_medium,
-                KaraokeStrength.Strong to R.string.karaoke_strong,
-            )
-            for ((opt, res) in options) {
-                val active = opt == strength
-                val pillShape = RoundedCornerShape(11.dp)
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .clip(pillShape)
-                        .background(if (active) Ytm.accent else Ytm.surface2)
-                        .border(1.dp, if (active) Ytm.accent else Ytm.line, pillShape)
-                        .clickable { soundPrefs.setKaraoke(opt) }
-                        .padding(vertical = 8.dp, horizontal = 4.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        stringResource(res),
-                        color = if (active) Ytm.onAccent else Ytm.text,
-                        style = tight(10.5.sp, if (active) FontWeight.Bold else FontWeight.Medium),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+        val topRow = listOf(
+            KaraokeStrength.Off to R.string.ambient_off,
+            KaraokeStrength.Soft to R.string.karaoke_light,
+            KaraokeStrength.Medium to R.string.karaoke_medium,
+        )
+        val bottomRow = listOf(
+            KaraokeStrength.Strong to R.string.karaoke_strong,
+            KaraokeStrength.Extreme to R.string.karaoke_extreme,
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (row in listOf(topRow, bottomRow)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for ((opt, res) in row) {
+                        val active = opt == strength
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .clip(chipShape)
+                                .background(if (active) Ytm.accent else Ytm.surface2)
+                                .border(1.dp, if (active) Ytm.accent else Ytm.line, chipShape)
+                                .clickable { soundPrefs.setKaraoke(opt) }
+                                .padding(vertical = 8.dp, horizontal = 6.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                stringResource(res),
+                                color = if (active) Ytm.onAccent else Ytm.text,
+                                style = tight(11.sp, if (active) FontWeight.Bold else FontWeight.Medium),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                 }
             }
+        }
+        if (strength == KaraokeStrength.Extreme) {
+            Text(
+                stringResource(R.string.karaoke_extreme_note),
+                color = Ytm.dim,
+                fontSize = 11.sp,
+                lineHeight = 1.35.em,
+            )
         }
     }
 }

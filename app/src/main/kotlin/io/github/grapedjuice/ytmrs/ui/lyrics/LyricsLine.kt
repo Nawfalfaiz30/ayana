@@ -30,6 +30,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import io.github.grapedjuice.ytmrs.R
+import io.github.grapedjuice.ytmrs.ui.LyricsMotion
 import io.github.grapedjuice.ytmrs.ui.Ytm
 import kotlin.math.ceil
 import kotlin.math.min
@@ -130,6 +131,18 @@ internal fun DrawScope.drawLyricsLine(
     look: NoteLook,
 ) {
     val canvas = drawContext.canvas.nativeCanvas
+    if (!picking && style.motion == LyricsMotion.TelemetrySnap && light.on && line.note == null && line.right > line.left) {
+        // Shinkai / Walkman TelemetrySnap active indicator rail on the leading edge
+        val barW = 3f * style.dp
+        val barX = (line.left - 10f * style.dp).coerceAtLeast(0f)
+        drawRoundRect(
+            color = Color(ink.lit),
+            topLeft = Offset(barX, style.pad),
+            size = Size(barW, (line.height - 2f * style.pad).coerceAtLeast(barW)),
+            cornerRadius = CornerRadius(barW / 2f),
+            alpha = 0.88f,
+        )
+    }
     if (mark > 0f) {
         val x = MARK_X * style.dp
         val y = MARK_Y * style.dp

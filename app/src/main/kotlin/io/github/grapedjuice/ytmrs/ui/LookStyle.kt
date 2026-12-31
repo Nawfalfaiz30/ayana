@@ -38,6 +38,9 @@ enum class LookStyle(val id: String, @param:StringRes val title: Int, @param:Str
     /** True for Ayana's six curated Japanese themes. */
     val isAyana: Boolean get() = this == Aozora || this == Shinkai || this == Matcha || this == Yozora || this == Sakura || this == Walkman
 
+    /** True for looks that use the translucent frosted glass backdrop pipeline (Liquid Glass and Sakura Glass). */
+    val usesGlass: Boolean get() = this == Glass || this == Sakura
+
     companion object {
         /** Ayana's three cool-spectrum Japanese themes shown in row 1 of Theme Settings. */
         val coolThemes: List<LookStyle> = listOf(Aozora, Shinkai, Matcha)

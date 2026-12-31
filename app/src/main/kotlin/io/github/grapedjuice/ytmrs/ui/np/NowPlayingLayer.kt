@@ -48,7 +48,6 @@ import io.github.grapedjuice.ytmrs.ui.ayana.AyanaSpectrumBar
 import io.github.grapedjuice.ytmrs.ui.ayana.DeskStandOverlay
 import io.github.grapedjuice.ytmrs.ui.ayana.LandscapeNowPlaying
 import io.github.grapedjuice.ytmrs.ui.ayana.NowPlayingBookmarkStrip
-import io.github.grapedjuice.ytmrs.ui.ayana.NowPlayingQuickStrip
 import io.github.grapedjuice.ytmrs.ui.ayana.rememberIsLandscape
 import io.github.grapedjuice.ytmrs.ui.blockPointers
 import io.github.grapedjuice.ytmrs.ui.coverSwipe
@@ -122,7 +121,7 @@ internal fun NowPlayingLayer(
         val look = LocalLook.current
         // Only at rest: kept while it flies, the cover would be recorded again in every frame.
         val resting by remember(ui) { derivedStateOf { ui.np.value >= 1f && ui.lyr.value == 0f } }
-        if (cover != null && !landscape) {
+        if (cover != null && !landscape && !ui.deskStand) {
             Box(Modifier.fillMaxSize().glassSource(coverUnder.takeIf { resting })) {
                 cover()
                 if (full != null) FullCoverLiquid(full, swipe, geo, ui)
@@ -200,9 +199,7 @@ internal fun NowPlayingLayer(
                         }
                     }
                     Column(Modifier.padding(horizontal = 24.dp)) {
-                        Spacer(Modifier.height(8.dp))
-                        NowPlayingQuickStrip(ui = ui, empty = empty, away = state.computer != null)
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(10.dp))
                         Actions(ui, queue, empty, away = state.computer != null)
                         Spacer(Modifier.height(navInset + 14.dp))
                     }
@@ -233,14 +230,13 @@ internal fun NowPlayingLayer(
                     cover.place((width - side) / 2, ((room - up - side) / 2f).roundToInt() + 4.dp.roundToPx())
                     top.place(0, room - up)
                     val rowAt = room + top.height + mid.height
-                    // Between the seek bar times and the top of NowPlayingQuickStrip (never down to ActionsInk below the strip,
-                    // which caused the Play/Pause button to overlap NowPlayingQuickStrip on tall screens).
+                    // Centered cleanly between seek bar times and the bottom Actions row.
                     val times = top[TimesBaseline].takeIf { it != AlignmentLine.Unspecified } ?: top.height
+                    val actionsTop = bottom[ActionsInk].takeIf { it != AlignmentLine.Unspecified }?.let { rowAt + it } ?: (rowAt + 10.dp.roundToPx())
                     val gap = TRANSPORT_GAP.roundToPx()
                     val transportH = mid.height - gap
-                    val stripTop = rowAt + 8.dp.roundToPx()
-                    val maxPlay = (stripTop - transportH - 6.dp.roundToPx()).coerceAtLeast(room - up + top.height + gap)
-                    val play = transportTop(room - up + times, stripTop, transportH, least = room - up + top.height + gap)
+                    val maxPlay = (actionsTop - transportH - 6.dp.roundToPx()).coerceAtLeast(room - up + top.height + gap)
+                    val play = transportTop(room - up + times, actionsTop, transportH, least = room - up + top.height + gap)
                         .coerceAtMost(maxPlay)
                     mid.place(0, play - gap)
                     bottom.place(0, rowAt)

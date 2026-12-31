@@ -59,6 +59,7 @@ import io.github.grapedjuice.ytmrs.ui.SheetButton
 import io.github.grapedjuice.ytmrs.ui.TextSize
 import io.github.grapedjuice.ytmrs.ui.Ui
 import io.github.grapedjuice.ytmrs.ui.Ytm
+import io.github.grapedjuice.ytmrs.ui.ayana.SeekBarStyle
 import io.github.grapedjuice.ytmrs.ui.hex
 import io.github.grapedjuice.ytmrs.ui.opaque
 import io.github.grapedjuice.ytmrs.ui.rgbOf
@@ -154,6 +155,8 @@ internal object AyanaTransferCodec {
             put("visualizer", look.visualizer)
             put("sakuraCharacter", look.sakuraCharacter)
             put("deskStandKeepOn", look.deskStandKeepOn)
+            put("ambientParticles", look.ambientParticles)
+            put("seekBarStyle", look.seekBarStyle.key)
         }
         return PrettyJson.encodeToString(kotlinx.serialization.json.JsonObject.serializer(), obj)
     }
@@ -179,6 +182,8 @@ internal object AyanaTransferCodec {
             visualizer = root["visualizer"].bool ?: base.visualizer,
             sakuraCharacter = root["sakuraCharacter"].bool ?: base.sakuraCharacter,
             deskStandKeepOn = root["deskStandKeepOn"].bool ?: base.deskStandKeepOn,
+            ambientParticles = root["ambientParticles"].bool ?: base.ambientParticles,
+            seekBarStyle = root["seekBarStyle"].str?.let { SeekBarStyle.fromKey(it) } ?: base.seekBarStyle,
         )
     }.getOrNull()
 

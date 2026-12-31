@@ -7,6 +7,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.core.content.edit
 import io.github.grapedjuice.ytmrs.R
+import io.github.grapedjuice.ytmrs.ui.ayana.SeekBarStyle
 import io.github.grapedjuice.ytmrs.ui.ayana.ayanaSpec
 import io.github.grapedjuice.ytmrs.ui.glass.glassSpec
 import io.github.grapedjuice.ytmrs.ui.material.materialSpec
@@ -39,8 +40,8 @@ enum class LookBackground(val kind: BackdropKind?) {
     }
 }
 
-/** How the cover is on Now Playing: a square, or over the whole screen. */
-enum class PlayerCover { Square, Full }
+/** How the cover is on Now Playing: a square, a spinning circular disc, or over the whole screen. */
+enum class PlayerCover { Square, Full, Circle }
 
 /** Where the accent comes from, when it isn't the look's own. */
 sealed interface AccentChoice {
@@ -75,6 +76,8 @@ data class Look(
     val deskStandKeepOn: Boolean = true,
     /** Subtle theme-matched ambient particles behind Now Playing and Desk Stand (auto-pauses when paused). */
     val ambientParticles: Boolean = true,
+    /** Seekbar visual style in Now Playing; [SeekBarStyle.Auto] follows the active theme's curated rail. */
+    val seekBarStyle: SeekBarStyle = SeekBarStyle.Auto,
 )
 
 /** The accents to pick from when it is one color everywhere. */
@@ -130,11 +133,13 @@ class LookPrefs(context: Context) {
             hideCovers = prefs.getBoolean(HIDE_COVERS, false),
             animatedCovers = prefs.getBoolean(ANIMATED_COVERS, false),
             clipsOnWifi = prefs.getBoolean(CLIPS_ON_WIFI, true),
-            playerCover = pick(PLAYER_COVER, PlayerCover.entries) ?: PlayerCover.Square,
+            playerCover = pick(PLAYER_COVER, PlayerCover.entries)
+                ?: if (LookStyle.of(style) == LookStyle.Walkman) PlayerCover.Circle else PlayerCover.Square,
             visualizer = prefs.getBoolean(VISUALIZER, true),
             sakuraCharacter = prefs.getBoolean(SAKURA_CHARACTER, false),
             deskStandKeepOn = prefs.getBoolean(DESK_KEEP_ON, true),
             ambientParticles = prefs.getBoolean(AMBIENT_PARTICLES, true),
+            seekBarStyle = SeekBarStyle.fromKey(prefs.getString(SEEK_BAR_STYLE, null)),
         )
     }
 
@@ -148,8 +153,15 @@ class LookPrefs(context: Context) {
 
     fun setMode(mode: LookMode) = change { it.copy(mode = mode) }
 
-    /** Puts [style] to use with its own accent and background; the mode, corners and text size stay as picked. */
-    fun use(style: LookStyle) = change { it.copy(style = style, accent = null, background = LookBackground.Theme) }
+    /** Puts [style] to use with its own accent and background; Walkman defaults to spinning circular disc cover. */
+    fun use(style: LookStyle) = change { cur ->
+        val nextCover = when {
+            style == LookStyle.Walkman -> PlayerCover.Circle
+            cur.style == LookStyle.Walkman && cur.playerCover == PlayerCover.Circle -> PlayerCover.Square
+            else -> cur.playerCover
+        }
+        cur.copy(style = style, accent = null, background = LookBackground.Theme, playerCover = nextCover)
+    }
 
     fun setAccent(accent: AccentChoice?) = change { it.copy(accent = accent) }
 
@@ -178,6 +190,8 @@ class LookPrefs(context: Context) {
     fun setDeskStandKeepOn(on: Boolean) = change { it.copy(deskStandKeepOn = on) }
 
     fun setAmbientParticles(on: Boolean) = change { it.copy(ambientParticles = on) }
+
+    fun setSeekBarStyle(style: SeekBarStyle) = change { it.copy(seekBarStyle = style) }
 
     fun applyLook(next: Look) = change { next }
 
@@ -218,6 +232,7 @@ class LookPrefs(context: Context) {
         putBoolean(SAKURA_CHARACTER, look.sakuraCharacter)
         putBoolean(DESK_KEEP_ON, look.deskStandKeepOn)
         putBoolean(AMBIENT_PARTICLES, look.ambientParticles)
+        putString(SEEK_BAR_STYLE, look.seekBarStyle.key)
     }
 
     private fun <E : Enum<E>> pick(key: String, all: List<E>): E? = prefs.getString(key, null)?.let { name -> all.firstOrNull { it.name == name } }
@@ -241,6 +256,7 @@ class LookPrefs(context: Context) {
         const val SAKURA_CHARACTER = "ayana_sakura_character"
         const val DESK_KEEP_ON = "ayana_desk_keep_on"
         const val AMBIENT_PARTICLES = "ayana_ambient_particles"
+        const val SEEK_BAR_STYLE = "ayana_seekbar_style"
     }
 }
 

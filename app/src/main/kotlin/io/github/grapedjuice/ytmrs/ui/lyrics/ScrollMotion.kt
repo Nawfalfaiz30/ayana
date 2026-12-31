@@ -11,16 +11,17 @@ import kotlin.math.min
  */
 
 /** How long a line's part in a move of [delta] takes, [rel] lines below the one the page moves to. */
-internal fun scrollSecs(rel: Int, delta: Float): Double {
+internal fun scrollSecs(rel: Int, delta: Float, tempo: Float = 1f): Double {
     val i = abs(rel).toDouble()
     // The side the page comes from is quicker.
     val above = (rel < 0 && delta >= 0f) || (rel > 0 && delta < 0f)
-    return if (above) (750.0 + min(i, 6.0) * 20.0) / 1000.0 else (750.0 + ln(i + 2.0) * 80.0 + (i + 1.0) * 20.0) / 1000.0
+    val base = if (above) (750.0 + min(i, 6.0) * 20.0) / 1000.0 else (750.0 + ln(i + 2.0) * 80.0 + (i + 1.0) * 20.0) / 1000.0
+    return (base * tempo).coerceAtLeast(0.18)
 }
 
 /** How far a line still is from its new place, [since] seconds into a move of [delta], [rel] lines below the one moved to. */
-internal fun moveOffset(rel: Int, delta: Float, since: Double): Float =
-    delta * (1f - Curves.SCROLL.at(since / scrollSecs(rel, delta)))
+internal fun moveOffset(rel: Int, delta: Float, since: Double, tempo: Float = 1f): Float =
+    delta * (1f - Curves.SCROLL.at(since / scrollSecs(rel, delta, tempo)))
 
 /** How far a line still is from its place, [since] seconds after a new layout moved it by [delta]. */
 internal fun shiftOffset(delta: Float, since: Double): Float = delta * (1f - Curves.DECO.at(since / LyricSeconds.SHIFT))
@@ -211,6 +212,7 @@ internal class LyricsScroller(private val resume: Double = LyricSeconds.RESUME) 
     private var now = 0.0
     private var perLine = true
     private var snaps = false
+    private var tempo = 1f
 
     /** The lines the page goes by now, and those of the last time it went anywhere. */
     private var active = IntArray(0)
@@ -281,10 +283,11 @@ internal class LyricsScroller(private val resume: Double = LyricSeconds.RESUME) 
      * One frame, at the song time [t] and the wall time [now]. [held]: nothing follows for now, as lines are being
      * picked. [perLine]: each line at its own pace, else all as one. [snaps]: no way there at all.
      */
-    fun frame(t: Double, now: Double, jumped: Boolean, held: Boolean, perLine: Boolean, snaps: Boolean) {
+    fun frame(t: Double, now: Double, jumped: Boolean, held: Boolean, perLine: Boolean, snaps: Boolean, tempo: Float = 1f) {
         this.now = now
         this.perLine = perLine
         this.snaps = snaps
+        this.tempo = tempo
         var wanted = jumped || back || (this.held && !held)
         back = false
         this.held = held
@@ -457,7 +460,7 @@ internal class LyricsScroller(private val resume: Double = LyricSeconds.RESUME) 
     /** How far block [i] is from its place at the wall time [now], in px down. */
     fun offset(i: Int, now: Double): Float {
         var dy = 0f
-        for (k in 0 until moves) dy += moveOffset(if (perLine) i - moveLine[k] else 0, moveDelta[k], now - moveStart[k])
+        for (k in 0 until moves) dy += moveOffset(if (perLine) i - moveLine[k] else 0, moveDelta[k], now - moveStart[k], tempo)
         if (shifting && i in shifts.indices) {
             val from = i * SHIFTS
             for (k in from until from + shifts[i]) dy += shiftOffset(shiftDelta[k], now - shiftStart[k])

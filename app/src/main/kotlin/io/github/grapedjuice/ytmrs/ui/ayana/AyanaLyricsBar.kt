@@ -28,10 +28,11 @@ import androidx.compose.ui.unit.sp
 import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.innertube.LyricLine
 import io.github.grapedjuice.ytmrs.innertube.Lyrics
+import io.github.grapedjuice.ytmrs.innertube.LyricsSync
 import io.github.grapedjuice.ytmrs.player.KaraokeStrength
+import io.github.grapedjuice.ytmrs.player.PlayerState
+import io.github.grapedjuice.ytmrs.player.Tempo
 import io.github.grapedjuice.ytmrs.player.YtmServices
-import io.github.grapedjuice.ytmrs.ui.LocalSpec
-import io.github.grapedjuice.ytmrs.ui.LookStyle
 import io.github.grapedjuice.ytmrs.ui.LyricsOptions
 import io.github.grapedjuice.ytmrs.ui.SongLyrics
 import io.github.grapedjuice.ytmrs.ui.Ui
@@ -40,17 +41,24 @@ import io.github.grapedjuice.ytmrs.ui.np.PDim
 import io.github.grapedjuice.ytmrs.ui.np.PText
 import io.github.grapedjuice.ytmrs.ui.tight
 import io.github.grapedjuice.ytmrs.ui.translationOf
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
- * 1-tap toggle bar for 3-Layer JP / AniSong Lyrics:
+ * 1-tap toggle bar for 3-Layer JP / AniSong Lyrics & language-study controls:
  * 1. Original (Kanji / Kana) — keeps original script visible alongside Romaji
  * 2. Romaji — phonetic romanization beneath each line
  * 3. Translation — Indonesian (or chosen language) translation layer
+ * 4. Loop Current Line — sets A-B loop around the currently sung lyric line
+ * 5. Study Speed — quick 1× / 0.85× / 0.75× tempo cycle for shadowing lyrics
+ * 6. Karaoke — quick Off -> Strong (88%) -> Max (100%) -> Off toggle
  */
 @Composable
 internal fun LyricsLayerChips(
     ui: Ui,
     options: LyricsOptions,
+    song: SongLyrics? = null,
+    state: PlayerState? = null,
     modifier: Modifier = Modifier,
 ) {
     val localeLang = LocalConfiguration.current.locales[0].language
@@ -60,10 +68,21 @@ internal fun LyricsLayerChips(
     val translationOn = options.translation
     val transCode = (options.translationLang ?: defaultLang).uppercase()
 
-    val style = LocalSpec.current.style
-    val radius = if (style == LookStyle.Walkman) 6.dp else 999.dp
-    val soundPrefs = YtmServices.get(LocalContext.current).soundPrefs
+    val chipShape = ayanaChipShape()
+    val services = YtmServices.get(LocalContext.current)
+    val soundPrefs = services.soundPrefs
+    val playbackPrefs = services.playbackPrefs
     val karaoke by soundPrefs.karaoke.collectAsState()
+    val abLoop by services.abRepeat.state.collectAsState()
+    val tempoOn by playbackPrefs.tempoOn.collectAsState()
+    val speed by playbackPrefs.speed.collectAsState()
+    val jam by ui.player.jam.state.collectAsState()
+
+    val trackId = state?.mediaId
+    val timedLyrics = song?.lyrics != null && song.lyrics.sync != LyricsSync.None
+    val lineLoopOn = trackId != null && abLoop != null && abLoop?.id == trackId && abLoop?.end != null
+    val effectiveSpeed = if (tempoOn && !jam.active) speed else 1f
+    val studySpeedOn = tempoOn && !jam.active && abs(speed - 1f) > 0.01f
 
     Row(
         modifier = modifier.horizontalScroll(rememberScrollState()),
@@ -73,7 +92,7 @@ internal fun LyricsLayerChips(
         LayerChip(
             label = "漢字 ${stringResource(R.string.lyrics_layer_original)}",
             active = originalOn,
-            shape = RoundedCornerShape(radius),
+            shape = chipShape,
         ) {
             ui.lyrics.setOptions { o ->
                 if (o.romanization && o.romanizedOnly) {
@@ -88,7 +107,7 @@ internal fun LyricsLayerChips(
         LayerChip(
             label = stringResource(R.string.lyrics_layer_romaji),
             active = romajiOn,
-            shape = RoundedCornerShape(radius),
+            shape = chipShape,
         ) {
             ui.lyrics.setOptions { o ->
                 val next = !o.romanization
@@ -98,7 +117,7 @@ internal fun LyricsLayerChips(
         LayerChip(
             label = "${stringResource(R.string.lyrics_layer_translation)} $transCode",
             active = translationOn,
-            shape = RoundedCornerShape(radius),
+            shape = chipShape,
         ) {
             ui.lyrics.setOptions { o ->
                 val next = !o.translation
@@ -106,14 +125,86 @@ internal fun LyricsLayerChips(
                 o.copy(translation = next, translationLang = lang)
             }
         }
+        if (timedLyrics && trackId != null && !jam.guest) {
+            LayerChip(
+                label = stringResource(R.string.lyrics_loop_line),
+                active = lineLoopOn,
+                shape = chipShape,
+            ) {
+                if (lineLoopOn) {
+                    services.abRepeat.stop()
+                } else {
+                    val bounds = activeLyricLineBoundsSec(song, ui.player.positionMs(), state.durationMs)
+                    if (bounds != null) {
+                        services.abRepeat.setRange(trackId, bounds.first, bounds.second)
+                        ui.player.seekTo((bounds.first * 1000.0).toLong())
+                        ui.toast(ui.string(R.string.toast_lyrics_line_loop))
+                    }
+                }
+            }
+        }
+        if (!jam.active) {
+            LayerChip(
+                label = Tempo.times(effectiveSpeed),
+                active = studySpeedOn,
+                shape = chipShape,
+            ) {
+                val nextSpeed = nextStudySpeed(effectiveSpeed)
+                if (abs(nextSpeed - 1f) < 0.01f) {
+                    playbackPrefs.setSpeed(1f)
+                } else {
+                    if (!tempoOn) playbackPrefs.setTempoOn(true)
+                    playbackPrefs.setSpeed(nextSpeed)
+                }
+            }
+        }
+        val karaokeLabel = if (karaoke == KaraokeStrength.Off) {
+            stringResource(R.string.karaoke_short)
+        } else {
+            "${stringResource(R.string.karaoke_short)} ${(karaoke.attenuation * 100f).roundToInt()}%"
+        }
         LayerChip(
-            label = stringResource(R.string.karaoke_short),
+            label = karaokeLabel,
             active = karaoke != KaraokeStrength.Off,
-            shape = RoundedCornerShape(radius),
+            shape = chipShape,
         ) {
-            soundPrefs.setKaraoke(if (karaoke == KaraokeStrength.Off) KaraokeStrength.Medium else KaraokeStrength.Off)
+            val next = when (karaoke) {
+                KaraokeStrength.Off -> KaraokeStrength.Strong
+                KaraokeStrength.Soft, KaraokeStrength.Medium, KaraokeStrength.Strong -> KaraokeStrength.Extreme
+                KaraokeStrength.Extreme -> KaraokeStrength.Off
+            }
+            soundPrefs.setKaraoke(next)
         }
     }
+}
+
+/** Quick shadowing speed cycle for lyrics language practice: 1.0x -> 0.85x -> 0.75x -> 1.0x. */
+internal fun nextStudySpeed(current: Float): Float = when {
+    current >= 0.93f -> 0.85f
+    current >= 0.80f -> 0.75f
+    else -> 1f
+}
+
+/** Computes the `(startSec, endSec)` bounds of the currently sung timed lyric line, padded to >= 2.2s for AbRepeat. */
+internal fun activeLyricLineBoundsSec(song: SongLyrics?, positionMs: Long, durationMs: Long): Pair<Double, Double>? {
+    val lyrics = song?.lyrics ?: return null
+    val lines = lyrics.lines.filter { it.startMs >= 0 && !it.instrumental && it.text.isNotBlank() }
+    if (lines.isEmpty()) return null
+    val shifted = positionMs + song.offsetMs
+    val idx = lines.indexOfLast { it.startMs <= shifted }.takeIf { it >= 0 } ?: 0
+    val line = lines[idx]
+    val startMs = (line.startMs.toLong() - song.offsetMs).coerceAtLeast(0L)
+    val rawEndMs = when {
+        line.endMs > line.startMs -> line.endMs.toLong() - song.offsetMs
+        idx + 1 < lines.size -> lines[idx + 1].startMs.toLong() - song.offsetMs
+        durationMs > 0L -> durationMs - 600L
+        else -> startMs + 4000L
+    }
+    val minEndMs = startMs + 2200L
+    val maxEndMs = if (durationMs > 0L) (durationMs - 600L).coerceAtLeast(minEndMs) else Long.MAX_VALUE
+    val endMs = rawEndMs.coerceAtLeast(minEndMs).coerceAtMost(maxEndMs)
+    if (endMs - startMs < 2050L) return null
+    return (startMs / 1000.0) to (endMs / 1000.0)
 }
 
 @Composable

@@ -285,7 +285,7 @@ private fun Card(hint: Hint, explore: Boolean, onNext: () -> Unit, onSkip: () ->
     val style = LocalSpec.current.style
     // Over the open player, which this glass can't show, it is solid.
     val under = LocalGlass.current.takeIf { hint.place.spot != Spot.LyricsButton }
-    val face = if (style == LookStyle.Glass) {
+    val face = if (style.usesGlass) {
         Modifier.glass(shape, GlassKind.Sheet, source = under)
     } else {
         Modifier.dropShadow(shape, Shadow(radius = 34.dp, spread = (-10).dp, color = Ytm.shadow(0.6f), offset = DpOffset(0.dp, 14.dp)))

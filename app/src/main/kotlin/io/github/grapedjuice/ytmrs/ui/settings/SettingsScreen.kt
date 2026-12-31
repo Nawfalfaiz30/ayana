@@ -43,6 +43,21 @@ import io.github.grapedjuice.ytmrs.ui.PageTitle
 import io.github.grapedjuice.ytmrs.ui.Route
 import io.github.grapedjuice.ytmrs.ui.SettingsPage
 import io.github.grapedjuice.ytmrs.ui.Ytm
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.text.style.TextOverflow
+import io.github.grapedjuice.ytmrs.player.AmbientKind
+import io.github.grapedjuice.ytmrs.player.AudioPipelineStatus
+import io.github.grapedjuice.ytmrs.ui.Icons
+import io.github.grapedjuice.ytmrs.ui.LocalLook
+import io.github.grapedjuice.ytmrs.ui.ayana.ayanaChipShape
+import io.github.grapedjuice.ytmrs.ui.ayana.ayanaNumericFont
+import io.github.grapedjuice.ytmrs.ui.ayana.ayanaSurface
+import io.github.grapedjuice.ytmrs.ui.ayana.craftOf
 import io.github.grapedjuice.ytmrs.ui.ayana.kanjiBadge
 import io.github.grapedjuice.ytmrs.ui.glass.underGlass
 import io.github.grapedjuice.ytmrs.ui.headerScroll
@@ -119,18 +134,177 @@ private fun LazyListScope.rootItems(model: AppModel) {
     }
 }
 
-/** A tip when there is one, the account, and the pages under their headings. */
+/** A tip when there is one, Ayana's control dashboard + quick hub, the account, and the pages under their headings. */
 @Composable
 private fun Pages(model: AppModel) {
     val ui = LocalUi.current
+    val style = LocalSpec.current.style
     TipCard(model)
+    if (style.isAyana) {
+        AyanaSettingsDashboard(model)
+    }
     AccountCard(model) { accountSection.open(ui) }
-    for ((group, rows) in sections.filter { it.shown(model) }.groupBy { it.group }) {
+    val pinned = if (style.isAyana) setOf(SettingsPage.Theme, SettingsPage.Equalizer, SettingsPage.Lyrics, SettingsPage.Playback) else emptySet()
+    for ((group, rows) in sections.filter { it.shown(model) && it.page !in pinned }.groupBy { it.group }) {
         if (group == null) continue
         Group(stringResource(group)) {
             rows.forEachIndexed { i, s ->
                 if (i > 0) Divider()
                 NavRow(s.icon, stringResource(s.title), null, hint = s.hint(model)) { s.open(ui) }
+            }
+        }
+    }
+}
+
+/**
+ * Ayana Control Center header for Settings root:
+ * replaces Aeri's plain vertical list with a theme-crafted status deck (active theme, audio pipeline,
+ * one-tap Desk/Focus mode launcher) + a 2x2 Quick Hub grid for the 4 most-visited pages.
+ */
+@Composable
+private fun AyanaSettingsDashboard(model: AppModel) {
+    val ui = LocalUi.current
+    val look = LocalLook.current
+    val style = LocalSpec.current.style
+    val craft = craftOf(style)
+    val pipeline by AudioPipelineStatus.info.collectAsState()
+    val eqOn by model.services.playbackPrefs.eqOn.collectAsState()
+    val ambient by model.services.soundPrefs.ambientKind.collectAsState()
+    val numFont = ayanaNumericFont(style)
+
+    val cardShape = RoundedCornerShape(craft.cardRadiusDp.dp)
+    val chipShape = ayanaChipShape(style)
+
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        // Active Theme + Audio Engine Status Banner
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .ayanaSurface(shape = cardShape, accented = true)
+                .clickable { ui.go(Route.Settings(SettingsPage.Theme)) }
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                Modifier
+                    .size(44.dp)
+                    .clip(chipShape)
+                    .background(Ytm.accent),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    style.kanjiBadge,
+                    color = Ytm.onAccent,
+                    style = tight(14.sp, FontWeight.ExtraBold),
+                    maxLines = 1,
+                )
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    craft.headerEyebrow,
+                    color = Ytm.accentText,
+                    style = tight(10.sp, FontWeight.ExtraBold).copy(fontFamily = numFont),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    stringResource(look.style.title),
+                    color = Ytm.text,
+                    style = tight(16.sp, FontWeight.ExtraBold),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                val dspParts = buildList {
+                    if (pipeline.sampleRate > 0) add(pipeline.bitLabel)
+                    if (eqOn) add("EQ")
+                    if (ambient != AmbientKind.Off) add(ambient.name)
+                }
+                val subtitle = if (dspParts.isNotEmpty()) dspParts.joinToString(" · ") else stringResource(R.string.ayana_settings_audio_ready)
+                Text(
+                    subtitle,
+                    color = Ytm.dim,
+                    style = tight(11.5.sp, FontWeight.Medium).copy(fontFamily = numFont),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Box(
+                Modifier
+                    .clip(chipShape)
+                    .background(Ytm.accentSoft)
+                    .border(1.dp, Ytm.line2, chipShape)
+                    .clickable {
+                        ui.nav.pop()
+                        ui.openDeskStand()
+                    }
+                    .padding(horizontal = 10.dp, vertical = 7.dp),
+            ) {
+                Text(
+                    stringResource(R.string.desk_focus_short),
+                    color = Ytm.accentText,
+                    style = tight(11.sp, FontWeight.Bold),
+                    maxLines = 1,
+                )
+            }
+        }
+
+        // 2x2 Quick Hub tiles for primary daily settings
+        val hubSections = listOfNotNull(
+            sectionOf(SettingsPage.Theme),
+            sectionOf(SettingsPage.Equalizer),
+            sectionOf(SettingsPage.Lyrics),
+            sectionOf(SettingsPage.Playback),
+        )
+        for (pair in hubSections.chunked(2)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                for (s in pair) {
+                    val detail = s.detail(model)
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .ayanaSurface(shape = cardShape)
+                            .clickable { s.open(ui) }
+                            .padding(horizontal = 12.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                Modifier
+                                    .size(32.dp)
+                                    .clip(chipShape)
+                                    .background(Ytm.accentSoft),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(s.icon, contentDescription = null, tint = Ytm.accentText, modifier = Modifier.size(17.dp))
+                            }
+                            Spacer(Modifier.weight(1f))
+                            Icon(Icons.ChevronRight, contentDescription = null, tint = Ytm.faint, modifier = Modifier.size(16.dp))
+                        }
+                        Text(
+                            stringResource(s.title),
+                            color = Ytm.text,
+                            style = tight(13.5.sp, FontWeight.Bold),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (detail.isNotEmpty()) {
+                            Text(
+                                detail,
+                                color = Ytm.dim,
+                                style = tight(11.sp, FontWeight.Normal),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }

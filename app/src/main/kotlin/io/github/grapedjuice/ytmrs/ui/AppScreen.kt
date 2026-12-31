@@ -348,7 +348,7 @@ private fun AppContent(model: AppModel, player: PlayerController, state: PlayerS
 
     val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val landscape = rememberIsLandscape()
-    val ayanaDeck = LocalSpec.current.style.isAyana && !landscape
+    val ayanaDeck = LocalSpec.current.style.isAyana && !LocalSpec.current.style.usesGlass && !landscape
     val dockDrop = if (ayanaDeck) 56.dp else DOCK_DROP
     val railOffset = if (landscape) navRailTotalWidth() else 0.dp
     // What the Liquid Glass look's bars and sheets show of the screen; null in the other two.

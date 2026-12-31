@@ -68,6 +68,9 @@ import io.github.grapedjuice.ytmrs.ui.AccentChoice
 import io.github.grapedjuice.ytmrs.ui.AppModel
 import io.github.grapedjuice.ytmrs.ui.CoverColors
 import io.github.grapedjuice.ytmrs.ui.FixedAccents
+import io.github.grapedjuice.ytmrs.ui.Choice
+import io.github.grapedjuice.ytmrs.ui.ChoiceMenu
+import io.github.grapedjuice.ytmrs.ui.Icons
 import io.github.grapedjuice.ytmrs.ui.LocalHideCovers
 import io.github.grapedjuice.ytmrs.ui.LocalLook
 import io.github.grapedjuice.ytmrs.ui.LocalUi
@@ -82,6 +85,7 @@ import io.github.grapedjuice.ytmrs.ui.SettingsPage
 import io.github.grapedjuice.ytmrs.ui.ThemeSpec
 import io.github.grapedjuice.ytmrs.ui.Tokens
 import io.github.grapedjuice.ytmrs.ui.Ytm
+import io.github.grapedjuice.ytmrs.ui.ayana.SeekBarStyle
 import io.github.grapedjuice.ytmrs.ui.ayana.kanjiBadge
 import io.github.grapedjuice.ytmrs.ui.drawPageFade
 import io.github.grapedjuice.ytmrs.ui.drawPageStill
@@ -146,6 +150,17 @@ private fun ThemePage(model: AppModel) {
         }
         ThemeCustomGroup(look, prefs, ui)
         Group(stringResource(R.string.grp_ayana_visual)) {
+            val seekLabels = SeekBarStyle.entries.map { seekStyleLabel(it) }
+            val seekIdx = SeekBarStyle.entries.indexOf(look.seekBarStyle).coerceAtLeast(0)
+            NavRow(Icons.Sliders, stringResource(R.string.ayana_seekbar_style), seekLabels[seekIdx]) {
+                ui.openChoice(
+                    ChoiceMenu(
+                        ui.string(R.string.ayana_seekbar_style),
+                        SeekBarStyle.entries.mapIndexed { idx, opt -> Choice(seekLabels[idx], null, opt == look.seekBarStyle) },
+                    ) { pickedIdx -> prefs.setSeekBarStyle(SeekBarStyle.entries[pickedIdx]) },
+                )
+            }
+            Divider()
             Toggle(stringResource(R.string.ayana_visualizer), stringResource(R.string.ayana_visualizer_detail), look.visualizer) { prefs.setVisualizer(it) }
             Divider()
             Toggle(stringResource(R.string.ayana_particles), stringResource(R.string.ayana_particles_detail), look.ambientParticles) { prefs.setAmbientParticles(it) }
@@ -157,6 +172,20 @@ private fun ThemePage(model: AppModel) {
         AppearanceGroups(model)
     }
 }
+
+@Composable
+private fun seekStyleLabel(s: SeekBarStyle): String = stringResource(
+    when (s) {
+        SeekBarStyle.Auto -> R.string.style_follow_theme
+        SeekBarStyle.Wave -> R.string.seek_style_wave
+        SeekBarStyle.SonarBars -> R.string.seek_style_sonar
+        SeekBarStyle.SoftPill -> R.string.seek_style_pill
+        SeekBarStyle.GlowRail -> R.string.seek_style_glow
+        SeekBarStyle.Glass -> R.string.seek_style_glass
+        SeekBarStyle.PitchRuler -> R.string.seek_style_ruler
+        SeekBarStyle.Classic -> R.string.seek_style_classic
+    },
+)
 
 /** The look's own accent, the playing cover's (once, where that is the look's own), or one of six for everything. */
 @Composable
@@ -296,7 +325,7 @@ internal fun SmallPhone(t: Tokens, spec: ThemeSpec, art: ImageBitmap?, modifier:
         fill(0.64f * w, 0.3f * h, 0.14f * w, 0.14f * w, 0.045f * w, t.accent)
         val gap = 3f * k
         val side = (0.82f * w - 2f * gap) / 3f
-        val glass = spec.style == LookStyle.Glass
+        val glass = spec.style.usesGlass
         val rows = if (glass) 3 else 1
         for (row in 0 until rows) for (i in 0 until 3) {
             // Of different strengths under the glass, or it would not show that it is any.
@@ -320,17 +349,64 @@ internal fun SmallPhone(t: Tokens, spec: ThemeSpec, art: ImageBitmap?, modifier:
             for (i in 0 until 3) drawCircle(if (i == 0) on else off, 0.13f * navH, Offset((0.33f + i * 0.17f) * w, navY + navH / 2f))
         }
         when (spec.style) {
-            LookStyle.Aozora, LookStyle.Shinkai, LookStyle.Matcha, LookStyle.Yozora, LookStyle.Sakura -> {
-                fill(0.06f * w, navY, 0.88f * w, navH, navR, t.navBg)
-                fill(0.16f * w, navY + 0.14f * navH, 0.18f * w, 0.16f * navH, 2f * k, t.accent)
+            LookStyle.Aozora -> {
+                // Editorial airy ribbon strip + wave indicator
+                fill(0.11f * w, 0.12f * h, 0.24f * w, 0.045f * h, 3f * k, t.accent)
+                fill(0.06f * w, navY, 0.88f * w, navH, navH * 0.5f, t.navBg)
+                fill(0.24f * w, navY + 0.14f * navH, 0.18f * w, 0.16f * navH, 3f * k, t.accent)
                 tabs(t.accent, t.navFgDim)
             }
+            LookStyle.Shinkai -> {
+                // Precision telemetry corner reticles on hero
+                val sw = 1.1f * k
+                val tick = 5.5f * k
+                drawLine(t.accent, Offset(0.09f * w, 0.10f * h + tick), Offset(0.09f * w, 0.10f * h), sw)
+                drawLine(t.accent, Offset(0.09f * w, 0.10f * h), Offset(0.09f * w + tick, 0.10f * h), sw)
+                drawLine(t.accent, Offset(0.83f * w - tick, 0.41f * h), Offset(0.83f * w, 0.41f * h), sw)
+                drawLine(t.accent, Offset(0.83f * w, 0.41f * h - tick), Offset(0.83f * w, 0.41f * h), sw)
+                fill(0.06f * w, navY, 0.88f * w, navH, 4f * k, t.navBg)
+                fill(0.06f * w, navY, 0.04f * w, navH, 1f * k, t.accent)
+                tabs(t.accent, t.navFgDim)
+            }
+            LookStyle.Matcha -> {
+                // Kyoto Washi gallery inner mat frame
+                drawRoundRect(
+                    t.accent.copy(alpha = 0.55f),
+                    Offset(0.115f * w, 0.115f * h),
+                    Size(0.69f * w, 0.28f * h),
+                    CornerRadius(maxOf(2f, card - 2f * k)),
+                    style = Stroke(0.9f * k),
+                )
+                fill(0.08f * w, navY, 0.84f * w, navH, navH * 0.5f, t.navBg)
+                tabs(t.accent, t.navFgDim)
+            }
+            LookStyle.Yozora -> {
+                // Signature Japanese vertical Obi strip along left edge of Hero cover
+                fill(0.09f * w, 0.10f * h, 0.10f * w, 0.31f * h, 2f * k, t.accent)
+                fill(0.06f * w, navY, 0.88f * w, navH, navR, t.navBg)
+                drawLine(t.accent.copy(alpha = 0.65f), Offset(0.16f * w, navY + 1f), Offset(0.84f * w, navY + 1f), 1.1f * k)
+                tabs(t.accent, t.navFgDim)
+            }
+            LookStyle.Sakura -> {
+                // True translucent frosted glass floating dock & pink rim highlight
+                drawRoundRect(
+                    t.accent.copy(alpha = 0.55f),
+                    Offset(0.09f * w, 0.10f * h),
+                    Size(0.74f * w, 0.31f * h),
+                    CornerRadius(card),
+                    style = Stroke(1.0f * k),
+                )
+                pane(0.16f * w, navY, 0.68f * w, navH, navH)
+                fill(0.21f * w, navY + 0.14f * navH, 0.22f * w, 0.72f * navH, navH, t.accent.copy(alpha = 0.28f))
+                tabs(t.accent, t.text)
+            }
             LookStyle.Walkman -> {
-                // Circular CD disc mark inside Walkman preview.
-                drawCircle(t.accent.copy(alpha = 0.25f), 0.14f * w, Offset(0.46f * w, 0.25f * h))
+                // Circular CD disc mark + sharp metallic console dock
+                drawCircle(t.accent.copy(alpha = 0.32f), 0.14f * w, Offset(0.46f * w, 0.25f * h))
                 drawCircle(t.bg, 0.045f * w, Offset(0.46f * w, 0.25f * h))
-                fill(0.10f * w, navY, 0.80f * w, navH, 2.5f * k, t.navBg)
-                fill(0.18f * w, navY, 0.18f * w, 0.18f * navH, 1f * k, t.accent)
+                drawCircle(t.accent, 0.14f * w, Offset(0.46f * w, 0.25f * h), style = Stroke(0.9f * k))
+                fill(0.08f * w, navY, 0.84f * w, navH, 2.5f * k, t.navBg)
+                fill(0.16f * w, navY, 0.20f * w, 0.20f * navH, 1f * k, t.accent)
                 tabs(t.accent, t.navFgDim)
             }
             LookStyle.Aeri -> {

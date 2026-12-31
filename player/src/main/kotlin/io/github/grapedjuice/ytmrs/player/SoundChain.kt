@@ -33,8 +33,13 @@ class SoundParams(val eq: EqParams = EqParams()) {
 internal object Pcm {
     fun get(from: ByteBuffer, float: Boolean): Float = if (float) from.getFloat() else from.getShort() / 32768f
 
-    fun put(to: ByteBuffer, sample: Float, float: Boolean) {
-        if (float) to.putFloat(sample) else to.putShort((sample * 32768f).roundToInt().coerceIn(-32768, 32767).toShort())
+    fun put(to: ByteBuffer, sample: Float, float: Boolean, dither: Float = 0f) {
+        if (float) {
+            to.putFloat(sample)
+        } else {
+            val scaled = sample * 32768f + dither
+            to.putShort(scaled.roundToInt().coerceIn(-32768, 32767).toShort())
+        }
     }
 }
 
@@ -54,6 +59,9 @@ class SoundChain(params: SoundParams, rate: Int, private val channels: Int, priv
     private val limiter = Limiter(rate, channels)
     private val frame = FloatArray(channels)
     private val frameSize = channels * (if (float) 4 else 2)
+    // TPDF dither RNG state for clean 16-bit fallback quantization when float output isn't negotiated.
+    private var ditherRng = 0x6D2B79F5
+    private var lastDither = 0f
 
     /** What the song is turned up by, and what it is gliding to. */
     private var level = 1f
@@ -119,7 +127,29 @@ class SoundChain(params: SoundParams, rate: Int, private val channels: Int, priv
     }
 
     private fun put(output: ByteBuffer) {
-        for (c in 0 until channels) Pcm.put(output, frame[c], float)
+        if (float) {
+            for (c in 0 until channels) Pcm.put(output, frame[c], true)
+            return
+        }
+        for (c in 0 until channels) {
+            val s = frame[c]
+            // Digital silence and idle passthrough stay bit-clean (zero noise floor on silence).
+            val dither = if (idle || kotlin.math.abs(s) < 1e-6f) 0f else nextTpdf()
+            Pcm.put(output, s, false, dither)
+        }
+    }
+
+    /** Triangular PDF dither in [-1, 1] LSB to keep 16-bit fallback quantization free of harmonic distortion. */
+    private fun nextTpdf(): Float {
+        var x = ditherRng
+        x = x xor (x shl 13)
+        x = x xor (x ushr 17)
+        x = x xor (x shl 5)
+        ditherRng = x
+        val r = (x ushr 8) * (1f / 16777216f) - 0.5f
+        val tri = r - lastDither
+        lastDither = r
+        return tri
     }
 
     private companion object {

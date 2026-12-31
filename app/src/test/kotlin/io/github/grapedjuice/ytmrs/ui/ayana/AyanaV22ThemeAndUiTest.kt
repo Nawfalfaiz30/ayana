@@ -1,0 +1,235 @@
+package io.github.grapedjuice.ytmrs.ui.ayana
+
+import androidx.compose.ui.graphics.Color
+import io.github.grapedjuice.ytmrs.innertube.LyricLine
+import io.github.grapedjuice.ytmrs.innertube.Lyrics
+import io.github.grapedjuice.ytmrs.innertube.LyricsProvider
+import io.github.grapedjuice.ytmrs.innertube.LyricsSync
+import io.github.grapedjuice.ytmrs.innertube.Track
+import io.github.grapedjuice.ytmrs.ui.Load
+import io.github.grapedjuice.ytmrs.ui.Look
+import io.github.grapedjuice.ytmrs.ui.LookMode
+import io.github.grapedjuice.ytmrs.ui.LookStyle
+import io.github.grapedjuice.ytmrs.ui.LyricsMotion
+import io.github.grapedjuice.ytmrs.ui.LyricsOptions
+import io.github.grapedjuice.ytmrs.ui.Palette
+import io.github.grapedjuice.ytmrs.ui.PlayerCover
+import io.github.grapedjuice.ytmrs.ui.SongLyrics
+import io.github.grapedjuice.ytmrs.ui.SongLyricsPrefs
+import io.github.grapedjuice.ytmrs.ui.lyrics.LetterPose
+import io.github.grapedjuice.ytmrs.ui.lyrics.kineticLetterPose
+import io.github.grapedjuice.ytmrs.ui.settings.AyanaTransferCodec
+import io.github.grapedjuice.ytmrs.ui.specOf
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.pow
+
+class AyanaV22ThemeAndUiTest {
+
+    private val sixThemes = listOf(
+        LookStyle.Aozora,
+        LookStyle.Shinkai,
+        LookStyle.Matcha,
+        LookStyle.Yozora,
+        LookStyle.Sakura,
+        LookStyle.Walkman,
+    )
+
+    @Test
+    fun sixAyanaThemes_eachHasUniqueStructuralCraftSignature() {
+        val coverFrames = sixThemes.map { craftOf(it).coverFrame }.toSet()
+        val surfaces = sixThemes.map { craftOf(it).surface }.toSet()
+        val visualizers = sixThemes.map { craftOf(it).visualizer }.toSet()
+        val seekBars = sixThemes.map { craftOf(it).defaultSeekBar }.toSet()
+        val motions = sixThemes.map { craftOf(it).defaultLyricsMotion }.toSet()
+
+        assertEquals(6, coverFrames.size)
+        assertEquals(6, surfaces.size)
+        assertEquals(6, visualizers.size)
+        assertEquals(6, seekBars.size)
+        assertEquals(6, motions.size)
+
+        assertTrue(LookStyle.Sakura.usesGlass)
+        assertTrue(LookStyle.Glass.usesGlass)
+        assertFalse(LookStyle.Aozora.usesGlass)
+        assertFalse(LookStyle.Walkman.usesGlass)
+    }
+
+    @Test
+    fun sixAyanaThemes_maintainHighContrastPrimaryTextAcrossAllModes() {
+        for (style in sixThemes) {
+            for ((mode, sysDark) in listOf(
+                LookMode.Dark to true,
+                LookMode.Black to true,
+                LookMode.Light to false,
+            )) {
+                val tokens = Palette.tokens(null, specOf(Look(mode = mode, style = style), systemDark = sysDark))
+                val ratio = contrastRatio(tokens.text, tokens.bg)
+                assertTrue("Expected contrast >= 7.0 for $style/$mode, got $ratio", ratio >= 7.0)
+            }
+        }
+    }
+
+    @Test
+    fun seekBarAndLyricsMotionPresets_followThemeOrHonorManualOverride() {
+        // Legacy enum ordinals stay backward compatible for existing installs
+        assertEquals(0, LyricsMotion.Glide.ordinal)
+        assertEquals(1, LyricsMotion.Spring.ordinal)
+        assertEquals(2, LyricsMotion.Fade.ordinal)
+        assertEquals(LyricsMotion.Auto, LyricsOptions().motion)
+
+        for (style in sixThemes) {
+            val craft = craftOf(style)
+            assertEquals(craft.defaultSeekBar, resolveSeekBarStyle(SeekBarStyle.Auto, style))
+            assertEquals(SeekBarStyle.PitchRuler, resolveSeekBarStyle(SeekBarStyle.PitchRuler, style))
+
+            assertEquals(craft.defaultLyricsMotion, resolveLyricsMotion(LyricsMotion.Auto, style))
+            assertEquals(LyricsMotion.TelemetrySnap, resolveLyricsMotion(LyricsMotion.TelemetrySnap, style))
+        }
+    }
+
+    @Test
+    fun themeJsonTransfer_roundTripsSeekBarStyleAndAmbientParticles() {
+        val original = Look(
+            style = LookStyle.Shinkai,
+            mode = LookMode.Dark,
+            ambientParticles = false,
+            seekBarStyle = SeekBarStyle.PitchRuler,
+        )
+        val json = AyanaTransferCodec.encodeTheme(original)
+        val decoded = AyanaTransferCodec.decodeTheme(json)
+        assertNotNull(decoded)
+        assertEquals(LookStyle.Shinkai, decoded!!.style)
+        assertFalse(decoded.ambientParticles)
+        assertEquals(SeekBarStyle.PitchRuler, decoded.seekBarStyle)
+    }
+
+    @Test
+    fun pomodoroState_transitionsCleanlyAcrossFocusAndBreak() {
+        var state = PomodoroState()
+        assertEquals("25:00", state.formattedTime)
+        assertFalse(state.running)
+        // Tick while paused does nothing
+        assertEquals(state, state.tick())
+
+        state = state.selectPreset(PomodoroPreset.Sprint)
+        assertEquals(15 * 60, state.remainingSec)
+        state = state.toggleRunning()
+        assertTrue(state.running)
+        state = state.tick()
+        assertEquals(15 * 60 - 1, state.remainingSec)
+
+        // Reaching 0 completes focus session and moves into break
+        state = state.copy(remainingSec = 1).tick()
+        assertEquals(PomodoroPhase.Break, state.phase)
+        assertEquals(3 * 60, state.remainingSec)
+        assertEquals(1, state.completedSessions)
+
+        // Skipping break returns to Focus without incrementing completedSessions
+        state = state.skipPhase()
+        assertEquals(PomodoroPhase.Focus, state.phase)
+        assertEquals(1, state.completedSessions)
+        assertFalse(state.running)
+
+        state = state.copy(remainingSec = 42, running = true).reset()
+        assertEquals(15 * 60, state.remainingSec)
+        assertFalse(state.running)
+    }
+
+    @Test
+    fun lyricsStudyHelpers_computeValidLoopBoundsAndSpeedCycle() {
+        assertEquals(0.85f, nextStudySpeed(1.0f), 0.001f)
+        assertEquals(0.75f, nextStudySpeed(0.85f), 0.001f)
+        assertEquals(1.0f, nextStudySpeed(0.75f), 0.001f)
+
+        val lyrics = Lyrics(
+            lines = listOf(
+                LyricLine(startMs = 5_000, endMs = 6_200, text = "短い行"),
+                LyricLine(startMs = 10_000, endMs = 14_500, text = "死ねない世界になればいいのにね"),
+            ),
+            sync = LyricsSync.Line,
+            provider = LyricsProvider.LrclibSynced,
+        )
+        val song = SongLyrics(
+            track = Track(id = "t1", title = "Replicant", artists = emptyList()),
+            load = Load.Ready(io.github.grapedjuice.ytmrs.innertube.LyricsSet(listOf(lyrics))),
+            lyrics = lyrics,
+            prefs = SongLyricsPrefs(),
+            options = LyricsOptions(),
+            into = null,
+            retry = {},
+        )
+
+        // Short 1.2s line gets padded to >= 2.2s so AbRepeat accepts it
+        val shortBounds = activeLyricLineBoundsSec(song, positionMs = 5_400L, durationMs = 180_000L)
+        assertNotNull(shortBounds)
+        assertEquals(5.0, shortBounds!!.first, 0.01)
+        assertTrue(shortBounds.second - shortBounds.first >= 2.15)
+
+        // Normal 4.5s line preserves exact end
+        val normalBounds = activeLyricLineBoundsSec(song, positionMs = 11_200L, durationMs = 180_000L)
+        assertNotNull(normalBounds)
+        assertEquals(10.0, normalBounds!!.first, 0.01)
+        assertEquals(14.5, normalBounds.second, 0.01)
+    }
+
+    @Test
+    fun animeKineticLyrics_scalesSyllablesAndReactsToVoiceEnergy() {
+        val quiet = LetterPose()
+        val loud = LetterPose()
+        kineticLetterPose(
+            motion = LyricsMotion.SpringDepth,
+            e = 0.16,
+            delay = 0.0,
+            length = 0.50,
+            long = false,
+            voice = 0f,
+            beat = 0f,
+            out = quiet,
+        )
+        kineticLetterPose(
+            motion = LyricsMotion.SpringDepth,
+            e = 0.16,
+            delay = 0.0,
+            length = 0.50,
+            long = false,
+            voice = 0.9f,
+            beat = 0.8f,
+            out = loud,
+        )
+        // Active syllable visibly scales up (> 1.20x) and grows further with vocal energy
+        assertTrue("Expected SpringDepth active scale > 1.20, got ${quiet.scale}", quiet.scale > 1.20f)
+        assertTrue("Expected loud vocal scale (${loud.scale}) > quiet (${quiet.scale})", loud.scale > quiet.scale + 0.06f)
+        assertTrue("Expected visible upward lift > 0.10 em, got ${loud.lift}", loud.lift > 0.10f)
+
+        // Fade mode stays calm at 1.0x with zero lift
+        val fadePose = LetterPose()
+        kineticLetterPose(LyricsMotion.Fade, 0.16, 0.0, 0.50, false, 0.9f, 0.9f, fadePose)
+        assertEquals(1f, fadePose.scale, 0.001f)
+        assertEquals(0f, fadePose.lift, 0.001f)
+    }
+
+    @Test
+    fun playerCoverCircle_roundTripsThroughThemeJson() {
+        val original = Look(style = LookStyle.Aozora, playerCover = PlayerCover.Circle)
+        val decoded = AyanaTransferCodec.decodeTheme(AyanaTransferCodec.encodeTheme(original))
+        assertNotNull(decoded)
+        assertEquals(PlayerCover.Circle, decoded!!.playerCover)
+    }
+
+    private fun contrastRatio(a: Color, b: Color): Double {
+        val l1 = luminance(a)
+        val l2 = luminance(b)
+        val hi = maxOf(l1, l2)
+        val lo = minOf(l1, l2)
+        return (hi + 0.05) / (lo + 0.05)
+    }
+
+    private fun luminance(c: Color): Double {
+        fun lin(v: Float): Double = if (v <= 0.03928f) v / 12.92 else ((v + 0.055) / 1.055).pow(2.4)
+        return 0.2126 * lin(c.red) + 0.7152 * lin(c.green) + 0.0722 * lin(c.blue)
+    }
+}

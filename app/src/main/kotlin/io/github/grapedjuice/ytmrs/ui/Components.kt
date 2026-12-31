@@ -241,9 +241,9 @@ fun PillButton(label: String, onClick: () -> Unit, background: Color = Ytm.surfa
     ) {
         val shape = Ytm.corners.button(16)
         val style = LocalSpec.current.style
-        val drawn = when (style) {
-            LookStyle.Material -> Modifier.materialTonal(shape, press)
-            LookStyle.Glass -> Modifier.glassPane(shape, press) { background }
+        val drawn = when {
+            style == LookStyle.Material -> Modifier.materialTonal(shape, press)
+            style.usesGlass -> Modifier.glassPane(shape, press) { background }
             else -> Modifier.clip(shape).background(background)
                 .then(if (style.isAyana) Modifier.border(1.dp, Ytm.line, shape) else Modifier)
                 .indication(press, LocalIndication.current)

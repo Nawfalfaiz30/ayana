@@ -61,6 +61,9 @@ import io.github.grapedjuice.ytmrs.ui.Seamless
 import io.github.grapedjuice.ytmrs.ui.Settle
 import io.github.grapedjuice.ytmrs.ui.Ui
 import io.github.grapedjuice.ytmrs.ui.Ytm
+import androidx.compose.foundation.border
+import io.github.grapedjuice.ytmrs.ui.ayana.TransportCraft
+import io.github.grapedjuice.ytmrs.ui.ayana.craftOf
 import io.github.grapedjuice.ytmrs.ui.glass.FILLED
 import io.github.grapedjuice.ytmrs.ui.glass.isGlass
 import io.github.grapedjuice.ytmrs.ui.glass.playerGlass
@@ -200,13 +203,33 @@ private fun SkipButton(
             }
             return@Box
         }
+        val craft = craftOf(LocalSpec.current.style).transport
+        val skipShape = when (craft) {
+            TransportCraft.Mechanical -> RoundedCornerShape(10.dp)
+            TransportCraft.Telemetry -> RoundedCornerShape(14.dp)
+            else -> CircleShape
+        }
+        val restingFill = when (craft) {
+            TransportCraft.Mechanical -> Ytm.npChip
+            TransportCraft.Telemetry -> Ytm.npChip.copy(alpha = 0.7f)
+            TransportCraft.Washi -> Ytm.npChip.copy(alpha = 0.55f)
+            else -> Color.Transparent
+        }
+        if (restingFill.alpha > 0f) {
+            Box(
+                Modifier.size(48.dp)
+                    .clip(skipShape)
+                    .background(restingFill)
+                    .border(1.dp, if (craft == TransportCraft.Mechanical || craft == TransportCraft.Telemetry) Ytm.line2 else Ytm.line, skipShape),
+            )
+        }
         Box(
             Modifier.size(48.dp).graphicsLayer {
                 alpha = disc * 0.16f
                 val s = 0.85f + 0.15f * disc
                 scaleX = s
                 scaleY = s
-            }.clip(CircleShape).background(PText),
+            }.clip(skipShape).background(PText),
         )
         Icon(
             icon, contentDescription = null, tint = if (enabled) PText else PText.copy(alpha = 0.4f),
@@ -249,17 +272,32 @@ private fun PlayPause(playing: Boolean, enabled: Boolean, onClick: () -> Unit) {
             }
             return@Box
         }
-        // One shape: a circle while paused, its corners closing to a 20 rounded square while playing.
-        val r = 32f - (32f - 20f * round) * shape
+        val craft = craftOf(LocalSpec.current.style).transport
+        // Theme-crafted Play/Pause silhouette:
+        // Mechanical (Walkman): sharp hardware deck square (10-12dp) with chamfer border
+        // Telemetry (Shinkai): technical squircle (16dp) with crisp ring
+        // Washi (Matcha): soft warm circle/pill
+        // HiFi (Yozora): glowing night disc morphing to rounded square
+        // Editorial (Aozora): clean high-contrast disc with crisp ring
+        val r = when (craft) {
+            TransportCraft.Mechanical -> 12f - 4f * shape
+            TransportCraft.Telemetry -> 18f - 4f * shape
+            else -> 32f - (32f - 20f * round) * shape
+        }
         val corners = RoundedCornerShape(r.dp)
-        // Its shadow follows in whole steps: each corner it is given is another blur, made in that frame and kept.
         val shade = RoundedCornerShape(r.roundToInt().dp)
+        val ringMod = when (craft) {
+            TransportCraft.Mechanical -> Modifier.border(1.5.dp, Color.White.copy(alpha = 0.30f), corners)
+            TransportCraft.Telemetry -> Modifier.border(1.5.dp, Color.White.copy(alpha = 0.40f), corners)
+            TransportCraft.Editorial -> Modifier.border(1.5.dp, Color.White.copy(alpha = 0.28f), corners)
+            else -> Modifier
+        }
         Box(
             Modifier.size(64.dp).graphicsLayer {
                 scaleX = press
                 scaleY = press
-            }.dropShadow(shade, Shadow(radius = 24.dp, color = Ytm.shadow(0.6f), offset = DpOffset(0.dp, 12.dp), spread = (-12).dp))
-                .clip(corners).background(accent),
+            }.dropShadow(shade, Shadow(radius = 24.dp, color = if (craft == TransportCraft.HiFi) accent.copy(alpha = 0.48f) else Ytm.shadow(0.6f), offset = DpOffset(0.dp, 12.dp), spread = (-12).dp))
+                .clip(corners).background(accent).then(ringMod),
         )
         PlayPauseMark({ glyph }, on)
     }

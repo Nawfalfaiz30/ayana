@@ -84,6 +84,8 @@ class PlayerCoverTest {
         var picked: PlayerCover? = null
         screen.show(LookStyle.Aeri, savedLook()) { PlayerCoverRow(PlayerCover.Square, hidden = false, light = false) { picked = it } }
         row("How the cover looks on Now Playing.").assertIsDisplayed()
+        row("Circle").assertIsEnabled().performClick()
+        assertEquals(PlayerCover.Circle, picked)
         row("Full screen").assertIsEnabled().performClick()
         assertEquals(PlayerCover.Full, picked)
     }

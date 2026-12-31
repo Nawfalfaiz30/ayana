@@ -76,23 +76,24 @@ internal fun ayanaSignatureAccent(style: LookStyle, tone: Tone): Color = when (s
 /** Base [ThemeSpec] for Ayana's 6 curated Japanese looks. */
 internal fun ayanaSpec(style: LookStyle, tone: Tone): ThemeSpec {
     val corners = when (style) {
-        LookStyle.Aozora -> Corners(card = 0.78f, cover = 0.86f, thumb = 0.72f, panel = 0.84f, sheet = 0.90f, bar = 0.86f, button = 0.88f)
-        LookStyle.Shinkai -> Corners(card = 0.54f, cover = 0.62f, thumb = 0.54f, panel = 0.62f, sheet = 0.74f, bar = 0.64f, button = 0.62f)
-        LookStyle.Matcha -> Corners(card = 0.84f, cover = 0.92f, thumb = 0.78f, panel = 0.88f, sheet = 0.94f, bar = 0.88f, button = 0.90f)
-        LookStyle.Yozora -> Corners(card = 0.72f, cover = 0.85f, thumb = 0.68f, panel = 0.82f, sheet = 0.88f, bar = 0.85f, button = 0.85f)
-        LookStyle.Sakura -> Corners(card = 0.92f, cover = 1.0f, thumb = 0.85f, panel = 0.95f, sheet = 1.0f, bar = 1.0f, button = 1.0f)
-        LookStyle.Walkman -> Corners(card = 0.34f, cover = 0.30f, thumb = 0.34f, panel = 0.36f, sheet = 0.48f, bar = 0.38f, button = 0.36f)
+        LookStyle.Aozora -> Corners(card = 0.90f, cover = 0.92f, thumb = 0.80f, panel = 0.92f, sheet = 0.95f, bar = 0.95f, button = 0.95f)
+        LookStyle.Shinkai -> Corners(card = 0.48f, cover = 0.50f, thumb = 0.46f, panel = 0.52f, sheet = 0.64f, bar = 0.52f, button = 0.50f)
+        LookStyle.Matcha -> Corners(card = 1.00f, cover = 0.98f, thumb = 0.90f, panel = 1.00f, sheet = 1.05f, bar = 1.00f, button = 1.00f)
+        LookStyle.Yozora -> Corners(card = 0.76f, cover = 0.84f, thumb = 0.72f, panel = 0.82f, sheet = 0.88f, bar = 0.84f, button = 0.84f)
+        LookStyle.Sakura -> Corners(card = 1.08f, cover = 1.05f, thumb = 0.92f, panel = 1.12f, sheet = 1.20f, bar = 1.20f, button = 1.10f)
+        LookStyle.Walkman -> Corners(card = 0.28f, cover = 0.26f, thumb = 0.28f, panel = 0.30f, sheet = 0.42f, bar = 0.32f, button = 0.30f)
         else -> Corners()
     }
+    val usesCoverBackdrop = style == LookStyle.Sakura
     return ThemeSpec(
         style = style,
         tone = tone,
         accent = ayanaSignatureAccent(style, tone),
         corners = corners,
-        pages = BackdropKind.Fade,
-        player = BackdropKind.Fade,
-        pagesCover = CoverLook(warp = 0.4f, zoom = 1.15f, saturation = 1.25f, level = 0.45f),
-        playerCover = CoverLook(warp = 0.6f, zoom = 1.18f, saturation = 1.3f, level = 0.42f),
+        pages = if (usesCoverBackdrop) BackdropKind.Cover else BackdropKind.Fade,
+        player = if (usesCoverBackdrop) BackdropKind.Cover else BackdropKind.Fade,
+        pagesCover = CoverLook(warp = if (usesCoverBackdrop) 0.5f else 0.4f, zoom = 1.18f, saturation = if (usesCoverBackdrop) 1.35f else 1.25f, level = if (usesCoverBackdrop) 0.52f else 0.45f),
+        playerCover = CoverLook(warp = if (usesCoverBackdrop) 0.7f else 0.6f, zoom = 1.20f, saturation = 1.35f, level = 0.44f),
     )
 }
 

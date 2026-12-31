@@ -22,10 +22,10 @@ import io.github.grapedjuice.ytmrs.ui.LookStyle
 import io.github.grapedjuice.ytmrs.ui.Tokens
 import io.github.grapedjuice.ytmrs.ui.Ytm
 
-/** Whether the look is Liquid Glass, for a part that is drawn another way in it. */
+/** Whether the look uses the frosted glass pipeline (Liquid Glass or Sakura Glass). */
 @Composable
 @ReadOnlyComposable
-internal fun isGlass(): Boolean = LocalSpec.current.style == LookStyle.Glass
+internal fun isGlass(): Boolean = LocalSpec.current.style.usesGlass
 
 /** How strong the accent is on glass filled with it, a Play button: what stands on it has to read whatever is under it. */
 internal const val FILLED = 0.92f

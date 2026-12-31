@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
@@ -34,10 +35,17 @@ import androidx.compose.ui.semantics.verticalScrollAxisRange
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.LifecycleStartEffect
+import android.graphics.RenderEffect
+import android.graphics.Shader
+import android.os.Build
+import androidx.compose.ui.graphics.asComposeRenderEffect
+import io.github.grapedjuice.ytmrs.player.AudioSpectrum
 import io.github.grapedjuice.ytmrs.ui.ColorEase
 import io.github.grapedjuice.ytmrs.ui.Follow
 import io.github.grapedjuice.ytmrs.ui.LocalMotion
 import io.github.grapedjuice.ytmrs.ui.LyricsLook
+import io.github.grapedjuice.ytmrs.ui.LyricsMotion
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -88,6 +96,10 @@ internal fun LyricsColumn(
         stage.lay(laid, viewH, anchor, time())
     }
     LaunchedEffect(stage) { stage.run(time) { playingNow } }
+    DisposableEffect(playing) {
+        if (playing) AudioSpectrum.acquirePulse()
+        onDispose { if (playing) AudioSpectrum.releasePulse() }
+    }
     LaunchedEffect(stage, playing, offsetMs) { stage.wake() }
     LaunchedEffect(stage, jumps) { stage.sought() }
     LaunchedEffect(stage, follow) { snapshotFlow { follow.manual }.collect { stage.wake() } }
@@ -166,14 +178,41 @@ private fun ColumnLine(
         onHold = if (onHold == null || line.time.instrumental) null else ({ onHold(i) }),
         modifier = Modifier.graphicsLayer {
             translationY = stage.offset(i)
-            val size = when {
+            val rawScale = when {
                 !style.moves -> 1f
                 picked != null -> mix(LyricShare.REST_SCALE, 1f, mark.value)
                 else -> stage.scale(i)
             }
+            val activeAmt = ((rawScale - LyricShare.REST_SCALE) / (1f - LyricShare.REST_SCALE)).coerceIn(0f, 1f)
+            val size = when (style.motion) {
+                LyricsMotion.CinemaSpotlight -> mix(0.88f, 1.06f, activeAmt)
+                LyricsMotion.TelemetrySnap -> mix(0.96f, 1.025f, activeAmt)
+                else -> rawScale
+            }
             scaleX = size
             scaleY = size
             transformOrigin = line.align.origin()
+            if (style.motion == LyricsMotion.CinemaSpotlight && picked == null && !follow.manual && stage.current >= 0) {
+                val dist = abs(i - stage.current)
+                alpha = if (dist == 0) 1f else mix(0.34f, 0.88f, activeAmt)
+            } else {
+                alpha = 1f
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && picked == null && !follow.manual && stage.current >= 0 &&
+                (style.motion == LyricsMotion.SpringDepth || style.motion == LyricsMotion.SoftBloom)
+            ) {
+                val dist = abs(i - stage.current)
+                val radius = when {
+                    dist <= 1 -> 0f
+                    dist == 2 -> 1.6f * style.dp * (1f - activeAmt)
+                    else -> 2.8f * style.dp * (1f - activeAmt)
+                }
+                renderEffect = if (radius > 0.4f) {
+                    RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP).asComposeRenderEffect()
+                } else {
+                    null
+                }
+            }
         },
     )
 }

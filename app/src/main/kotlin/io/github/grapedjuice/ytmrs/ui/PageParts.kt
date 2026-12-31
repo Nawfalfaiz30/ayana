@@ -43,9 +43,9 @@ internal fun lookSpacing(own: TextUnit): TextUnit = if (LocalSpec.current.style 
 
 /** A chip's drawn box with its [press]; [own] is the design's. */
 @Composable
-internal fun Modifier.chipBox(on: Boolean, press: InteractionSource, own: Modifier): Modifier = when (LocalSpec.current.style) {
-    LookStyle.Material -> materialChip(on, press)
-    LookStyle.Glass -> glassChip(on, press)
+internal fun Modifier.chipBox(on: Boolean, press: InteractionSource, own: Modifier): Modifier = when {
+    LocalSpec.current.style == LookStyle.Material -> materialChip(on, press)
+    LocalSpec.current.style.usesGlass -> glassChip(on, press)
     else -> then(own)
 }
 
@@ -58,7 +58,7 @@ internal fun ChipCheck(on: Boolean) {
 /** The drawn box of a button in the accent, with its [press]. */
 @Composable
 internal fun Modifier.accentBox(shape: Shape, press: InteractionSource): Modifier =
-    if (LocalSpec.current.style == LookStyle.Glass) {
+    if (LocalSpec.current.style.usesGlass) {
         glassPane(shape, press) { it.accent }
     } else {
         clip(shape).background(Ytm.accent).indication(press, LocalIndication.current)
@@ -66,9 +66,9 @@ internal fun Modifier.accentBox(shape: Shape, press: InteractionSource): Modifie
 
 /** The drawn circle of a button in a page's head, with its [press]: nothing in the design, tonal in Material You, a clear pane in Liquid Glass. */
 @Composable
-internal fun Modifier.headBox(press: InteractionSource): Modifier = when (LocalSpec.current.style) {
-    LookStyle.Material -> padding(2.dp).materialTonal(CircleShape, press)
-    LookStyle.Glass -> padding(2.dp).glassPane(CircleShape, press) { it.surface2 }
+internal fun Modifier.headBox(press: InteractionSource): Modifier = when {
+    LocalSpec.current.style == LookStyle.Material -> padding(2.dp).materialTonal(CircleShape, press)
+    LocalSpec.current.style.usesGlass -> padding(2.dp).glassPane(CircleShape, press) { it.surface2 }
     else -> clip(CircleShape).indication(press, LocalIndication.current)
 }
 

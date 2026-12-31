@@ -834,7 +834,7 @@ fun PlayPill(enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Uni
     val shape = Ytm.corners.button(24)
     val theme = Ytm.theme
     val style = LocalSpec.current.style
-    val glass = style == LookStyle.Glass
+    val glass = style.usesGlass
     val press = remember { MutableInteractionSource() }
     // Material's button lies flat. Disabled (nothing to play) it dims, as a disabled icon button does, and loses its shadow.
     Row(

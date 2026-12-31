@@ -26,6 +26,7 @@ import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
+import io.github.grapedjuice.ytmrs.ui.ayana.ayanaSurface
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -397,69 +398,82 @@ private fun AyanaObiHeroCard(
     tag: @Composable () -> Unit, onLongPress: () -> Unit, onPlay: () -> Unit, onOpen: () -> Unit,
 ) {
     val style = LocalSpec.current.style
-    val walkman = style == LookStyle.Walkman
-    val shape = Ytm.corners.card(if (walkman) 10 else 20)
-    val coverShape = if (walkman) CircleShape else Ytm.corners.thumb(14)
+    val craft = io.github.grapedjuice.ytmrs.ui.ayana.craftOf(style)
+    val frame = craft.coverFrame
+    val walkman = frame == io.github.grapedjuice.ytmrs.ui.ayana.CoverFrameStyle.SpinningDisc
+    val shape = Ytm.corners.card(craft.cardRadiusDp)
+    val coverShape = when (frame) {
+        io.github.grapedjuice.ytmrs.ui.ayana.CoverFrameStyle.SpinningDisc -> CircleShape
+        io.github.grapedjuice.ytmrs.ui.ayana.CoverFrameStyle.TelemetryHud -> androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
+        io.github.grapedjuice.ytmrs.ui.ayana.CoverFrameStyle.WashiGallery -> androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
+        else -> Ytm.corners.thumb(14)
+    }
     val kanjiVertical = io.github.grapedjuice.ytmrs.ui.ayana.kanjiVerticalFor(style)
     val accent = Ytm.accent
     val onAccent = Ytm.onAccent
-    val isLight = Ytm.light
-    val surfaceBrush = Brush.horizontalGradient(
-        listOf(
-            lerp(Ytm.surface, accent, if (isLight) 0.06f else 0.14f),
-            Ytm.surface,
-        ),
-    )
+    val showObi = frame == io.github.grapedjuice.ytmrs.ui.ayana.CoverFrameStyle.ObiVertical || walkman
+
     Row(
         modifier = Modifier
             .size(width, 142.dp)
-            .clip(shape)
-            .background(surfaceBrush)
-            .drawWithContent {
-                drawContent()
-                drawRoundRect(
-                    color = accent.copy(alpha = if (isLight) 0.25f else 0.32f),
-                    cornerRadius = CornerRadius(if (walkman) 10.dp.toPx() else 20.dp.toPx()),
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()),
-                )
-            }
+            .ayanaSurface(shape = shape, accented = true)
             .combinedClickable(onLongClickLabel = stringResource(R.string.more_options), onLongClick = onLongPress, onClick = onOpen),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Vertical Japanese Obi Strip
-        Column(
-            modifier = Modifier
-                .size(32.dp, 142.dp)
-                .background(Brush.verticalGradient(listOf(accent, lerp(accent, Ytm.bg, 0.22f))))
-                .padding(vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                kanjiVertical,
-                color = onAccent,
-                fontSize = 11.5.sp,
-                lineHeight = 13.5.sp,
-                fontWeight = FontWeight.ExtraBold,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            )
-            Text(
-                if (walkman) "CD" else if (playing) "ON" else "JP",
-                color = onAccent.copy(alpha = 0.85f),
-                fontSize = 8.5.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 0.08.em,
-            )
+        if (showObi) {
+            // Vertical Japanese Obi Strip (Yozora Hi-Fi & Walkman hardware spine)
+            Column(
+                modifier = Modifier
+                    .size(30.dp, 142.dp)
+                    .background(Brush.verticalGradient(listOf(accent, lerp(accent, Ytm.bg, 0.22f))))
+                    .padding(vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    kanjiVertical,
+                    color = onAccent,
+                    fontSize = 11.5.sp,
+                    lineHeight = 13.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+                Text(
+                    if (walkman) "CD" else if (playing) "ON" else "JP",
+                    color = onAccent.copy(alpha = 0.85f),
+                    fontSize = 8.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 0.08.em,
+                )
+            }
         }
-        // Clean artwork beside Obi (never covered by text!)
+        // Clean artwork framed per theme craft
+        val coverSize = if (showObi) 92.dp else 102.dp
         Box(
             Modifier
-                .padding(start = 12.dp)
-                .size(92.dp)
-                .clip(coverShape),
+                .padding(start = if (showObi) 12.dp else 14.dp)
+                .size(coverSize)
+                .clip(coverShape)
+                .then(
+                    when (frame) {
+                        io.github.grapedjuice.ytmrs.ui.ayana.CoverFrameStyle.WashiGallery ->
+                            Modifier.background(Ytm.surface2).padding(4.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                        io.github.grapedjuice.ytmrs.ui.ayana.CoverFrameStyle.FrostedHalo ->
+                            Modifier.drawWithContent {
+                                drawContent()
+                                drawRoundRect(accent.copy(alpha = 0.45f), cornerRadius = CornerRadius(14.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+                            }
+                        io.github.grapedjuice.ytmrs.ui.ayana.CoverFrameStyle.TelemetryHud ->
+                            Modifier.drawWithContent {
+                                drawContent()
+                                drawRoundRect(accent.copy(alpha = 0.6f), cornerRadius = CornerRadius(8.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
+                            }
+                        else -> Modifier
+                    },
+                ),
             contentAlignment = Alignment.Center,
         ) {
-            CoverPx(thumbs, coverPx(92.dp), Modifier.fillMaxSize(), coverShape, trimEdges = true)
+            CoverPx(thumbs, coverPx(coverSize), Modifier.fillMaxSize(), coverShape, trimEdges = true)
             if (walkman) {
                 Box(Modifier.size(20.dp).clip(CircleShape).background(Ytm.bg.copy(alpha = 0.92f)))
             }
@@ -499,19 +513,27 @@ private fun AyanaObiHeroCard(
     }
 }
 
-/** The Play on a big card, 48 across: round, or as Material's, or glass over the [cover]. */
+/** The Play on a big card, 48 across: round, or as Material's, or glass over the [cover], or shaped per Ayana theme. */
 @Composable
 private fun HeroPlay(title: String, playing: Boolean, busy: Boolean, cover: Backdrop?, modifier: Modifier, onPlay: () -> Unit) {
     val label = stringResource(if (playing) R.string.pause_name else R.string.play_name, title)
     val press = remember { MutableInteractionSource() }
     val theme = Ytm.theme
     val style = LocalSpec.current.style
-    val drawn = when (style) {
-        LookStyle.Material -> Modifier.clip(playShape(playing)).tokenBackground(theme) { it.accent }.indication(press, LocalIndication.current)
-        LookStyle.Glass -> Modifier.coverGlass(cover, press)
-        else -> Modifier.indication(press, PressScale)
-            .dropShadow(CircleShape, Shadow(radius = 22.dp, spread = (-8).dp, color = Ytm.shadow(0.55f), offset = DpOffset(0.dp, 10.dp)))
+    val playRadius = when (style) {
+        LookStyle.Walkman -> androidx.compose.foundation.shape.RoundedCornerShape(10.dp)
+        LookStyle.Shinkai -> androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+        else -> CircleShape
+    }
+    val drawn = when {
+        style == LookStyle.Material -> Modifier.clip(playShape(playing)).tokenBackground(theme) { it.accent }.indication(press, LocalIndication.current)
+        style == LookStyle.Glass -> Modifier.coverGlass(cover, press)
+        style.usesGlass -> Modifier.indication(press, PressScale)
+            .dropShadow(CircleShape, Shadow(radius = 18.dp, spread = (-8).dp, color = Ytm.shadow(0.4f), offset = DpOffset(0.dp, 8.dp)))
             .clip(CircleShape).tokenBackground(theme) { it.accent }
+        else -> Modifier.indication(press, PressScale)
+            .dropShadow(playRadius, Shadow(radius = 22.dp, spread = (-8).dp, color = Ytm.shadow(0.55f), offset = DpOffset(0.dp, 10.dp)))
+            .clip(playRadius).tokenBackground(theme) { it.accent }
     }
     val ink = if (style == LookStyle.Glass) Color.White else Ytm.onAccent
     Box(

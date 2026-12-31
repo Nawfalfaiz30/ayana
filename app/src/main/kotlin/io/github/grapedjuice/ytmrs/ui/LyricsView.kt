@@ -235,6 +235,8 @@ fun LyricsScreen(ui: Ui, state: PlayerState, queue: QueueView, song: SongLyrics?
                         LyricsLayerChips(
                             ui = ui,
                             options = song.options,
+                            song = song,
+                            state = state,
                             modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
                         )
                     }
@@ -413,13 +415,13 @@ internal fun Modifier.playerPill(onClick: () -> Unit): Modifier {
     val style = LocalSpec.current.style
     val press = remember { MutableInteractionSource() }
     val shape = Ytm.corners.button(24)
-    val drawn = when (style) {
-        LookStyle.Material -> Modifier.materialTonal(shape, press)
-        LookStyle.Glass -> Modifier.playerGlass(shape, press)
+    val drawn = when {
+        style == LookStyle.Material -> Modifier.materialTonal(shape, press)
+        style.usesGlass -> Modifier.playerGlass(shape, press)
         else -> Modifier.clip(shape).background(PText.copy(alpha = 0.14f))
     }
     // The other two show the press by themselves.
-    return then(drawn).clickable(press, indication = if (style == LookStyle.Aeri || style.isAyana) LocalIndication.current else null, role = Role.Button, onClick = onClick)
+    return then(drawn).clickable(press, indication = if (style == LookStyle.Aeri || (style.isAyana && !style.usesGlass)) LocalIndication.current else null, role = Role.Button, onClick = onClick)
 }
 
 /** The shape of a few lines while the lyrics load. */

@@ -38,8 +38,19 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import io.github.grapedjuice.ytmrs.ui.LocalLook
+import io.github.grapedjuice.ytmrs.ui.ayana.SeekBarStyle
+import io.github.grapedjuice.ytmrs.ui.ayana.ayanaNumericFont
+import io.github.grapedjuice.ytmrs.ui.ayana.ayanaSecondaryAccent
+import io.github.grapedjuice.ytmrs.ui.ayana.resolveSeekBarStyle
+import kotlin.math.PI
+import kotlin.math.sin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.HorizontalAlignmentLine
@@ -207,11 +218,19 @@ internal fun SeekBar(state: PlayerState, ui: Ui, visible: Boolean, compact: Bool
         }
     }
     val touchScale by animateFloatAsState(if (touching) 1.4f else 1f, motion.moveTween(180), label = "seekTouch")
-    // The Liquid Glass look has a slim bar, and its own knob on it.
-    val glass = LocalSpec.current.style == LookStyle.Glass
-    val look = if (glass) GlassSeekBar else SeekLook()
+    val style = LocalSpec.current.style
+    val effectiveSeek = resolveSeekBarStyle(LocalLook.current.seekBarStyle, style)
+    val glass = effectiveSeek == SeekBarStyle.Glass
+    val look = when (effectiveSeek) {
+        SeekBarStyle.Glass -> GlassSeekBar
+        SeekBarStyle.SoftPill -> SeekLook(height = 7.5f, radius = 4f)
+        SeekBarStyle.GlowRail -> SeekLook(height = 4.5f, radius = 2.5f)
+        else -> SeekLook()
+    }
     val knob = if (glass) rememberKnobMotion() else null
     val accent = Ytm.accent
+    val secondaryAccent = ayanaSecondaryAccent(style, Ytm.light)
+    val trackSeed = (state.mediaId ?: "ayana").hashCode()
 
     fun fraction(): Float = when {
         touching -> seekFrac
@@ -229,24 +248,35 @@ internal fun SeekBar(state: PlayerState, ui: Ui, visible: Boolean, compact: Bool
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     // Not under a sheet, and not while the Lyrics screen has hidden its controls.
     val seen by remember(ui, compact) { derivedStateOf { ui.sheet == Sheet.None && (!compact || ui.lyricsBars.value > 0f) } }
-    val bar = if (LocalSpec.current.style == LookStyle.Material) Modifier.seekSquiggle(
-        rememberSquiggle(waving = playing && !touching && (compact || !ui.lyricsOpen), runs = state.isPlaying && seen), fraction = ::fraction, loaded = ready, frame = { frame }, touch = { touchScale },
-        played = accent, track = Ytm.npTrack, more = Ytm.npText.copy(alpha = 0.24f),
-    ) else Modifier.drawWithSeek(
-        fraction = ::fraction,
-        loaded = ready,
-        frame = { frame },
-        touch = { touchScale },
-        accent = accent,
-        knob = PText,
-        track = Ytm.npTrack,
-        more = Ytm.npText.copy(alpha = 0.24f),
-        look = look,
-        dot = !glass,
-        abStart = abStartFrac,
-        abEnd = abEndFrac,
-        bookmarks = bookmarkFracs,
-    )
+    val waveMotion = if (effectiveSeek == SeekBarStyle.Wave || style == LookStyle.Material) {
+        rememberSquiggle(waving = playing && !touching && (compact || !ui.lyricsOpen), runs = state.isPlaying && seen)
+    } else null
+    val bar = if (style == LookStyle.Material && LocalLook.current.seekBarStyle == SeekBarStyle.Auto && waveMotion != null) {
+        Modifier.seekSquiggle(
+            waveMotion, fraction = ::fraction, loaded = ready, frame = { frame }, touch = { touchScale },
+            played = accent, track = Ytm.npTrack, more = Ytm.npText.copy(alpha = 0.24f),
+        )
+    } else {
+        Modifier.drawWithSeek(
+            fraction = ::fraction,
+            loaded = ready,
+            frame = { frame },
+            touch = { touchScale },
+            accent = accent,
+            secondary = secondaryAccent,
+            knob = PText,
+            track = Ytm.npTrack,
+            more = Ytm.npText.copy(alpha = 0.24f),
+            look = look,
+            dot = !glass && effectiveSeek != SeekBarStyle.SoftPill,
+            seekStyle = effectiveSeek,
+            trackSeed = trackSeed,
+            playing = playing && !touching && !motion.still,
+            abStart = abStartFrac,
+            abEnd = abEndFrac,
+            bookmarks = bookmarkFracs,
+        )
+    }
     Column {
         Box(
             Modifier.fillMaxWidth().height(32.dp)
@@ -440,7 +470,8 @@ internal fun endTime(elapsedMs: Long, durationMs: Long, left: Boolean): String =
 @Composable
 private fun SeekTimes(elapsedMs: Long, durationMs: Long, left: Boolean, onFlip: () -> Unit, quality: String?, onQuality: () -> Unit, waiting: Boolean, jump: SongJump?, modifier: Modifier = Modifier) {
     val motion = LocalMotion.current
-    val style = TextStyle(fontFamily = uiFont, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum")
+    val numFont = ayanaNumericFont(LocalSpec.current.style)
+    val style = TextStyle(fontFamily = numFont, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum")
     val notice by animateFloatAsState(if (waiting) 1f else 0f, motion.fadeTween(200, ColorEase), label = "waitingNetwork")
     val said by animateFloatAsState(if (quality != null) 1f else 0f, motion.fadeTween(200, ColorEase), label = "quality")
     val going = jump?.on == true
@@ -515,6 +546,7 @@ private fun Modifier.drawWithSeek(
     frame: () -> Long,
     touch: () -> Float,
     accent: Color,
+    secondary: Color,
     knob: Color,
     track: Color,
     /** Over the [track], where the song has loaded. */
@@ -522,16 +554,21 @@ private fun Modifier.drawWithSeek(
     look: SeekLook,
     /** Whether the knob is drawn here, too. */
     dot: Boolean = true,
+    /** Active Ayana seekbar visual craft. */
+    seekStyle: SeekBarStyle = SeekBarStyle.Classic,
+    /** Deterministic track seed for waveform contours. */
+    trackSeed: Int = 0,
+    /** Whether active wave motion should oscillate smoothly. */
+    playing: Boolean = false,
     /** Optional A-B loop segment markers (0f..1f). */
     abStart: Float? = null,
     abEnd: Float? = null,
     /** Saved per-track timestamp bookmark positions (0f..1f). */
     bookmarks: List<Float> = emptyList(),
 ): Modifier = drawBehind {
-        frame()
+        val msNow = frame()
         val f = fraction()
         val dp = density
-        // The bar's centerline: the middle of the box (16 into the drawn 32).
         val cy = size.height / 2f
         val w = size.width
         val s = touch()
@@ -541,18 +578,169 @@ private fun Modifier.drawWithSeek(
         val barH = look.height * dp * s
         val barTop = cy - barH / 2
         val round = CornerRadius(look.radius * dp * s)
-        // The unplayed track from the knob to the end, and on it the part that has loaded.
-        clipRect(if (rtl) 0f else x, 0f, if (rtl) x else w, size.height) {
-            drawRoundRect(track, Offset(0f, barTop), Size(w, barH), round)
-            val to = loaded() * w
-            if (to > (if (rtl) w - x else x)) drawRoundRect(more, Offset(if (rtl) w - to else 0f, barTop), Size(to, barH), round)
-        }
-        // Played part: a flat bar up to the knob.
-        if (if (rtl) x < w else x > 0f) {
-            clipRect(if (rtl) x else 0f, 0f, if (rtl) w else x, size.height) {
-                drawRoundRect(accent, Offset(0f, barTop), Size(w, barH), round)
+
+        when (seekStyle) {
+            SeekBarStyle.Wave -> {
+                // Aozora Blue: crisp flowing sinusoidal wave on played section, clean slim line on unplayed
+                clipRect(if (rtl) 0f else x, 0f, if (rtl) x else w, size.height) {
+                    drawRoundRect(track, Offset(0f, cy - 1.75f * dp), Size(w, 3.5f * dp), CornerRadius(2f * dp))
+                    val to = loaded() * w
+                    if (to > (if (rtl) w - x else x)) {
+                        drawRoundRect(more, Offset(if (rtl) w - to else 0f, cy - 1.75f * dp), Size(to, 3.5f * dp), CornerRadius(2f * dp))
+                    }
+                }
+                val startX = if (rtl) x else 0f
+                val endX = if (rtl) w else x
+                if (endX > startX + 1f) {
+                    val path = Path()
+                    val amp = if (playing) 3.2f * dp else 1.2f * dp
+                    val phase = if (playing) (msNow % 1800L) / 1800f * (2f * PI.toFloat()) else 0f
+                    val wavelength = 22f * dp
+                    val step = 3f * dp
+                    var px = startX
+                    var first = true
+                    while (px <= endX) {
+                        val edgeFade = ((px - startX) / (10f * dp)).coerceIn(0f, 1f) * ((endX - px) / (10f * dp)).coerceIn(0f, 1f)
+                        val py = cy + sin((px / wavelength) * 2f * PI.toFloat() - phase) * amp * edgeFade
+                        if (first) { path.moveTo(px, py); first = false } else path.lineTo(px, py)
+                        px += step
+                    }
+                    path.lineTo(endX, cy)
+                    drawPath(
+                        path = path,
+                        brush = Brush.horizontalGradient(listOf(accent, secondary)),
+                        style = Stroke(width = (3.2f * dp * (0.85f + 0.15f * s)), cap = StrokeCap.Round),
+                    )
+                }
+            }
+
+            SeekBarStyle.SonarBars -> {
+                // Shinkai Ocean: 44 deterministic micro waveform bars filling cleanly across progress
+                val bars = 44
+                val gap = 2.2f * dp
+                val bw = ((w - gap * (bars - 1)) / bars).coerceAtLeast(1.8f * dp)
+                val stride = (w - bw) / (bars - 1).coerceAtLeast(1)
+                val maxH = (16f * dp * (0.9f + 0.15f * s)).coerceAtMost(size.height - 4f * dp)
+                val loadFrac = loaded()
+                for (i in 0 until bars) {
+                    val bf = i.toFloat() / (bars - 1).coerceAtLeast(1)
+                    val bx = if (rtl) w - bw - i * stride else i * stride
+                    val hSeed = ((trackSeed xor (i * 0x45d9f3b)) * 0x27d4eb2d).ushr(24) / 255f
+                    val env = 0.35f + 0.65f * sin(bf * PI.toFloat())
+                    val bh = (3.5f * dp + (maxH - 3.5f * dp) * (0.25f + 0.75f * hSeed) * env).coerceIn(3f * dp, maxH)
+                    val playedBar = bf <= f
+                    val c = when {
+                        playedBar -> if (i % 3 == 0) secondary else accent
+                        bf <= loadFrac -> more
+                        else -> track
+                    }
+                    drawRoundRect(
+                        color = c,
+                        topLeft = Offset(bx, cy - bh / 2f),
+                        size = Size(bw, bh),
+                        cornerRadius = CornerRadius(bw / 2f),
+                    )
+                }
+                // Precision sonar playhead cursor line
+                val cursorH = (maxH + 4f * dp).coerceAtMost(size.height)
+                drawRoundRect(
+                    color = knob,
+                    topLeft = Offset(x - 1.3f * dp, cy - cursorH / 2f),
+                    size = Size(2.6f * dp, cursorH),
+                    cornerRadius = CornerRadius(1.3f * dp),
+                )
+            }
+
+            SeekBarStyle.SoftPill -> {
+                // Matcha Forest: tactile organic pill track without protruding round dot
+                val pillH = (7.5f * dp * (0.92f + 0.28f * (s - 1f))).coerceIn(6f * dp, 12f * dp)
+                val pillTop = cy - pillH / 2f
+                val pillR = CornerRadius(pillH / 2f)
+                drawRoundRect(track, Offset(0f, pillTop), Size(w, pillH), pillR)
+                val to = loaded() * w
+                if (to > 0f) {
+                    drawRoundRect(more, Offset(if (rtl) w - to else 0f, pillTop), Size(to, pillH), pillR)
+                }
+                val playedW = (f * w).coerceIn(0f, w)
+                if (playedW > 0f) {
+                    drawRoundRect(
+                        brush = Brush.horizontalGradient(listOf(accent, secondary)),
+                        topLeft = Offset(if (rtl) w - playedW else 0f, pillTop),
+                        size = Size(playedW, pillH),
+                        cornerRadius = pillR,
+                    )
+                }
+            }
+
+            SeekBarStyle.GlowRail -> {
+                // Yozora Hi-Fi: slim luminous rail with dual-accent gradient and glowing head halo
+                clipRect(if (rtl) 0f else x, 0f, if (rtl) x else w, size.height) {
+                    drawRoundRect(track, Offset(0f, barTop), Size(w, barH), round)
+                    val to = loaded() * w
+                    if (to > (if (rtl) w - x else x)) drawRoundRect(more, Offset(if (rtl) w - to else 0f, barTop), Size(to, barH), round)
+                }
+                if (if (rtl) x < w else x > 0f) {
+                    clipRect(if (rtl) x else 0f, 0f, if (rtl) w else x, size.height) {
+                        drawRoundRect(
+                            brush = Brush.horizontalGradient(listOf(accent, secondary)),
+                            topLeft = Offset(0f, barTop),
+                            size = Size(w, barH),
+                            cornerRadius = round,
+                        )
+                    }
+                    // Soft luminous bloom at the playhead
+                    drawCircle(accent.copy(alpha = 0.28f), r * 1.9f, Offset(x, cy))
+                }
+            }
+
+            SeekBarStyle.PitchRuler -> {
+                // Walkman Disc: precision hardware pitch-ruler with calibrated minor/major tick marks & square needle
+                val railH = 3f * dp
+                drawRect(track, Offset(0f, cy - railH / 2f), Size(w, railH))
+                val playedW = (f * w).coerceIn(0f, w)
+                if (playedW > 0f) {
+                    drawRect(accent, Offset(if (rtl) w - playedW else 0f, cy - railH / 2f), Size(playedW, railH))
+                }
+                val ticks = 40
+                for (i in 0..ticks) {
+                    val tf = i.toFloat() / ticks
+                    val tx = if (rtl) w * (1f - tf) else w * tf
+                    val major = i % 5 == 0
+                    val th = if (major) 10f * dp else 5f * dp
+                    val c = if (tf <= f) accent else track.copy(alpha = 0.75f)
+                    drawLine(c, Offset(tx, cy - th / 2f), Offset(tx, cy + th / 2f), if (major) 1.4f * dp else 0.9f * dp)
+                }
+                // Crisp metallic rectangular playhead indicator
+                val needleW = (5.5f * dp * s).coerceAtMost(9f * dp)
+                val needleH = (16f * dp * (0.9f + 0.15f * s)).coerceAtMost(size.height - 2f * dp)
+                drawRoundRect(
+                    color = knob,
+                    topLeft = Offset(x - needleW / 2f, cy - needleH / 2f),
+                    size = Size(needleW, needleH),
+                    cornerRadius = CornerRadius(2f * dp),
+                )
+                drawRect(
+                    color = accent,
+                    topLeft = Offset(x - 1f * dp, cy - needleH / 2f + 2f * dp),
+                    size = Size(2f * dp, (needleH - 4f * dp).coerceAtLeast(2f * dp)),
+                )
+            }
+
+            else -> {
+                // Classic & Glass rail
+                clipRect(if (rtl) 0f else x, 0f, if (rtl) x else w, size.height) {
+                    drawRoundRect(track, Offset(0f, barTop), Size(w, barH), round)
+                    val to = loaded() * w
+                    if (to > (if (rtl) w - x else x)) drawRoundRect(more, Offset(if (rtl) w - to else 0f, barTop), Size(to, barH), round)
+                }
+                if (if (rtl) x < w else x > 0f) {
+                    clipRect(if (rtl) x else 0f, 0f, if (rtl) w else x, size.height) {
+                        drawRoundRect(accent, Offset(0f, barTop), Size(w, barH), round)
+                    }
+                }
             }
         }
+
         // Saved track bookmark pins directly along the seek rail
         if (bookmarks.isNotEmpty()) {
             val pinW = 2.2f * dp
@@ -580,7 +768,7 @@ private fun Modifier.drawWithSeek(
             }
             drawRoundRect(markerColor, Offset(sx - tickW / 2f, tickTop), Size(tickW, tickH), CornerRadius(tickW / 2f))
         }
-        if (!dot) return@drawBehind
+        if (!dot || seekStyle == SeekBarStyle.SonarBars || seekStyle == SeekBarStyle.PitchRuler) return@drawBehind
         // Its shadow (0 2 8 at .35) keeps its edge on a pale bar.
         drawIntoCanvas { canvas ->
             val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {

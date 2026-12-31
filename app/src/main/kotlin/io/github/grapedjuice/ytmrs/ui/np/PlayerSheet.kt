@@ -223,7 +223,7 @@ internal fun PlayerSheet(ui: Ui, state: PlayerState, queue: QueueView, geo: Play
     // Material tells the bar from the page by its color alone.
     val lined = LocalSpec.current.style != LookStyle.Material
     val landscape = rememberIsLandscape()
-    val ayanaUnifiedDeck = LocalSpec.current.style.isAyana && !landscape
+    val ayanaUnifiedDeck = LocalSpec.current.style.isAyana && !LocalSpec.current.style.usesGlass && !landscape
     val railOffset = if (landscape) navRailTotalWidth() else 0.dp
     Box(
         Modifier.fillMaxSize().onSizeChanged { geo.screen = it }
@@ -269,7 +269,7 @@ internal fun PlayerSheet(ui: Ui, state: PlayerState, queue: QueueView, geo: Play
             PlacedWhile({ npThere }) { NowPlayingLayer(ui, state, queue, geo, swipe, awake, full, if (full != null) stage else null) }
         }
         // The mini player's place, over the tabs and the gap between them: never wider than 480.
-        val ayanaDeck = LocalSpec.current.style.isAyana && !landscape
+        val ayanaDeck = LocalSpec.current.style.isAyana && !LocalSpec.current.style.usesGlass && !landscape
         Box(
             Modifier.align(Alignment.BottomCenter).padding(start = railOffset).widthIn(max = 504.dp).fillMaxWidth()
                 .navigationBarsPadding().padding(
@@ -297,7 +297,8 @@ internal fun PlayerSheet(ui: Ui, state: PlayerState, queue: QueueView, geo: Play
         }
         if (stage != null && full == null && !landscape) {
             // A moving cover is a view, which would keep the swipe under it from its touches.
-            PlacedWhile({ flying }, Modifier.sharedTouches(Unit) {}) { stage() }
+            // Hide while Desk & Focus Stand is open so the cover never overlaps the fullscreen stand overlay.
+            PlacedWhile({ flying && !ui.deskStand }, Modifier.sharedTouches(Unit) {}) { stage() }
         }
     }
 }

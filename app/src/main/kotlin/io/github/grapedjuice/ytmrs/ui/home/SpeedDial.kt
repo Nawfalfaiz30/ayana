@@ -42,6 +42,8 @@ import io.github.grapedjuice.ytmrs.ui.LocalSpec
 import io.github.grapedjuice.ytmrs.ui.LookStyle
 import io.github.grapedjuice.ytmrs.ui.Route
 import io.github.grapedjuice.ytmrs.ui.Ytm
+import io.github.grapedjuice.ytmrs.ui.ayana.ayanaSurface
+import io.github.grapedjuice.ytmrs.ui.ayana.craftOf
 import io.github.grapedjuice.ytmrs.ui.listKey
 import io.github.grapedjuice.ytmrs.ui.openCard
 import io.github.grapedjuice.ytmrs.ui.steps.Spot
@@ -146,8 +148,9 @@ private fun AyanaCompactSpeedDial(
 ) {
     val listed = LocalListedId.current
     val style = LocalSpec.current.style
-    val cardShape = Ytm.corners.card(if (style == LookStyle.Walkman) 8 else 14)
-    val thumbShape = Ytm.corners.thumb(if (style == LookStyle.Walkman) 5 else 9)
+    val craft = craftOf(style)
+    val cardShape = Ytm.corners.card(craft.cardRadiusDp.coerceAtMost(16))
+    val thumbShape = Ytm.corners.thumb(if (style == LookStyle.Walkman) 5 else if (style == LookStyle.Shinkai) 7 else 9)
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (row in 0 until (tiles.size + 1) / 2) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -161,9 +164,7 @@ private fun AyanaCompactSpeedDial(
                             modifier = Modifier
                                 .weight(1f)
                                 .stepSpot(Spot.Song, here = c.target is Target.Song)
-                                .clip(cardShape)
-                                .background(if (isPlaying) Ytm.accentSoft else Ytm.surface)
-                                .border(1.dp, if (isPlaying) Ytm.accent.copy(alpha = 0.55f) else Ytm.line, cardShape)
+                                .ayanaSurface(shape = cardShape, accented = isPlaying)
                                 .combinedClickable(onLongClick = { onLongPress(c) }, onClick = { onOpen(c) })
                                 .padding(horizontal = 8.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,

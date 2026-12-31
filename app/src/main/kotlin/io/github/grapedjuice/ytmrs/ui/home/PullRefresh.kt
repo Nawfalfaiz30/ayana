@@ -191,7 +191,7 @@ internal fun PullToRefresh(enabled: Boolean, refreshing: StateFlow<Boolean>, ref
                     })
                     return@Box
                 }
-                val puck = if (style == LookStyle.Glass) {
+                val puck = if (style.usesGlass) {
                     Modifier.floatingGlass(CircleShape)
                 } else {
                     Modifier.dropShadow(CircleShape, Shadow(radius = 20.dp, spread = (-6).dp, color = Ytm.shadow(0.6f), offset = DpOffset(0.dp, 8.dp)))

@@ -29,6 +29,7 @@ import io.github.grapedjuice.ytmrs.ui.LocalUi
 import io.github.grapedjuice.ytmrs.ui.LookStyle
 import io.github.grapedjuice.ytmrs.ui.LyricsAlign
 import io.github.grapedjuice.ytmrs.ui.LyricsLook
+import io.github.grapedjuice.ytmrs.ui.LyricsMotion
 import io.github.grapedjuice.ytmrs.ui.LyricsOptions
 import io.github.grapedjuice.ytmrs.ui.LyricsTiming
 import io.github.grapedjuice.ytmrs.ui.Route
@@ -90,8 +91,18 @@ private fun LyricsPage(model: AppModel) {
             Divider()
             Opt(stringResource(R.string.lyrics_spacing), null) { Segmented(lyricsSpacings(), o.spacing) { v -> set { it.copy(spacing = v) } } }
             Divider()
-            Opt(stringResource(R.string.lyrics_motion), stringResource(R.string.lyrics_motion_detail)) {
-                Segmented(lyricsMotions(), LyricsLook.MOTIONS.indexOf(LyricsLook.offered(o.motion))) { v -> set { it.copy(motion = LyricsLook.MOTIONS[v]) } }
+            val motionLabels = lyricsMotions()
+            val currentMotion = LyricsLook.offered(o.motion)
+            val currentIdx = LyricsLook.MOTIONS.indexOf(currentMotion).coerceAtLeast(0)
+            NavRow(Icons.Sliders, stringResource(R.string.lyrics_motion), motionLabels[currentIdx]) {
+                ui.openChoice(
+                    ChoiceMenu(
+                        ui.string(R.string.lyrics_motion),
+                        LyricsLook.MOTIONS.mapIndexed { idx, m ->
+                            Choice(motionLabels[idx], null, m == currentMotion)
+                        },
+                    ) { pickedIdx -> set { it.copy(motion = LyricsLook.MOTIONS[pickedIdx]) } },
+                )
             }
             Divider()
             Toggle(stringResource(R.string.lyrics_dim_far), stringResource(R.string.lyrics_dim_far_detail), o.dimFar) { v -> set { it.copy(dimFar = v) } }

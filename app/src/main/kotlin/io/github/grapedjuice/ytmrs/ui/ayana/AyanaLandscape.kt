@@ -96,6 +96,7 @@ import io.github.grapedjuice.ytmrs.ui.LyricsOptions
 import io.github.grapedjuice.ytmrs.ui.LyricsPane
 import io.github.grapedjuice.ytmrs.ui.LyricsTiming
 import io.github.grapedjuice.ytmrs.ui.MeltCover
+import io.github.grapedjuice.ytmrs.ui.PlayerCover
 import io.github.grapedjuice.ytmrs.ui.PlayPauseGlyph
 import io.github.grapedjuice.ytmrs.ui.RepeatPartSheet
 import io.github.grapedjuice.ytmrs.ui.Sheet
@@ -107,6 +108,14 @@ import io.github.grapedjuice.ytmrs.ui.blockPointers
 import io.github.grapedjuice.ytmrs.ui.icon
 import io.github.grapedjuice.ytmrs.ui.lyricsClock
 import io.github.grapedjuice.ytmrs.ui.navItems
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.DisposableEffect
+import io.github.grapedjuice.ytmrs.player.AudioPipelineStatus
+import io.github.grapedjuice.ytmrs.player.StandaloneAmbientPlayer
 import io.github.grapedjuice.ytmrs.ui.np.PDim
 import io.github.grapedjuice.ytmrs.ui.np.PText
 import io.github.grapedjuice.ytmrs.ui.np.SeekBar
@@ -292,12 +301,10 @@ internal val KaraokeMicIcon = icon(
 )
 
 /**
- * Balanced 4-pill quick action bar surfaced directly inside Now Playing (both Portrait and Landscape):
- * Sound/DSP (Ambient + Karaoke + Sleep shortcut), Track Bookmarks, A-B Loop, and Desk Stand.
- * Always fits full-width with zero horizontal clipping.
+ * Compact unified Studio & Desk launcher for Landscape Now Playing (replaces the crowded 4-pill strip).
  */
 @Composable
-internal fun NowPlayingQuickStrip(
+internal fun LandscapeStudioButton(
     ui: Ui,
     empty: Boolean,
     away: Boolean,
@@ -305,81 +312,40 @@ internal fun NowPlayingQuickStrip(
 ) {
     val context = LocalContext.current
     val services = YtmServices.get(context)
-    val state by ui.player.state.collectAsState()
-    val loop by services.abRepeat.state.collectAsState()
-    val jam by ui.player.jam.state.collectAsState()
     val ambKind by services.soundPrefs.ambientKind.collectAsState()
     val karaoke by services.soundPrefs.karaoke.collectAsState()
-    val allBookmarks by services.bookmarks.state.collectAsState()
-    val trackMarks = state.mediaId?.let { allBookmarks[it].orEmpty() }.orEmpty()
-    val style = LocalSpec.current.style
-    val pillShape = RoundedCornerShape(if (style == LookStyle.Walkman) 6.dp else 999.dp)
-
-    val dspActive = ambKind != AmbientKind.Off || karaoke != KaraokeStrength.Off
-    val dspLabel = when {
-        ambKind == AmbientKind.Rain -> stringResource(R.string.ambient_rain)
-        ambKind == AmbientKind.Vinyl -> stringResource(R.string.ambient_vinyl)
-        ambKind == AmbientKind.Breeze -> stringResource(R.string.ambient_breeze)
-        karaoke != KaraokeStrength.Off -> stringResource(R.string.karaoke_short)
-        else -> stringResource(R.string.quick_sound_short)
+    val loop by services.abRepeat.state.collectAsState()
+    val sleep by ui.player.sleep.collectAsState()
+    val activeCount = if (empty || away) {
+        0
+    } else {
+        (if (ambKind != AmbientKind.Off) 1 else 0) +
+            (if (karaoke != KaraokeStrength.Off) 1 else 0) +
+            (if (loop != null) 1 else 0) +
+            (if (sleep != io.github.grapedjuice.ytmrs.player.Sleep.Off) 1 else 0)
     }
-    val dspIcon = if (ambKind == AmbientKind.Off && karaoke != KaraokeStrength.Off) KaraokeMicIcon else RainAmbienceIcon
-    val bmLabel = if (trackMarks.isEmpty()) stringResource(R.string.bookmarks_add) else "${trackMarks.size}"
-    val abActive = loop != null
-    val abLabel = when {
-        loop == null -> stringResource(R.string.ab_loop_short)
-        loop!!.end == null -> stringResource(R.string.ab_loop_start_only, formatTime((loop!!.start * 1000).toLong()))
-        else -> "A-B"
-    }
-
+    val shape = ayanaChipShape()
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (!away) {
-            QuickChip(
-                icon = dspIcon,
-                label = dspLabel,
-                active = dspActive,
-                enabled = !empty,
-                shape = pillShape,
-                modifier = Modifier.weight(1f),
-            ) {
-                ui.openSound()
-            }
-        }
-        if (!away && !jam.guest) {
-            QuickChip(
-                icon = BookmarkIcon,
-                label = bmLabel,
-                active = trackMarks.isNotEmpty(),
-                enabled = !empty && state.mediaId != null,
-                shape = pillShape,
-                modifier = Modifier.weight(1f),
-            ) {
-                val tid = state.mediaId ?: return@QuickChip
-                val pos = ui.player.positionMs()
-                ui.openSheet { TrackBookmarksSheet(ui, tid, pos, state.durationMs) }
-            }
-            QuickChip(
-                icon = Icons.Repeat,
-                label = abLabel,
-                active = abActive,
-                enabled = !empty,
-                shape = pillShape,
-                modifier = Modifier.weight(1f),
-            ) {
-                ui.openSheet { RepeatPartSheet() }
-            }
+        QuickChip(
+            icon = Icons.Sliders,
+            label = if (activeCount > 0) "${stringResource(R.string.studio_short)} ($activeCount)" else stringResource(R.string.studio_sheet_title),
+            active = activeCount > 0,
+            enabled = !empty,
+            shape = shape,
+            modifier = Modifier.weight(1f),
+        ) {
+            ui.openSound()
         }
         QuickChip(
             icon = DeskStandIcon,
             label = stringResource(R.string.desk_stand_short),
             active = ui.deskStand,
             enabled = !empty,
-            shape = pillShape,
-            modifier = Modifier.weight(1f),
+            shape = shape,
         ) {
             ui.openDeskStand()
         }
@@ -494,7 +460,7 @@ internal fun LandscapeNowPlaying(
                 LandscapeCoverArt(
                     artworkUri = state.artworkUri,
                     playing = state.isPlaying && awake && !motion.still,
-                    walkman = style == LookStyle.Walkman,
+                    walkman = look.playerCover == PlayerCover.Circle || (style == LookStyle.Walkman && look.playerCover == PlayerCover.Square),
                     modifier = Modifier
                         .fillMaxHeight()
                         .aspectRatio(1f)
@@ -531,8 +497,8 @@ internal fun LandscapeNowPlaying(
             SeekBar(state, ui, visible = awake, compact = false, jump = jump)
             Spacer(Modifier.height(4.dp))
             Transport(state, ui, empty, jump)
-            Spacer(Modifier.height(8.dp))
-            NowPlayingQuickStrip(ui = ui, empty = empty, away = state.computer != null)
+            Spacer(Modifier.height(6.dp))
+            LandscapeStudioButton(ui = ui, empty = empty, away = state.computer != null)
         }
 
         // Right pane: Tab Switcher (3-Layer Lyrics | Queue)
@@ -722,423 +688,545 @@ internal fun DeskStandOverlay(
     if (!ui.deskStand) return
     val look = LocalLook.current
     val style = LocalSpec.current.style
+    val craft = craftOf(style)
     val context = LocalContext.current
     val services = YtmServices.get(context)
     val sounds by services.sound.collectAsState()
+    val pipeline by AudioPipelineStatus.info.collectAsState()
     val sound = sounds?.takeIf { state.computer == null && it.videoId == state.mediaId }
-    val quality = sound?.let { qualityWords(it) }
+    val quality = remember(sound, pipeline) {
+        val base = sound?.let { s ->
+            val much = s.bitDepth?.let { "$it-bit" } ?: s.kbps?.let { "$it kbps" } ?: s.khz?.let { "$it kHz" }
+            listOfNotNull(s.codec, much).joinToString(" ").ifEmpty { null }
+        }
+        val bits = if (pipeline.sampleRate > 0) pipeline.bitLabel else null
+        listOfNotNull(base, bits).joinToString(" · ").ifEmpty { null }
+    }
 
     BackHandler { ui.closeDeskStand() }
     KeepScreenOn(look.deskStandKeepOn)
+    ImmersiveSystemBars(enabled = true)
 
-    var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    var posMs by remember { mutableLongStateOf(ui.player.positionMs()) }
-    LaunchedEffect(ui.deskStand, state.isPlaying, state.mediaId) {
-        while (true) {
-            nowMs = System.currentTimeMillis()
-            posMs = ui.player.positionMs()
-            delay(350)
+    var standMode by rememberSaveable { mutableStateOf(StandMode.Desk) }
+    var pomodoro by remember { mutableStateOf(PomodoroState()) }
+    var focusHideLyrics by rememberSaveable { mutableStateOf(false) }
+    var showControls by remember { mutableStateOf(true) }
+    var controlTouchCount by remember { mutableIntStateOf(0) }
+
+    // Tick Pomodoro only while running (isolated to Focus mode)
+    LaunchedEffect(pomodoro.running) {
+        while (pomodoro.running) {
+            delay(1000)
+            pomodoro = pomodoro.tick()
         }
     }
-    val clockFmt = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
-    val dateFmt = remember { SimpleDateFormat("EEEE, d MMM", Locale.getDefault()) }
-    val clockText = clockFmt.format(Date(nowMs))
-    val dateText = dateFmt.format(Date(nowMs))
-    val activeLine = remember(song, posMs / 250) { activeThreeLayerLine(song, posMs) }
+
+    // Auto-hide desk transport controls after 4.5s of inactivity for clean distraction-free reading
+    LaunchedEffect(standMode, controlTouchCount, state.isPlaying) {
+        if (standMode == StandMode.Desk && state.isPlaying) {
+            showControls = true
+            delay(4500)
+            showControls = false
+        } else {
+            showControls = true
+        }
+    }
+
+    // Standalone procedural ambient engine when in Focus Mode with music paused & ambient selected
+    val ambientKind by services.soundPrefs.ambientKind.collectAsState()
+    val standaloneAmbient = remember(services.soundPrefs) { StandaloneAmbientPlayer(services.soundPrefs.params.ambient) }
+    val needStandalone = standMode == StandMode.Focus && !state.isPlaying && ambientKind != AmbientKind.Off
+    LaunchedEffect(needStandalone) {
+        standaloneAmbient.setActive(needStandalone)
+    }
+    DisposableEffect(standaloneAmbient) {
+        onDispose { standaloneAmbient.stop() }
+    }
 
     val bgBrush = Brush.verticalGradient(listOf(Ytm.theme.color { it.npTop }, Ytm.theme.color { it.npMid }, Ytm.theme.color { it.npLow }))
     val landscape = rememberIsLandscape()
-    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding().coerceAtLeast(12.dp)
+    val cutout = WindowInsets.displayCutout.asPaddingValues()
+    val sidePad = if (landscape) maxOf(cutout.calculateLeftPadding(androidx.compose.ui.unit.LayoutDirection.Ltr), cutout.calculateRightPadding(androidx.compose.ui.unit.LayoutDirection.Ltr), 20.dp) else 20.dp
+    val chipShape = ayanaChipShape(style)
+    val cardShape = RoundedCornerShape(craft.cardRadiusDp.dp)
 
     Box(
         modifier = Modifier
             .fillMaxSize()
             .blockPointers()
             .background(bgBrush)
-            .clickable(interactionSource = null, indication = null) { ui.closeDeskStand() },
+            .clickable(interactionSource = null, indication = null) {
+                if (standMode == StandMode.Desk) {
+                    showControls = !showControls
+                    controlTouchCount++
+                }
+            },
     ) {
-        AyanaParticlesOverlay(playing = state.isPlaying)
-        if (!landscape) {
-            // Portrait Vertical Ambient Desk Stand (v2.1.0 adaptive layout)
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding()
-                    .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = navBottom + 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.SpaceBetween,
-            ) {
-                // Top bar: Obi badge + Close button
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        style.obiLabel,
-                        color = Ytm.accentText,
-                        style = tight(11.sp, FontWeight.Bold, letterSpacing = 0.08.em),
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(if (style == LookStyle.Walkman) 6.dp else 999.dp))
-                            .background(Ytm.accentSoft)
-                            .border(1.dp, Ytm.line2, RoundedCornerShape(if (style == LookStyle.Walkman) 6.dp else 999.dp))
-                            .padding(horizontal = 10.dp, vertical = 5.dp),
-                    )
-                    Spacer(Modifier.weight(1f))
-                    Box(
-                        Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(Ytm.npChip)
-                            .clickable { ui.closeDeskStand() },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.Close, contentDescription = stringResource(R.string.desk_stand_hint), tint = PText, modifier = Modifier.size(18.dp))
-                    }
-                }
+        AyanaParticlesOverlay(playing = state.isPlaying || (standMode == StandMode.Focus && pomodoro.running))
 
-                // Giant live ambient clock + date + codec telemetry
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        clockText,
-                        color = PText,
-                        style = TextStyle(fontFamily = uiFont, fontSize = 54.sp, fontWeight = FontWeight.ExtraBold, fontFeatureSettings = "tnum"),
-                    )
-                    Text(
-                        listOfNotNull(dateText, quality).joinToString(" · "),
-                        color = PDim,
-                        style = tight(12.5.sp, FontWeight.SemiBold),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-
-                // Obi-framed album cover
-                val obiShape = RoundedCornerShape(if (style == LookStyle.Walkman) 10.dp else 18.dp)
-                Row(
-                    modifier = Modifier
-                        .size(width = 236.dp, height = 204.dp)
-                        .clip(obiShape)
-                        .border(1.dp, Ytm.line2, obiShape),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .width(30.dp)
-                            .fillMaxHeight()
-                            .background(Ytm.accent),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            kanjiVerticalFor(style),
-                            color = Ytm.onAccent,
-                            style = tight(12.sp, FontWeight.ExtraBold),
-                            textAlign = TextAlign.Center,
-                            lineHeight = 1.25.em,
-                        )
-                    }
-                    Box(Modifier.weight(1f).fillMaxHeight().background(Ytm.placeholder)) {
-                        MeltCover(state.artworkUri, animate = true, sizePx = 640, small = null, modifier = Modifier.fillMaxSize())
-                    }
-                }
-
-                // Track title + artist
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(
-                        state.title ?: stringResource(R.string.nothing_playing),
-                        color = PText,
-                        style = tight(20.sp, FontWeight.ExtraBold),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                    )
-                    Text(
-                        state.artist.orEmpty(),
-                        color = PDim,
-                        style = tight(13.5.sp, FontWeight.Medium),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-
-                // Full-width 3-layer active lyric card
-                val cardShape = RoundedCornerShape(if (style == LookStyle.Walkman) 8.dp else 16.dp)
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(cardShape)
-                        .background(Ytm.surface.copy(alpha = if (Ytm.light) 0.85f else 0.58f))
-                        .border(1.dp, Ytm.line2, cardShape)
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    if (activeLine != null) {
-                        Text(
-                            activeLine.original,
-                            color = PText,
-                            style = tight(16.sp, FontWeight.ExtraBold),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.Center,
-                        )
-                        activeLine.romaji?.let { rom ->
-                            Text(
-                                rom,
-                                color = Ytm.accentText,
-                                style = tight(12.5.sp, FontWeight.SemiBold),
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.Center,
-                            )
-                        }
-                        activeLine.translation?.let { tr ->
-                            Text(
-                                tr,
-                                color = PDim,
-                                style = tight(12.sp, FontWeight.Normal),
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.Center,
-                            )
-                        }
-                    } else {
-                        Text(
-                            "♪ ${state.title.orEmpty()}",
-                            color = PDim,
-                            style = tight(13.5.sp, FontWeight.Medium),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-
-                // Transport controls + spectrum + exit hint
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(20.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
-                            Modifier.size(42.dp).clip(CircleShape).background(Ytm.npChip).clickable { ui.player.previousSong() },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(Icons.SkipBack, contentDescription = stringResource(R.string.previous), tint = PText, modifier = Modifier.size(20.dp))
-                        }
-                        Box(
-                            Modifier.size(52.dp).clip(CircleShape).background(Ytm.accent).clickable { ui.player.togglePlayPause() },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            PlayPauseGlyph(state.playWhenReady, Ytm.onAccent, 24.dp, solid = true)
-                        }
-                        Box(
-                            Modifier.size(42.dp).clip(CircleShape).background(Ytm.npChip).clickable { ui.player.next() },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(Icons.SkipForward, contentDescription = stringResource(R.string.next), tint = PText, modifier = Modifier.size(20.dp))
-                        }
-                    }
-                    AyanaSpectrumBar(playing = state.isPlaying, enabled = look.visualizer, height = 26.dp)
-                    Text(
-                        stringResource(R.string.desk_stand_hint),
-                        color = PDim.copy(alpha = 0.6f),
-                        style = tight(11.sp, FontWeight.Medium),
-                    )
-                }
-            }
-            return
-        }
         Column(
-            Modifier
+            modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .padding(horizontal = 24.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
+                .padding(start = sidePad, end = sidePad, top = 12.dp, bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding().coerceAtLeast(14.dp)),
+            verticalArrangement = Arrangement.spacedBy(if (landscape) 12.dp else 14.dp),
         ) {
-            // Top bar: Big Clock + Date + Codec + Obi badge + Close
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Top bar: Live clock (landscape) + Desk / Focus mode switcher + Close button
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (landscape) {
+                    DeskLiveClock(quality = quality, compact = true, style = style)
+                } else {
                     Text(
-                        clockText,
-                        color = PText,
-                        style = TextStyle(fontFamily = uiFont, fontSize = 36.sp, fontWeight = FontWeight.ExtraBold, fontFeatureSettings = "tnum"),
+                        style.kanjiBadge,
+                        color = Ytm.accentText,
+                        style = tight(12.sp, FontWeight.ExtraBold),
+                        modifier = Modifier
+                            .clip(chipShape)
+                            .background(Ytm.accentSoft)
+                            .border(1.dp, Ytm.line2, chipShape)
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
                     )
-                    Column(Modifier.padding(bottom = 4.dp)) {
-                        Text(dateText, color = PDim, style = tight(12.5.sp, FontWeight.SemiBold))
-                        if (quality != null) {
-                            Text(quality, color = Ytm.accentText, style = tight(11.sp, FontWeight.Bold))
+                }
+
+                Spacer(Modifier.weight(1f))
+
+                // Mode switcher pill: Desk vs Focus/Study
+                Row(
+                    Modifier
+                        .clip(chipShape)
+                        .background(Ytm.npChip)
+                        .border(1.dp, Ytm.line2, chipShape)
+                        .padding(3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    val modes = listOf(
+                        StandMode.Desk to R.string.desk_tab_ambient,
+                        StandMode.Focus to R.string.desk_tab_focus,
+                    )
+                    for ((m, res) in modes) {
+                        val active = standMode == m
+                        Box(
+                            Modifier
+                                .clip(chipShape)
+                                .background(if (active) Ytm.accent else Color.Transparent)
+                                .clickable { standMode = m }
+                                .padding(horizontal = 12.dp, vertical = 5.dp),
+                        ) {
+                            Text(
+                                stringResource(res),
+                                color = if (active) Ytm.onAccent else PDim,
+                                style = tight(11.5.sp, if (active) FontWeight.ExtraBold else FontWeight.SemiBold),
+                                maxLines = 1,
+                            )
                         }
                     }
                 }
-                Spacer(Modifier.weight(1f))
-                Text(
-                    style.obiLabel,
-                    color = Ytm.accentText,
-                    style = tight(11.sp, FontWeight.Bold, letterSpacing = 0.08.em),
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(if (style == LookStyle.Walkman) 6.dp else 999.dp))
-                        .background(Ytm.accentSoft)
-                        .border(1.dp, Ytm.line2, RoundedCornerShape(if (style == LookStyle.Walkman) 6.dp else 999.dp))
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
-                )
-                Spacer(Modifier.width(10.dp))
+
+                // Explicit close button (no accidental tap-anywhere dismiss)
                 Box(
                     Modifier
                         .size(36.dp)
                         .clip(CircleShape)
                         .background(Ytm.npChip)
+                        .border(1.dp, Ytm.line, CircleShape)
                         .clickable { ui.closeDeskStand() },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Close, contentDescription = stringResource(R.string.desk_stand_hint), tint = PText, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Close, contentDescription = stringResource(R.string.close), tint = PText, modifier = Modifier.size(18.dp))
                 }
             }
 
-            // Center 2-column ambient stage
-            Row(
-                modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(24.dp),
-            ) {
-                // Album cover with left Japanese Obi Strip
-                val obiShape = RoundedCornerShape(if (style == LookStyle.Walkman) 8.dp else 16.dp)
-                Row(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .aspectRatio(1.16f)
-                        .clip(obiShape)
-                        .border(1.dp, Ytm.line2, obiShape),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .width(28.dp)
-                            .fillMaxHeight()
-                            .background(Ytm.accent),
-                        contentAlignment = Alignment.Center,
+            if (standMode == StandMode.Focus) {
+                // Focus / Study Workspace (Pomodoro + Ambient Mixer + Distraction-free toggle)
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Text(
-                            "再\n生\n中",
-                            color = Ytm.onAccent,
-                            style = tight(11.sp, FontWeight.ExtraBold),
-                            textAlign = TextAlign.Center,
-                            lineHeight = 1.25.em,
+                        if (!landscape) {
+                            DeskLiveClock(quality = quality, compact = true, style = style)
+                        }
+                        FocusStandBody(
+                            pomodoro = pomodoro,
+                            onPomodoro = { pomodoro = it },
+                            soundPrefs = services.soundPrefs,
+                            state = state,
+                            ui = ui,
+                            hideLyrics = focusHideLyrics,
+                            onToggleHideLyrics = { focusHideLyrics = !focusHideLyrics },
+                            landscape = landscape,
                         )
-                    }
-                    Box(Modifier.weight(1f).fillMaxHeight().background(Ytm.placeholder)) {
-                        MeltCover(state.artworkUri, animate = true, sizePx = 640, small = null, modifier = Modifier.fillMaxSize())
+                        if (!focusHideLyrics) {
+                            DeskLyricCard(
+                                ui = ui,
+                                state = state,
+                                song = song,
+                                compact = true,
+                                cardShape = cardShape,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
                     }
                 }
-
-                // Track info + focused 3-layer active lyric card + minimal touch controls
+            } else if (!landscape) {
+                // Portrait Desk Stand (v2.2.0 spacious readable layout — zero cramped overlap)
                 Column(
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    verticalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(
-                            state.title ?: stringResource(R.string.nothing_playing),
-                            color = PText,
-                            style = tight(22.sp, FontWeight.ExtraBold),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            state.artist.orEmpty(),
-                            color = PDim,
-                            style = tight(14.5.sp, FontWeight.Medium),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    DeskLiveClock(quality = quality, compact = false, style = style)
 
-                    // Active 3-layer lyric highlight box
-                    val cardShape = RoundedCornerShape(if (style == LookStyle.Walkman) 8.dp else 16.dp)
-                    Column(
+                    // Compact horizontal cover + track info so lyrics get generous breathing room
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(cardShape)
-                            .background(Ytm.surface.copy(alpha = if (Ytm.light) 0.8f else 0.55f))
-                            .border(1.dp, Ytm.line2, cardShape)
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                            .ayanaSurface(shape = cardShape)
+                            .padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
-                        if (activeLine != null) {
+                        DeskThemeCover(artworkUri = state.artworkUri, playing = state.isPlaying, style = style, size = 76.dp)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(
-                                activeLine.original,
+                                state.title ?: stringResource(R.string.nothing_playing),
                                 color = PText,
-                                style = tight(17.sp, FontWeight.ExtraBold),
+                                style = tight(18.sp, FontWeight.ExtraBold),
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                            activeLine.romaji?.let { rom ->
-                                Text(
-                                    rom,
-                                    color = Ytm.accentText,
-                                    style = tight(13.sp, FontWeight.SemiBold),
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            activeLine.translation?.let { tr ->
-                                Text(
-                                    tr,
-                                    color = PDim,
-                                    style = tight(12.5.sp, FontWeight.Normal),
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        } else {
                             Text(
-                                "♪ ${state.title.orEmpty()}",
+                                state.artist.orEmpty(),
                                 color = PDim,
-                                style = tight(14.sp, FontWeight.Medium),
+                                style = tight(13.5.sp, FontWeight.Medium),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
 
-                    // Minimalist transport strip (taps consume without closing Desk Stand)
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                    // Large, centered, desk-readable 3-layer lyric stage taking remaining height
+                    DeskLyricCard(
+                        ui = ui,
+                        state = state,
+                        song = song,
+                        compact = false,
+                        cardShape = cardShape,
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                    )
+                }
+
+                // Bottom spectrum + auto-hiding transport controls
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    AnimatedVisibility(visible = showControls, enter = fadeIn(), exit = fadeOut()) {
+                        DeskTransportStrip(
+                            ui = ui,
+                            state = state,
+                            style = style,
+                            onInteract = { controlTouchCount++ },
+                        )
+                    }
+                    AyanaSpectrumBar(playing = state.isPlaying, enabled = look.visualizer, height = 24.dp)
+                }
+            } else {
+                // Landscape Desk Stand (v2.2.0 overlap-free weighted stage)
+                Row(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(22.dp),
+                ) {
+                    // Left: crisp square cover matching theme craft (never stretched)
+                    Box(
+                        modifier = Modifier.fillMaxHeight().aspectRatio(1f),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Box(
-                            Modifier.size(40.dp).clip(CircleShape).background(Ytm.npChip).clickable { ui.player.previousSong() },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(Icons.SkipBack, contentDescription = stringResource(R.string.previous), tint = PText, modifier = Modifier.size(20.dp))
+                        DeskThemeCover(artworkUri = state.artworkUri, playing = state.isPlaying, style = style, size = null, modifier = Modifier.fillMaxSize())
+                    }
+
+                    // Right: title/artist -> weighted lyric stage (never collides!) -> transport strip
+                    Column(
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                state.title ?: stringResource(R.string.nothing_playing),
+                                color = PText,
+                                style = tight(20.sp, FontWeight.ExtraBold),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                state.artist.orEmpty(),
+                                color = PDim,
+                                style = tight(13.5.sp, FontWeight.Medium),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
-                        Box(
-                            Modifier.size(48.dp).clip(CircleShape).background(Ytm.accent).clickable { ui.player.togglePlayPause() },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            PlayPauseGlyph(state.playWhenReady, Ytm.onAccent, 22.dp, solid = true)
-                        }
-                        Box(
-                            Modifier.size(40.dp).clip(CircleShape).background(Ytm.npChip).clickable { ui.player.next() },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(Icons.SkipForward, contentDescription = stringResource(R.string.next), tint = PText, modifier = Modifier.size(20.dp))
-                        }
-                        Spacer(Modifier.weight(1f))
-                        Text(
-                            "${formatTime(posMs)} / ${formatTime(state.durationMs)}",
-                            color = PDim,
-                            style = TextStyle(fontFamily = uiFont, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"),
+
+                        DeskLyricCard(
+                            ui = ui,
+                            state = state,
+                            song = song,
+                            compact = false,
+                            cardShape = cardShape,
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                        )
+
+                        DeskTransportStrip(
+                            ui = ui,
+                            state = state,
+                            style = style,
+                            onInteract = { controlTouchCount++ },
                         )
                     }
                 }
-            }
 
-            // Bottom full-width live spectrum visualizer + subtle exit hint
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                AyanaSpectrumBar(
-                    playing = state.isPlaying,
-                    enabled = look.visualizer,
-                    height = 30.dp,
-                )
+                // Slim full-width visualizer cleanly separated from controls
+                AyanaSpectrumBar(playing = state.isPlaying, enabled = look.visualizer, height = 22.dp)
+            }
+        }
+    }
+}
+
+/** Isolated 1-second clock composable so ticking never recomposes album cover or particles. */
+@Composable
+private fun DeskLiveClock(quality: String?, compact: Boolean, style: LookStyle) {
+    var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            nowMs = System.currentTimeMillis()
+            delay(1000L - (nowMs % 1000L) + 16L)
+        }
+    }
+    val clockFmt = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
+    val dateFmt = remember { SimpleDateFormat("EEEE, d MMM", Locale.getDefault()) }
+    val numFont = ayanaNumericFont(style)
+
+    if (compact) {
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                clockFmt.format(Date(nowMs)),
+                color = PText,
+                style = TextStyle(fontFamily = numFont, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, fontFeatureSettings = "tnum"),
+            )
+            Column(Modifier.padding(bottom = 3.dp)) {
+                Text(dateFmt.format(Date(nowMs)), color = PDim, style = tight(12.sp, FontWeight.SemiBold), maxLines = 1)
+                if (quality != null) {
+                    Text(quality, color = Ytm.accentText, style = tight(10.5.sp, FontWeight.Bold).copy(fontFamily = numFont), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    } else {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(
+                clockFmt.format(Date(nowMs)),
+                color = PText,
+                style = TextStyle(fontFamily = numFont, fontSize = 52.sp, fontWeight = FontWeight.ExtraBold, fontFeatureSettings = "tnum"),
+            )
+            Text(
+                listOfNotNull(dateFmt.format(Date(nowMs)), quality).joinToString(" · "),
+                color = PDim,
+                style = tight(12.5.sp, FontWeight.SemiBold).copy(fontFamily = numFont),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+/** Isolated lyric card polling playback position locally (avoids recomposing parent overlay). */
+@Composable
+private fun DeskLyricCard(
+    ui: Ui,
+    state: PlayerState,
+    song: SongLyrics?,
+    compact: Boolean,
+    cardShape: RoundedCornerShape,
+    modifier: Modifier = Modifier,
+) {
+    var posMs by remember(state.mediaId) { mutableLongStateOf(ui.player.positionMs()) }
+    LaunchedEffect(state.isPlaying, state.mediaId, song) {
+        while (true) {
+            posMs = ui.player.positionMs()
+            if (!state.isPlaying) break
+            delay(280)
+        }
+    }
+    val activeLine = remember(song, posMs / 250) { activeThreeLayerLine(song, posMs) }
+
+    Box(
+        modifier = modifier
+            .ayanaSurface(shape = cardShape)
+            .padding(horizontal = 18.dp, vertical = if (compact) 12.dp else 16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (activeLine != null) {
                 Text(
-                    stringResource(R.string.desk_stand_hint),
-                    color = PDim.copy(alpha = 0.6f),
-                    style = tight(11.sp, FontWeight.Medium),
+                    activeLine.original,
+                    color = PText,
+                    style = tight(if (compact) 16.sp else 22.sp, FontWeight.ExtraBold),
+                    lineHeight = 1.28.em,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                )
+                activeLine.romaji?.let { rom ->
+                    Text(
+                        rom,
+                        color = Ytm.accentText,
+                        style = tight(if (compact) 12.5.sp else 15.sp, FontWeight.SemiBold),
+                        lineHeight = 1.28.em,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                activeLine.translation?.let { tr ->
+                    Text(
+                        tr,
+                        color = PDim,
+                        style = tight(if (compact) 12.sp else 14.sp, FontWeight.Medium),
+                        lineHeight = 1.32.em,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            } else {
+                Text(
+                    "♪ ${state.title ?: stringResource(R.string.nothing_playing)}",
+                    color = PDim,
+                    style = tight(if (compact) 13.5.sp else 16.sp, FontWeight.Medium),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+    }
+}
+
+/** Isolated transport strip + live time indicator for Desk Stand. */
+@Composable
+private fun DeskTransportStrip(
+    ui: Ui,
+    state: PlayerState,
+    style: LookStyle,
+    onInteract: () -> Unit,
+) {
+    var posMs by remember(state.mediaId) { mutableLongStateOf(ui.player.positionMs()) }
+    LaunchedEffect(state.isPlaying, state.mediaId) {
+        while (true) {
+            posMs = ui.player.positionMs()
+            if (!state.isPlaying) break
+            delay(500)
+        }
+    }
+    val numFont = ayanaNumericFont(style)
+    val btnShape = if (style == LookStyle.Walkman) RoundedCornerShape(10.dp) else if (style == LookStyle.Shinkai) RoundedCornerShape(14.dp) else CircleShape
+
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(40.dp).clip(btnShape).background(Ytm.npChip).clickable { onInteract(); ui.player.previousSong() },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.SkipBack, contentDescription = stringResource(R.string.previous), tint = PText, modifier = Modifier.size(20.dp))
+        }
+        Box(
+            Modifier.size(48.dp).clip(btnShape).background(Ytm.accent).clickable { onInteract(); ui.player.togglePlayPause() },
+            contentAlignment = Alignment.Center,
+        ) {
+            PlayPauseGlyph(state.playWhenReady, Ytm.onAccent, 22.dp, solid = true)
+        }
+        Box(
+            Modifier.size(40.dp).clip(btnShape).background(Ytm.npChip).clickable { onInteract(); ui.player.next() },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.SkipForward, contentDescription = stringResource(R.string.next), tint = PText, modifier = Modifier.size(20.dp))
+        }
+        Spacer(Modifier.weight(1f))
+        Text(
+            "${formatTime(posMs)} / ${formatTime(state.durationMs)}",
+            color = PDim,
+            style = TextStyle(fontFamily = numFont, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"),
+        )
+    }
+}
+
+/** Theme-matched album cover for Desk Stand (spinning CD for Walkman, Obi for Yozora, clean frame for others). */
+@Composable
+private fun DeskThemeCover(
+    artworkUri: String?,
+    playing: Boolean,
+    style: LookStyle,
+    size: Dp?,
+    modifier: Modifier = Modifier,
+) {
+    val look = LocalLook.current
+    val frame = if (look.playerCover == PlayerCover.Circle) CoverFrameStyle.SpinningDisc else craftOf(style).coverFrame
+    val walkman = frame == CoverFrameStyle.SpinningDisc
+    val shape = when (frame) {
+        CoverFrameStyle.SpinningDisc -> CircleShape
+        CoverFrameStyle.TelemetryHud -> RoundedCornerShape(10.dp)
+        CoverFrameStyle.WashiGallery -> RoundedCornerShape(20.dp)
+        else -> RoundedCornerShape(16.dp)
+    }
+    val spinDeg = if (walkman && playing && !LocalMotion.current.still) {
+        val inf = rememberInfiniteTransition(label = "deskCdSpin")
+        inf.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(tween(18_000, easing = LinearEasing), RepeatMode.Restart),
+            label = "deskCdDeg",
+        ).value
+    } else 0f
+
+    val sizedMod = if (size != null) modifier.size(size) else modifier
+    Box(
+        modifier = sizedMod
+            .graphicsLayer { rotationZ = spinDeg }
+            .clip(shape)
+            .border(1.5.dp, if (frame == CoverFrameStyle.FrostedHalo || frame == CoverFrameStyle.TelemetryHud) Ytm.accent.copy(alpha = 0.55f) else Ytm.line2, shape)
+            .background(Ytm.placeholder),
+        contentAlignment = Alignment.Center,
+    ) {
+        MeltCover(artworkUri, animate = true, sizePx = 640, small = null, modifier = Modifier.fillMaxSize())
+        if (walkman) {
+            Box(Modifier.size(26.dp).clip(CircleShape).background(Ytm.bg.copy(alpha = 0.92f)).border(1.5.dp, Color.White.copy(alpha = 0.45f), CircleShape))
+        } else if (frame == CoverFrameStyle.ObiVertical) {
+            Box(
+                Modifier
+                    .align(Alignment.CenterStart)
+                    .fillMaxHeight()
+                    .width(if (size != null && size < 100.dp) 16.dp else 24.dp)
+                    .background(Ytm.accent),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    kanjiVerticalFor(style),
+                    color = Ytm.onAccent,
+                    style = tight(if (size != null && size < 100.dp) 8.5.sp else 11.sp, FontWeight.ExtraBold),
+                    textAlign = TextAlign.Center,
+                    lineHeight = 1.2.em,
                 )
             }
         }

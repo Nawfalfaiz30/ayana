@@ -50,7 +50,8 @@ internal fun AyanaLibraryQuickCards(
     onPickTags: () -> Unit,
 ) {
     val style = LocalSpec.current.style
-    val shape = RoundedCornerShape(if (style == LookStyle.Walkman) 8.dp else 16.dp)
+    val craft = craftOf(style)
+    val shape = RoundedCornerShape(craft.cardRadiusDp.coerceAtMost(18).dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -88,12 +89,10 @@ private fun QuickFeatureCard(
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
-    val iconShape = RoundedCornerShape(10.dp)
+    val iconShape = ayanaChipShape()
     Row(
         modifier = modifier
-            .clip(shape)
-            .background(if (selected) Ytm.accentSoft else Ytm.surface)
-            .border(1.dp, if (selected) Ytm.accent.copy(alpha = 0.65f) else Ytm.line, shape)
+            .ayanaSurface(shape = shape, accented = selected)
             .clickable(onClick = onClick)
             .padding(horizontal = 11.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

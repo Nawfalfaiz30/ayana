@@ -60,6 +60,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.AbsoluteAlignment
+import io.github.grapedjuice.ytmrs.ui.ayana.CoverFrameStyle
+import io.github.grapedjuice.ytmrs.ui.ayana.craftOf
+import io.github.grapedjuice.ytmrs.ui.ayana.kanjiBadge
 import io.github.grapedjuice.ytmrs.ui.np.FullCover
 import kotlin.math.max
 import kotlin.math.min
@@ -515,8 +518,9 @@ private fun ArcCard(
 ) {
     val p = ui.np
     val corners = Ytm.corners
+    val look = LocalLook.current
     val style = LocalSpec.current.style
-    val walkmanDisc = style == LookStyle.Walkman && full == null
+    val walkmanDisc = look.playerCover == PlayerCover.Circle && full == null
     val small = 12f * corners.thumb
     val open = 24f * corners.cover
     val onLyrics = 10f * corners.thumb
@@ -592,72 +596,154 @@ private fun ArcCard(
                     val f = p.value.coerceIn(0f, 1f) * (1f - ui.lyr.value.coerceIn(0f, 1f))
                     if (f > 0.45f) {
                         val a = ((f - 0.45f) / 0.55f).coerceIn(0f, 1f)
-                        if (style == LookStyle.Sakura) {
-                            // Frosted sakura halo frame
-                            drawRoundRect(
-                                color = discAccent.copy(alpha = 0.42f * a),
-                                cornerRadius = CornerRadius(24.dp.toPx() * corners.cover),
-                                style = Stroke(2.5.dp.toPx()),
-                            )
-                        } else {
-                            // Authentic Japanese CD Obi strip with crisp vertical Kanji & subtle edge shadow
-                            val obiW = 26.dp.toPx()
-                            drawRect(
-                                brush = Brush.verticalGradient(
-                                    listOf(
-                                        discAccent.copy(alpha = 0.96f * a),
-                                        androidx.compose.ui.graphics.lerp(discAccent, discBg, 0.24f).copy(alpha = 0.96f * a),
+                        when (craftOf(style).coverFrame) {
+                            CoverFrameStyle.FrostedHalo -> {
+                                // Sakura Glass: luminous double frosted halo frame
+                                val r = CornerRadius(24.dp.toPx() * corners.cover)
+                                drawRoundRect(
+                                    color = discAccent.copy(alpha = 0.24f * a),
+                                    cornerRadius = r,
+                                    style = Stroke(6.dp.toPx()),
+                                )
+                                drawRoundRect(
+                                    color = Color.White.copy(alpha = 0.58f * a),
+                                    topLeft = Offset(1.5.dp.toPx(), 1.5.dp.toPx()),
+                                    size = Size(size.width - 3.dp.toPx(), size.height - 3.dp.toPx()),
+                                    cornerRadius = r,
+                                    style = Stroke(1.5.dp.toPx()),
+                                )
+                            }
+
+                            CoverFrameStyle.EditorialPoster -> {
+                                // Aozora Blue: crisp summer editorial poster border + slim bottom-right badge
+                                val r = CornerRadius(24.dp.toPx() * corners.cover)
+                                drawRoundRect(
+                                    color = Color.White.copy(alpha = 0.40f * a),
+                                    topLeft = Offset(1.dp.toPx(), 1.dp.toPx()),
+                                    size = Size(size.width - 2.dp.toPx(), size.height - 2.dp.toPx()),
+                                    cornerRadius = r,
+                                    style = Stroke(1.5.dp.toPx()),
+                                )
+                                val tagW = 68.dp.toPx()
+                                val tagH = 22.dp.toPx()
+                                val tagL = size.width - tagW - 10.dp.toPx()
+                                val tagT = size.height - tagH - 10.dp.toPx()
+                                drawRoundRect(
+                                    color = discAccent.copy(alpha = 0.90f * a),
+                                    topLeft = Offset(tagL, tagT),
+                                    size = Size(tagW, tagH),
+                                    cornerRadius = CornerRadius(999f),
+                                )
+                                drawIntoCanvas { canvas ->
+                                    val tp = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                                        color = discOnAccent.copy(alpha = 0.96f * a).toArgb()
+                                        textAlign = android.graphics.Paint.Align.CENTER
+                                        typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+                                        textSize = 9.5.dp.toPx()
+                                    }
+                                    canvas.nativeCanvas.drawText("${style.kanjiBadge} · BLUE", tagL + tagW / 2f, tagT + tagH * 0.68f, tp)
+                                }
+                            }
+
+                            CoverFrameStyle.TelemetryHud -> {
+                                // Shinkai Ocean: oceanic sonar HUD corner brackets & precision hairline ticks
+                                val pad = 8.dp.toPx()
+                                val arm = 18.dp.toPx()
+                                val sw = 2.dp.toPx()
+                                val c = discAccent.copy(alpha = 0.88f * a)
+                                // Top-left
+                                drawLine(c, Offset(pad, pad + arm), Offset(pad, pad), sw)
+                                drawLine(c, Offset(pad, pad), Offset(pad + arm, pad), sw)
+                                // Top-right
+                                drawLine(c, Offset(size.width - pad - arm, pad), Offset(size.width - pad, pad), sw)
+                                drawLine(c, Offset(size.width - pad, pad), Offset(size.width - pad, pad + arm), sw)
+                                // Bottom-left
+                                drawLine(c, Offset(pad, size.height - pad - arm), Offset(pad, size.height - pad), sw)
+                                drawLine(c, Offset(pad, size.height - pad), Offset(pad + arm, size.height - pad), sw)
+                                // Bottom-right
+                                drawLine(c, Offset(size.width - pad - arm, size.height - pad), Offset(size.width - pad, size.height - pad), sw)
+                                drawLine(c, Offset(size.width - pad, size.height - pad - arm), Offset(size.width - pad, size.height - pad), sw)
+                                // Subtle bottom telemetry bar
+                                val barW = size.width * 0.36f
+                                drawLine(c.copy(alpha = 0.55f * a), Offset((size.width - barW) / 2f, size.height - pad), Offset((size.width + barW) / 2f, size.height - pad), 1.dp.toPx())
+                            }
+
+                            CoverFrameStyle.WashiGallery -> {
+                                // Matcha Forest: calm Kyoto gallery mat double hairline frame
+                                val rOuter = CornerRadius(24.dp.toPx() * corners.cover)
+                                val inset = 7.dp.toPx()
+                                drawRoundRect(
+                                    color = discAccent.copy(alpha = 0.35f * a),
+                                    cornerRadius = rOuter,
+                                    style = Stroke(2.dp.toPx()),
+                                )
+                                drawRoundRect(
+                                    color = Color.White.copy(alpha = 0.45f * a),
+                                    topLeft = Offset(inset, inset),
+                                    size = Size(size.width - inset * 2f, size.height - inset * 2f),
+                                    cornerRadius = CornerRadius((24.dp.toPx() * corners.cover - inset).coerceAtLeast(4f)),
+                                    style = Stroke(1.dp.toPx()),
+                                )
+                            }
+
+                            else -> {
+                                // Yozora Hi-Fi: Authentic Japanese CD Obi strip with crisp vertical Kanji & paper shadow
+                                val obiW = 26.dp.toPx()
+                                drawRect(
+                                    brush = Brush.verticalGradient(
+                                        listOf(
+                                            discAccent.copy(alpha = 0.96f * a),
+                                            androidx.compose.ui.graphics.lerp(discAccent, discBg, 0.24f).copy(alpha = 0.96f * a),
+                                        ),
                                     ),
-                                ),
-                                topLeft = Offset.Zero,
-                                size = Size(obiW, size.height),
-                            )
-                            // Soft paper shadow cast by the Obi onto the album jacket
-                            drawRect(
-                                brush = Brush.horizontalGradient(
-                                    listOf(Color.Black.copy(alpha = 0.34f * a), Color.Transparent),
-                                    startX = obiW,
-                                    endX = obiW + 6.dp.toPx(),
-                                ),
-                                topLeft = Offset(obiW, 0f),
-                                size = Size(6.dp.toPx(), size.height),
-                            )
-                            drawLine(
-                                color = Color.White.copy(alpha = 0.30f * a),
-                                start = Offset(obiW - 0.5.dp.toPx(), 0f),
-                                end = Offset(obiW - 0.5.dp.toPx(), size.height),
-                                strokeWidth = 1.dp.toPx(),
-                            )
-                            // Vertical Kanji typography: top "再生中", center dot, bottom theme Kanji (e.g. 青空)
-                            val cx = obiW / 2f
-                            drawCircle(
-                                color = discOnAccent.copy(alpha = 0.85f * a),
-                                radius = 2.6.dp.toPx(),
-                                center = Offset(cx, size.height * 0.50f),
-                            )
-                            drawIntoCanvas { canvas ->
-                                val ink = discOnAccent.copy(alpha = 0.95f * a).toArgb()
-                                val tp = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                                    color = ink
-                                    textAlign = android.graphics.Paint.Align.CENTER
-                                    typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
-                                    textSize = 11.5.dp.toPx()
+                                    topLeft = Offset.Zero,
+                                    size = Size(obiW, size.height),
+                                )
+                                drawRect(
+                                    brush = Brush.horizontalGradient(
+                                        listOf(Color.Black.copy(alpha = 0.34f * a), Color.Transparent),
+                                        startX = obiW,
+                                        endX = obiW + 6.dp.toPx(),
+                                    ),
+                                    topLeft = Offset(obiW, 0f),
+                                    size = Size(6.dp.toPx(), size.height),
+                                )
+                                drawLine(
+                                    color = Color.White.copy(alpha = 0.30f * a),
+                                    start = Offset(obiW - 0.5.dp.toPx(), 0f),
+                                    end = Offset(obiW - 0.5.dp.toPx(), size.height),
+                                    strokeWidth = 1.dp.toPx(),
+                                )
+                                val cx = obiW / 2f
+                                drawCircle(
+                                    color = discOnAccent.copy(alpha = 0.85f * a),
+                                    radius = 2.6.dp.toPx(),
+                                    center = Offset(cx, size.height * 0.50f),
+                                )
+                                drawIntoCanvas { canvas ->
+                                    val ink = discOnAccent.copy(alpha = 0.95f * a).toArgb()
+                                    val tp = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                                        color = ink
+                                        textAlign = android.graphics.Paint.Align.CENTER
+                                        typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+                                        textSize = 11.5.dp.toPx()
+                                    }
+                                    val topChars = listOf("再", "生", "中")
+                                    val topStart = size.height * 0.16f
+                                    val topStep = 16.dp.toPx()
+                                    topChars.forEachIndexed { i, ch ->
+                                        canvas.nativeCanvas.drawText(ch, cx, topStart + i * topStep, tp)
+                                    }
+                                    tp.textSize = 13.dp.toPx()
+                                    val botStart = size.height * 0.64f
+                                    val botStep = 18.dp.toPx()
+                                    kanjiCols.forEachIndexed { i, ch ->
+                                        canvas.nativeCanvas.drawText(ch, cx, botStart + i * botStep, tp)
+                                    }
+                                    tp.textSize = 7.5.dp.toPx()
+                                    tp.alpha = (180 * a).toInt().coerceIn(0, 255)
+                                    canvas.nativeCanvas.drawText("HI-FI", cx, size.height - 14.dp.toPx(), tp)
                                 }
-                                val topChars = listOf("再", "生", "中")
-                                val topStart = size.height * 0.16f
-                                val topStep = 16.dp.toPx()
-                                topChars.forEachIndexed { i, ch ->
-                                    canvas.nativeCanvas.drawText(ch, cx, topStart + i * topStep, tp)
-                                }
-                                tp.textSize = 13.dp.toPx()
-                                val botStart = size.height * 0.64f
-                                val botStep = 18.dp.toPx()
-                                kanjiCols.forEachIndexed { i, ch ->
-                                    canvas.nativeCanvas.drawText(ch, cx, botStart + i * botStep, tp)
-                                }
-                                tp.textSize = 7.5.dp.toPx()
-                                tp.alpha = (180 * a).toInt().coerceIn(0, 255)
-                                canvas.nativeCanvas.drawText("HI-FI", cx, size.height - 14.dp.toPx(), tp)
                             }
                         }
                     }

@@ -37,6 +37,8 @@ import io.github.grapedjuice.ytmrs.ui.cardShadow
 import io.github.grapedjuice.ytmrs.ui.Origin
 import io.github.grapedjuice.ytmrs.ui.Ytm
 import io.github.grapedjuice.ytmrs.ui.coverPx
+import io.github.grapedjuice.ytmrs.ui.ayana.ayanaSurface
+import io.github.grapedjuice.ytmrs.ui.ayana.craftOf
 import io.github.grapedjuice.ytmrs.ui.np.formatTime
 
 private val MIX_SIZE = 172.dp
@@ -58,15 +60,15 @@ internal fun MixRow(cards: List<Card>, onLongPress: (Card) -> Unit, onOpen: (Car
     // Where the picture is, so it can fly from here into the mix's page.
     val spot = remember { CoverSpot() }
     if (style.isAyana) {
-        val walkman = style == io.github.grapedjuice.ytmrs.ui.LookStyle.Walkman
-        val shape = corners.card(if (walkman) 8 else 16)
+        val craft = craftOf(style)
+        val radiusDp = craft.cardRadiusDp.coerceAtMost(20)
+        val shape = corners.card(radiusDp)
         Column(
             Modifier
                 .width(168.dp)
-                .clip(shape)
-                .background(Ytm.surface)
+                .ayanaSurface(shape = shape)
                 .combinedClickable(onLongClick = { onLongPress(c) }) {
-                    onOpen(c, Origin(spot.box(), coverUrl(c.thumbs, px), (if (walkman) 8f else 16f) * corners.card))
+                    onOpen(c, Origin(spot.box(), coverUrl(c.thumbs, px), radiusDp.toFloat() * corners.card))
                 },
         ) {
             Box(Modifier.size(168.dp, 114.dp).onPlaced { spot.at = it }) {
