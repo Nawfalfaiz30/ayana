@@ -24,9 +24,9 @@ class LookTest {
             pagesCover = CoverLook(warp = 0f, zoom = 1.2f, saturation = 1.5f, level = 0.5f),
             playerCover = CoverLook(warp = 1f, zoom = 1.2f, saturation = 1.5f, level = 0.25f),
         )
-        assertEquals(LookStyle.Aeri, Look().style)
+        assertEquals(LookStyle.Yozora, Look().style)
         // Whatever the phone is, and whatever mode was picked for another look.
-        for (mode in LookMode.entries) for (dark in listOf(true, false)) assertEquals(aeri, specOf(Look(mode = mode), dark))
+        for (mode in LookMode.entries) for (dark in listOf(true, false)) assertEquals(aeri, specOf(Look(mode = mode, style = LookStyle.Aeri), dark))
         val cover = CoverColors(Color(0xFF2040A0), Color(0xFF4FA8FF), brightness = 0.5f)
         val t = Palette.tokens(cover, aeri)
         assertEquals(Color.Black, t.bg)
@@ -43,8 +43,8 @@ class LookTest {
     /** Red picked as the fixed accent is Aeri as it was before it followed the cover: nothing of a cover in what shows. */
     @Test
     fun aeriWithRedPickedKeepsItWithAnyCover() {
-        val red = specOf(Look(accent = AccentChoice.Fixed(0xFF3048)), true)
-        assertEquals(specOf(Look(), true).copy(accent = Color(0xFFFF3048)), red)
+        val red = specOf(Look(style = LookStyle.Aeri, accent = AccentChoice.Fixed(0xFF3048)), true)
+        assertEquals(specOf(Look(style = LookStyle.Aeri), true).copy(accent = Color(0xFFFF3048)), red)
         val none = Palette.tokens(null, red)
         for (cover in listOf(CoverColors(Color(0xFF2040A0), Color(0xFF4FA8FF), brightness = 0.5f), CoverColors(Color(0xFF208040), Color(0xFF40E080)))) {
             val t = Palette.tokens(cover, red)
@@ -74,13 +74,13 @@ class LookTest {
     @Test
     fun aSavedLookIsFoundAgain() {
         for (style in LookStyle.entries) assertEquals(style, LookStyle.of(style.id))
-        assertEquals(listOf("aeri", "material", "glass"), LookStyle.entries.map { it.id })
-        for (other in listOf(null, "", "classic", "Material")) assertEquals(LookStyle.Aeri, LookStyle.of(other))
+        assertEquals(listOf("yozora", "sakura", "walkman", "aeri", "material", "glass"), LookStyle.entries.map { it.id })
+        for (other in listOf(null, "", "classic", "Material")) assertEquals(LookStyle.Yozora, LookStyle.of(other))
     }
 
     @Test
     fun theAccentIsTheLooksUntilOneIsPicked() {
-        assertNull(specOf(Look(), true).accent)
+        assertNull(specOf(Look(style = LookStyle.Aeri), true).accent)
         for (style in LookStyle.entries) {
             assertNull(specOf(Look(style = style, accent = AccentChoice.Cover), true).accent)
             assertEquals(Color(0xFF4FA8FF), specOf(Look(style = style, accent = AccentChoice.Fixed(0x4FA8FF)), true).accent)
@@ -89,10 +89,10 @@ class LookTest {
 
     @Test
     fun cornersAreTheLooksTimesTheChoice() {
-        val own = specOf(Look(), true).corners
-        assertEquals(own * 0.5f, specOf(Look(rounding = Rounding.Small), true).corners)
-        assertEquals(0.6f * Rounding.Round.times, specOf(Look(rounding = Rounding.Round), true).corners.card, 0.001f)
-        assertEquals(Corners(0f, 0f, 0f, 0f, 0f, 0f, 0f), specOf(Look(rounding = Rounding.Square), true).corners)
+        val own = specOf(Look(style = LookStyle.Aeri), true).corners
+        assertEquals(own * 0.5f, specOf(Look(style = LookStyle.Aeri, rounding = Rounding.Small), true).corners)
+        assertEquals(0.6f * Rounding.Round.times, specOf(Look(style = LookStyle.Aeri, rounding = Rounding.Round), true).corners.card, 0.001f)
+        assertEquals(Corners(0f, 0f, 0f, 0f, 0f, 0f, 0f), specOf(Look(style = LookStyle.Aeri, rounding = Rounding.Square), true).corners)
     }
 
     @Test

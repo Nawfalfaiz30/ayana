@@ -70,7 +70,7 @@ internal fun shownLibrary(
             LibChip.Artists -> kept.artists.isEmpty()
             LibChip.Podcasts -> kept.podcasts.isEmpty()
             LibChip.Uploads -> kept.uploads.isEmpty()
-            LibChip.Downloaded, LibChip.LocalFiles -> false
+            LibChip.Downloaded, LibChip.LocalFiles, LibChip.Tags -> false
         }
     }
     return ShownLibrary(
@@ -116,7 +116,7 @@ internal fun nothingToShow(
     LibChip.Artists -> remote.artists !is Load.Ready && kept.artists.isEmpty()
     LibChip.Podcasts -> remote.podcasts !is Load.Ready && kept.podcasts.isEmpty()
     LibChip.Uploads -> uploads !is Load.Ready && kept.uploads.isEmpty()
-    LibChip.Downloaded, LibChip.LocalFiles -> false
+    LibChip.Downloaded, LibChip.LocalFiles, LibChip.Tags -> false
 }
 
 /** What of the Library is asked for again when a network is back: only what failed. */

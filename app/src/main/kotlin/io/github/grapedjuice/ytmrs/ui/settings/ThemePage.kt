@@ -82,6 +82,7 @@ import io.github.grapedjuice.ytmrs.ui.SettingsPage
 import io.github.grapedjuice.ytmrs.ui.ThemeSpec
 import io.github.grapedjuice.ytmrs.ui.Tokens
 import io.github.grapedjuice.ytmrs.ui.Ytm
+import io.github.grapedjuice.ytmrs.ui.ayana.kanjiBadge
 import io.github.grapedjuice.ytmrs.ui.drawPageFade
 import io.github.grapedjuice.ytmrs.ui.drawPageStill
 import io.github.grapedjuice.ytmrs.ui.icon
@@ -107,7 +108,7 @@ internal val themeSection = SettingsSection(
     icon = PaletteIcon,
     title = R.string.set_theme,
     detail = { model -> model.look.look.collectAsState().value?.let { stringResource(it.style.title) }.orEmpty() },
-    words = "themes look aeri classic material you monet dynamic color wallpaper liquid glass transparent colors color source mode system light dark black amoled accent album art appearance corner size rounded square text size font background effect lights blur moving motion flowing plain dim bright covers hide covers cover art pictures player cover full screen now playing",
+    words = "themes look yozora sakura walkman disc anime japanese washi aeri classic material you monet dynamic color wallpaper liquid glass transparent colors color source mode system light dark black amoled accent album art appearance corner size rounded square text size font background effect lights blur moving motion flowing plain dim bright covers hide covers cover art pictures player cover full screen now playing visualizer spectrum desk stand",
 ) { ThemePage(it) }
 
 /** The three looks, each drawn small, then light or dark, where the accent comes from, the way to the community themes, and what goes on top of any look. */
@@ -144,6 +145,13 @@ private fun ThemePage(model: AppModel) {
             NavRow(PaletteIcon, stringResource(R.string.community_themes), stringResource(R.string.coming_soon)) { ui.go(Route.Settings(SettingsPage.CommunityThemes)) }
         }
         ThemeCustomGroup(look, prefs, ui)
+        Group(stringResource(R.string.grp_ayana_visual)) {
+            Toggle(stringResource(R.string.ayana_visualizer), stringResource(R.string.ayana_visualizer_detail), look.visualizer) { prefs.setVisualizer(it) }
+            Divider()
+            Toggle(stringResource(R.string.ayana_sakura_character), stringResource(R.string.ayana_sakura_character_detail), look.sakuraCharacter) { prefs.setSakuraCharacter(it) }
+            Divider()
+            Toggle(stringResource(R.string.ayana_desk_keep_on), stringResource(R.string.ayana_desk_keep_on_detail), look.deskStandKeepOn) { prefs.setDeskStandKeepOn(it) }
+        }
         AppearanceGroups(model)
     }
 }
@@ -152,10 +160,13 @@ private fun ThemePage(model: AppModel) {
 @Composable
 private fun ColorSource(look: Look, prefs: LookPrefs) {
     val wallpaper = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val ownIsCover = look.style != LookStyle.Material || !wallpaper
+    val isAyana = look.style.isAyana
+    val ownIsCover = !isAyana && (look.style != LookStyle.Material || !wallpaper)
     val detail = if (look.style == LookStyle.Material && !wallpaper) R.string.color_source_no_wallpaper else R.string.color_source_detail
     Opt(stringResource(R.string.color_source), stringResource(detail)) {}
-    if (!ownIsCover) {
+    if (isAyana) {
+        Radio(stringResource(R.string.color_theme_own), stringResource(R.string.color_theme_own_detail), look.accent == null, enabled = true) { prefs.setAccent(null) }
+    } else if (!ownIsCover) {
         Radio(stringResource(R.string.color_wallpaper), stringResource(R.string.color_wallpaper_detail), look.accent == null, enabled = true) { prefs.setAccent(null) }
     }
     Radio(stringResource(R.string.color_cover), stringResource(R.string.color_cover_detail), look.accent == AccentChoice.Cover || (look.accent == null && ownIsCover), enabled = true) {
@@ -183,14 +194,19 @@ private fun ColorSource(look: Look, prefs: LookPrefs) {
 
 private val AccentNames = listOf(R.string.accent_red, R.string.accent_orange, R.string.accent_green, R.string.accent_blue, R.string.accent_purple, R.string.accent_pink)
 
-/** The looks side by side, each as the app would be in it with the song that is playing. */
+/** The looks in two tidy rows of three: Ayana's 3 Japanese themes on top, classic/platform looks below. */
 @Composable
 private fun Looks(look: Look, onPick: (LookStyle) -> Unit) {
     val state by LocalUi.current.player.state.collectAsState()
     val cover = rememberCoverColors(state.artworkUri).first
     val art = rememberSmallCover(state.artworkUri)
-    Row(Modifier.selectableGroup().padding(horizontal = 10.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        for (style in LookStyle.entries) LookCard(style, look, cover, art, Modifier.weight(1f)) { onPick(style) }
+    Column(Modifier.selectableGroup().padding(horizontal = 10.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            for (style in LookStyle.ayanaThemes) LookCard(style, look, cover, art, Modifier.weight(1f)) { onPick(style) }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            for (style in LookStyle.classicThemes) LookCard(style, look, cover, art, Modifier.weight(1f)) { onPick(style) }
+        }
     }
 }
 
@@ -203,12 +219,25 @@ private fun LookCard(style: LookStyle, look: Look, cover: CoverColors?, art: Ima
     val tokens = remember(cover, spec) { Palette.tokens(cover, spec) }
     Column(
         modifier.clip(shape)
-            .selectable(on, role = Role.RadioButton, onClick = onClick).padding(horizontal = 2.dp, vertical = 8.dp),
+            .selectable(on, role = Role.RadioButton, onClick = onClick).padding(horizontal = 2.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // The ring is around the picture alone: a name can take two lines with large text, and then the cards differ in height.
         Box(Modifier.border(2.dp, if (on) Ytm.accent else Color.Transparent, RoundedCornerShape(14.dp)).padding(4.dp)) {
             SmallPhone(tokens, spec, art, Modifier.widthIn(max = 70.dp).fillMaxWidth())
+            if (style.isAyana) {
+                Text(
+                    style.kanjiBadge,
+                    color = tokens.onAccent,
+                    style = tight(9.sp, FontWeight.Bold),
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(3.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(tokens.accent)
+                        .padding(horizontal = 4.dp, vertical = 1.dp),
+                )
+            }
         }
         Spacer(Modifier.height(5.dp))
         Text(
@@ -286,6 +315,19 @@ internal fun SmallPhone(t: Tokens, spec: ThemeSpec, art: ImageBitmap?, modifier:
             for (i in 0 until 3) drawCircle(if (i == 0) on else off, 0.13f * navH, Offset((0.33f + i * 0.17f) * w, navY + navH / 2f))
         }
         when (spec.style) {
+            LookStyle.Yozora, LookStyle.Sakura -> {
+                fill(0.14f * w, navY, 0.72f * w, navH, navR, t.navBg)
+                fill(0.22f * w, navY + 0.14f * navH, 0.16f * w, 0.14f * navH, 2f * k, t.accent)
+                tabs(t.accent, t.navFgDim)
+            }
+            LookStyle.Walkman -> {
+                // Circular CD disc mark inside Walkman preview.
+                drawCircle(t.accent.copy(alpha = 0.25f), 0.14f * w, Offset(0.46f * w, 0.25f * h))
+                drawCircle(t.bg, 0.045f * w, Offset(0.46f * w, 0.25f * h))
+                fill(0.10f * w, navY, 0.80f * w, navH, 2.5f * k, t.navBg)
+                fill(0.18f * w, navY, 0.18f * w, 0.18f * navH, 1f * k, t.accent)
+                tabs(t.accent, t.navFgDim)
+            }
             LookStyle.Aeri -> {
                 fill(0.2f * w, navY, 0.6f * w, navH, navR, t.navBg)
                 fill(0.242f * w, navY + 0.16f * navH, 0.252f * w, 0.68f * navH, navR, t.navSel)

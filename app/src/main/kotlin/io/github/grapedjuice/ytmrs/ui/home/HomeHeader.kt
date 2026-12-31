@@ -1,40 +1,59 @@
 package io.github.grapedjuice.ytmrs.ui.home
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import io.github.grapedjuice.ytmrs.R
-import androidx.compose.ui.unit.em
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.runtime.getValue
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.ui.AppModel
 import io.github.grapedjuice.ytmrs.ui.AvatarButton
+import io.github.grapedjuice.ytmrs.ui.LocalLook
+import io.github.grapedjuice.ytmrs.ui.LocalSpec
 import io.github.grapedjuice.ytmrs.ui.LocalUi
+import io.github.grapedjuice.ytmrs.ui.LookStyle
 import io.github.grapedjuice.ytmrs.ui.OfflineNotice
 import io.github.grapedjuice.ytmrs.ui.Route
+import io.github.grapedjuice.ytmrs.ui.SettingsPage
 import io.github.grapedjuice.ytmrs.ui.Tab
 import io.github.grapedjuice.ytmrs.ui.Ytm
+import io.github.grapedjuice.ytmrs.ui.ayana.kanjiBadge
 import io.github.grapedjuice.ytmrs.ui.lookSpacing
 import io.github.grapedjuice.ytmrs.ui.lookWeight
+import io.github.grapedjuice.ytmrs.ui.tight
+import java.util.Calendar
 
-/** The app's name and the account's picture. */
+/** The app's name, editorial Japanese greeting, theme badge, and account/settings button. */
 internal val headerSection = HomeSection { feed ->
     val model = feed.model
     item { Header(model) }
@@ -53,24 +72,89 @@ internal val offlineSection = HomeSection { feed ->
 @Composable
 private fun Header(model: AppModel) {
     val ui = LocalUi.current
+    val style = LocalSpec.current.style
+    val look = LocalLook.current
     val refresh = stringResource(R.string.home_refresh)
+    val greetingRes = remember { greetingForHour(Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) }
+    val greeting = stringResource(greetingRes)
+
     Row(
-        Modifier.statusBarsPadding().fillMaxWidth().heightIn(min = 52.dp).padding(start = 16.dp, end = 10.dp),
+        Modifier.statusBarsPadding().fillMaxWidth().heightIn(min = 56.dp).padding(start = 16.dp, end = 10.dp, top = 4.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Logo()
-        Spacer(Modifier.width(10.dp))
-        Text(
-            stringResource(R.string.app_name), color = Ytm.text, fontSize = 21.sp, fontWeight = lookWeight(FontWeight.ExtraBold), letterSpacing = lookSpacing((-0.03).em),
-            // What a pull does, for those who can't pull.
+        Logo(style)
+        Spacer(Modifier.width(12.dp))
+        Column(
             modifier = Modifier.weight(1f).semantics { customActions = listOf(CustomAccessibilityAction(refresh) { model.refreshHome() }) },
-        )
+            verticalArrangement = Arrangement.spacedBy(1.dp),
+        ) {
+            if (style.isAyana) {
+                Text(
+                    "今夜の選曲 · $greeting",
+                    color = Ytm.accentText,
+                    style = tight(11.sp, FontWeight.SemiBold, letterSpacing = 0.04.em),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Text(
+                stringResource(R.string.app_name),
+                color = Ytm.text,
+                fontSize = 21.sp,
+                fontWeight = lookWeight(FontWeight.ExtraBold),
+                letterSpacing = lookSpacing((-0.03).em),
+                maxLines = 1,
+            )
+        }
+        if (style.isAyana) {
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(if (style == LookStyle.Walkman) 6.dp else 999.dp))
+                    .background(Ytm.accentSoft)
+                    .border(1.dp, Ytm.line2, RoundedCornerShape(if (style == LookStyle.Walkman) 6.dp else 999.dp))
+                    .clickable { ui.go(Route.Settings(SettingsPage.Theme)) }
+                    .padding(horizontal = 9.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                if (style == LookStyle.Sakura && look.sakuraCharacter) {
+                    Image(
+                        painterResource(R.drawable.ghost),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.size(16.dp).clip(CircleShape),
+                    )
+                }
+                Text(style.kanjiBadge, color = Ytm.accentText, style = tight(11.5.sp, FontWeight.Bold))
+            }
+            Spacer(Modifier.width(6.dp))
+        }
         AvatarButton(model) { ui.go(Route.Settings()) }
     }
 }
 
-/** The app's ghost. */
+private fun greetingForHour(hour: Int): Int = when (hour) {
+    in 5..10 -> R.string.home_greeting_morning
+    in 11..14 -> R.string.home_greeting_afternoon
+    in 15..18 -> R.string.home_greeting_evening
+    else -> R.string.home_greeting_night
+}
+
+/** Ayana's original character emblem in a crisp circular frame. */
 @Composable
-private fun Logo() {
-    Image(painterResource(R.drawable.ghost), contentDescription = null, modifier = Modifier.size(32.dp))
+private fun Logo(style: LookStyle) {
+    val shape = if (style == LookStyle.Walkman) RoundedCornerShape(8.dp) else CircleShape
+    Box(
+        Modifier
+            .size(36.dp)
+            .clip(shape)
+            .border(1.5.dp, if (style.isAyana) Ytm.accent.copy(alpha = 0.7f) else Ytm.line, shape),
+    ) {
+        Image(
+            painterResource(R.drawable.ghost),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.matchParentSize(),
+        )
+    }
 }

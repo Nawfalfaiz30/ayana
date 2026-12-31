@@ -293,10 +293,10 @@ private fun Hero(page: ArtistPage?, loading: Boolean, arrival: Cascade, name: St
                 val press = remember { MutableInteractionSource() }
                 // In Material You it is the box that the floating Play is.
                 val drawn = when (LocalSpec.current.style) {
-                    LookStyle.Aeri -> Modifier.easedShadow(CircleShape, radius = 24.dp, spread = (-12).dp, offset = DpOffset(0.dp, 12.dp), playShadow())
-                        .clip(CircleShape).tokenBackground(theme) { it.accent }
                     LookStyle.Material -> Modifier.clip(RoundedCornerShape(16.dp)).tokenBackground(theme) { it.accent }
                     LookStyle.Glass -> Modifier.glassPane(CircleShape, press) { it.accent }
+                    else -> Modifier.easedShadow(CircleShape, radius = 24.dp, spread = (-12).dp, offset = DpOffset(0.dp, 12.dp), playShadow())
+                        .clip(CircleShape).tokenBackground(theme) { it.accent }
                 }
                 Box(
                     Modifier.onPlaced { playAnchor.target = it }.size(48.dp).then(drawn)

@@ -151,6 +151,7 @@ internal val settingEntries: List<SettingEntry> = listOf(
     SettingEntry(SettingsPage.Theme, R.string.set_theme, "appearance"),
     SettingEntry(SettingsPage.Theme, R.string.look_mode, "dark light system black amoled night day", or = R.string.grp_look),
     SettingEntry(SettingsPage.Theme, R.string.color_source, "accent album art cover wallpaper material you dynamic colors"),
+    SettingEntry(SettingsPage.Theme, R.string.color_theme_own, "signature theme palette yozora sakura walkman accent", under = R.string.color_source, or = R.string.color_source),
     SettingEntry(SettingsPage.Theme, R.string.color_wallpaper, "material you monet dynamic colors accent source", under = R.string.color_source, or = R.string.color_source),
     SettingEntry(SettingsPage.Theme, R.string.color_cover, "default aeri accent cover dynamic colors source", under = R.string.color_source),
     SettingEntry(SettingsPage.Theme, R.string.color_fixed, "pick own red accent colors source", under = R.string.color_source),
@@ -167,6 +168,9 @@ internal val settingEntries: List<SettingEntry> = listOf(
     SettingEntry(SettingsPage.Theme, R.string.theme_custom_hex, "hex color code custom accent fixed"),
     SettingEntry(SettingsPage.Theme, R.string.theme_export_json, "export share save json theme look backup file"),
     SettingEntry(SettingsPage.Theme, R.string.theme_import_json, "import load json theme look restore file"),
+    SettingEntry(SettingsPage.Theme, R.string.ayana_visualizer, "visualizer spectrum equalizer bars audio wave real time"),
+    SettingEntry(SettingsPage.Theme, R.string.ayana_sakura_character, "sakura glass anime character emblem header accent"),
+    SettingEntry(SettingsPage.Theme, R.string.ayana_desk_keep_on, "desk stand horizontal landscape ambient keep screen awake on"),
 
     // Motion
     SettingEntry(SettingsPage.Motion, R.string.animation_speed, "animations faster slower off"),

@@ -62,6 +62,9 @@ class SoundAudioProcessor(private val params: SoundParams) : BaseAudioProcessor(
     override fun queueInput(inputBuffer: ByteBuffer) {
         if (!inputBuffer.hasRemaining()) return
         val c = chain ?: return
+        if (format != AudioProcessor.AudioFormat.NOT_SET) {
+            AudioSpectrum.feed(inputBuffer, format.sampleRate, format.channelCount, format.encoding == C.ENCODING_PCM_FLOAT)
+        }
         if (params.levels() != levels) turnUp(now = false)
         val out = replaceOutputBuffer(c.room(inputBuffer.remaining()))
         c.process(inputBuffer, out)
@@ -78,5 +81,6 @@ class SoundAudioProcessor(private val params: SoundParams) : BaseAudioProcessor(
     override fun onReset() {
         chain = null
         format = AudioProcessor.AudioFormat.NOT_SET
+        AudioSpectrum.reset()
     }
 }

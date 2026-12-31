@@ -78,6 +78,8 @@ import io.github.grapedjuice.ytmrs.ui.LookStyle
 import io.github.grapedjuice.ytmrs.ui.MiniPlayer
 import io.github.grapedjuice.ytmrs.ui.Ui
 import io.github.grapedjuice.ytmrs.ui.Ytm
+import io.github.grapedjuice.ytmrs.ui.ayana.navRailTotalWidth
+import io.github.grapedjuice.ytmrs.ui.ayana.rememberIsLandscape
 import io.github.grapedjuice.ytmrs.ui.axisDrags
 import io.github.grapedjuice.ytmrs.ui.glass.GLASS_GONE
 import io.github.grapedjuice.ytmrs.ui.glass.GlassMini
@@ -220,6 +222,8 @@ internal fun PlayerSheet(ui: Ui, state: PlayerState, queue: QueueView, geo: Play
     val solidFrom = if (glass) GLASS_GONE else 0f
     // Material tells the bar from the page by its color alone.
     val lined = LocalSpec.current.style != LookStyle.Material
+    val landscape = rememberIsLandscape()
+    val railOffset = if (landscape) navRailTotalWidth() else 0.dp
     Box(
         Modifier.fillMaxSize().onSizeChanged { geo.screen = it }
             // The cut is the shape: the rest of the screen neither shows it nor gives it touches.
@@ -264,8 +268,8 @@ internal fun PlayerSheet(ui: Ui, state: PlayerState, queue: QueueView, geo: Play
         }
         // The mini player's place, over the tabs and the gap between them: never wider than 480.
         Box(
-            Modifier.align(Alignment.BottomCenter).widthIn(max = 504.dp).fillMaxWidth()
-                .navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = DOCK_DROP + 8.dp)
+            Modifier.align(Alignment.BottomCenter).padding(start = railOffset).widthIn(max = 504.dp).fillMaxWidth()
+                .navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = if (landscape) 8.dp else DOCK_DROP + 8.dp)
                 .onGloballyPositioned { geo.bar = Rect(it.positionInParent(), it.size.toSize()) },
         ) {
             PlacedWhile(
@@ -284,7 +288,7 @@ internal fun PlayerSheet(ui: Ui, state: PlayerState, queue: QueueView, geo: Play
                 },
             ) { MiniPlayer(state, queue, ui, geo) }
         }
-        if (stage != null && full == null) {
+        if (stage != null && full == null && !landscape) {
             // A moving cover is a view, which would keep the swipe under it from its touches.
             PlacedWhile({ flying }, Modifier.sharedTouches(Unit) {}) { stage() }
         }

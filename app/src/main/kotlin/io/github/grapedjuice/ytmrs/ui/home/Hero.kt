@@ -385,11 +385,11 @@ private fun HeroPlay(title: String, playing: Boolean, busy: Boolean, cover: Back
     val theme = Ytm.theme
     val style = LocalSpec.current.style
     val drawn = when (style) {
-        LookStyle.Aeri -> Modifier.indication(press, PressScale)
-            .dropShadow(CircleShape, Shadow(radius = 22.dp, spread = (-8).dp, color = Ytm.shadow(0.55f), offset = DpOffset(0.dp, 10.dp)))
-            .clip(CircleShape).tokenBackground(theme) { it.accent }
         LookStyle.Material -> Modifier.clip(playShape(playing)).tokenBackground(theme) { it.accent }.indication(press, LocalIndication.current)
         LookStyle.Glass -> Modifier.coverGlass(cover, press)
+        else -> Modifier.indication(press, PressScale)
+            .dropShadow(CircleShape, Shadow(radius = 22.dp, spread = (-8).dp, color = Ytm.shadow(0.55f), offset = DpOffset(0.dp, 10.dp)))
+            .clip(CircleShape).tokenBackground(theme) { it.accent }
     }
     val ink = if (style == LookStyle.Glass) Color.White else Ytm.onAccent
     Box(

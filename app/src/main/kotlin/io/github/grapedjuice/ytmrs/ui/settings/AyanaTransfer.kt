@@ -151,6 +151,9 @@ internal object AyanaTransferCodec {
             put("moves", look.moves)
             put("dimBright", look.dimBright)
             put("playerCover", look.playerCover.name)
+            put("visualizer", look.visualizer)
+            put("sakuraCharacter", look.sakuraCharacter)
+            put("deskStandKeepOn", look.deskStandKeepOn)
         }
         return PrettyJson.encodeToString(kotlinx.serialization.json.JsonObject.serializer(), obj)
     }
@@ -173,6 +176,9 @@ internal object AyanaTransferCodec {
             moves = root["moves"].bool ?: base.moves,
             dimBright = root["dimBright"].bool ?: base.dimBright,
             playerCover = root["playerCover"].str?.let { c -> PlayerCover.entries.firstOrNull { it.name == c } } ?: base.playerCover,
+            visualizer = root["visualizer"].bool ?: base.visualizer,
+            sakuraCharacter = root["sakuraCharacter"].bool ?: base.sakuraCharacter,
+            deskStandKeepOn = root["deskStandKeepOn"].bool ?: base.deskStandKeepOn,
         )
     }.getOrNull()
 

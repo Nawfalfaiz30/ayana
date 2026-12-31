@@ -60,4 +60,61 @@
     <string name="toast_theme_exported">Tema diekspor</string>
     <string name="toast_theme_imported">Tema diimpor</string>
     <string name="toast_theme_import_failed">Gagal membaca JSON tema</string>
+
+    <!-- v2.0.0: 3 Japanese Anime Themes & Visual Settings -->
+    <string name="look_yozora">Yozora Hi-Fi</string>
+    <string name="look_yozora_detail">Indigo malam dan ametis lembut bergaya light novel Jepang, dengan kertas Washi hangat di mode Terang.</string>
+    <string name="look_sakura">Sakura Glass</string>
+    <string name="look_sakura_detail">Ungu senja dan kelopak sakura dengan permukaan kaca lembut serta aksen karakter opsional.</string>
+    <string name="look_walkman">Walkman Disc</string>
+    <string name="look_walkman_detail">Sudut metalik Hi-Fi Jepang yang tegas, aksen LED amber, dan piringan CD berputar di Sedang Diputar.</string>
+    <string name="color_theme_own">Khas tema</string>
+    <string name="color_theme_own_detail">Pertahankan palet aksen terkurasi milik tema Jepang yang dipilih.</string>
+
+    <string name="grp_ayana_visual">Visual &amp; atmosfer Ayana</string>
+    <string name="ayana_visualizer">Visualizer spektrum real-time</string>
+    <string name="ayana_visualizer_detail">Tampilkan bilah spektrum 24-pita minimalis di Sedang Diputar dan Mode Meja.</string>
+    <string name="ayana_sakura_character">Aksen karakter Sakura Glass</string>
+    <string name="ayana_sakura_character_detail">Tampilkan emblem karakter halus Ayana pada tajuk tema Sakura Glass.</string>
+    <string name="ayana_desk_keep_on">Layar tetap aktif di Mode Meja</string>
+    <string name="ayana_desk_keep_on_detail">Cegah layar padam otomatis saat Mode Meja lanskap sedang terbuka.</string>
+
+    <!-- v2.0.0: Home editorial greeting & Tag mixes -->
+    <string name="home_greeting_morning">Selamat pagi</string>
+    <string name="home_greeting_afternoon">Selamat siang</string>
+    <string name="home_greeting_evening">Selamat sore</string>
+    <string name="home_greeting_night">Sesi dengar malam</string>
+    <string name="home_tag_mix_title">Mix tag pribadi</string>
+    <string name="home_tag_mix_tap">Ketuk untuk acak instan</string>
+
+    <!-- v2.0.0: Landscape, Desk Stand & Quick Player Controls -->
+    <string name="nav_settings">Setelan</string>
+    <string name="desk_stand">Mode Meja</string>
+    <string name="desk_stand_hint">Ketuk di mana saja untuk keluar dari Mode Meja</string>
+    <string name="ab_loop_short">Loop A-B</string>
+    <string name="ab_loop_active">A-B %1$s–%2$s</string>
+    <string name="ab_loop_start_only">A %1$s…</string>
+    <string name="sleep_short">Tidur</string>
+
+    <!-- v2.0.0: 3-Layer Japanese Lyrics chips -->
+    <string name="lyrics_layer_original">Kanji / Asli</string>
+    <string name="lyrics_layer_romaji">Romaji</string>
+    <string name="lyrics_layer_translation">Terjemahan</string>
+
+    <!-- v2.0.0: Personal Tags & Instant Mix -->
+    <string name="lib_tags">Tag pribadi</string>
+    <string name="tag_song">Tag pribadi</string>
+    <string name="tag_sheet_title">Tag pribadi</string>
+    <string name="tag_sheet_subtitle">Pasang tag suasana atau genre untuk membuat mix acak satu ketukan.</string>
+    <string name="tag_new_hint">Buat tag baru…</string>
+    <string name="tag_add">Tambah</string>
+    <string name="tag_mix_play">Mix instan</string>
+    <string name="tag_empty">Belum ada lagu bertag. Buka menu lagu mana saja lalu pilih Tag pribadi.</string>
+    <string name="toast_tag_added">Ditandai ke %1$s</string>
+    <string name="toast_tag_removed">Tag %1$s dihapus</string>
+    <string name="toast_tag_mix_empty">Belum ada lagu bertag %1$s</string>
+    <string name="toast_tag_mix_playing">Mengacak %1$s (%2$d)</string>
+
+    <!-- v2.0.0: Widget Obi Strip -->
+    <string name="widget_obi_playing">再生中</string>
 </resources>

@@ -109,7 +109,7 @@ class ClipLookTest : OfflineScreens() {
     fun forget() = forgetClip()
 
     /** The app with [cover] playing, its accent the cover's own or [fixed]. */
-    private fun open(fixed: AccentChoice? = null) {
+    private fun open(fixed: AccentChoice? = AccentChoice.Cover) {
         app(signedIn = false, downloads = false)
         until("The look was not read") { model.look.look.value != null }
         model.look.setAccent(fixed)

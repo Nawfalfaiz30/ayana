@@ -15,6 +15,7 @@ import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.innertube.Track
 import io.github.grapedjuice.ytmrs.innertube.episode
 import io.github.grapedjuice.ytmrs.player.DownloadStatus
+import io.github.grapedjuice.ytmrs.ui.ayana.tagSongMenuItem
 import io.github.grapedjuice.ytmrs.ui.home.pinSongItem
 import io.github.grapedjuice.ytmrs.ui.np.PlayerMenuRows
 import kotlin.math.roundToInt
@@ -75,6 +76,7 @@ internal val songMenuItems: List<SongMenuItem> = listOf(
     selectSongItem,
     SongMenuItem(100) { ui, track, _ -> DownloadMenuItem(ui, track) },
     pinSongItem,
+    tagSongMenuItem,
     SongMenuItem(110, MenuPart.Away, show = { ui, track, _ -> track.uploadEntity != null && ui.library.signedIn }) { ui, track, _ ->
         MenuItem(Icons.Trash, stringResource(R.string.delete_upload)) { ui.closeSheet(); ui.deleteUpload(track) }
     },

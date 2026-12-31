@@ -3,6 +3,7 @@ package io.github.grapedjuice.ytmrs.ui
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.clickable
@@ -241,9 +242,11 @@ fun PillButton(label: String, onClick: () -> Unit, background: Color = Ytm.surfa
         val shape = Ytm.corners.button(16)
         val style = LocalSpec.current.style
         val drawn = when (style) {
-            LookStyle.Aeri -> Modifier.clip(shape).background(background).indication(press, LocalIndication.current)
             LookStyle.Material -> Modifier.materialTonal(shape, press)
             LookStyle.Glass -> Modifier.glassPane(shape, press) { background }
+            else -> Modifier.clip(shape).background(background)
+                .then(if (style.isAyana) Modifier.border(1.dp, Ytm.line, shape) else Modifier)
+                .indication(press, LocalIndication.current)
         }
         Box(
             Modifier.heightIn(min = 32.dp).then(drawn).padding(horizontal = padding, vertical = 6.dp),

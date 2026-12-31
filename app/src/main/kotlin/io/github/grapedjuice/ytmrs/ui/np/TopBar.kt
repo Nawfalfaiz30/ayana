@@ -1,13 +1,17 @@
 package io.github.grapedjuice.ytmrs.ui.np
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
@@ -15,7 +19,11 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,9 +62,13 @@ import io.github.grapedjuice.ytmrs.player.Sleep
 import io.github.grapedjuice.ytmrs.player.SourceKind
 import io.github.grapedjuice.ytmrs.player.YtmServices
 import io.github.grapedjuice.ytmrs.ui.Icons
+import io.github.grapedjuice.ytmrs.ui.LocalLook
+import io.github.grapedjuice.ytmrs.ui.LocalSpec
+import io.github.grapedjuice.ytmrs.ui.LookStyle
 import io.github.grapedjuice.ytmrs.ui.Route
 import io.github.grapedjuice.ytmrs.ui.Ui
 import io.github.grapedjuice.ytmrs.ui.Ytm
+import io.github.grapedjuice.ytmrs.ui.ayana.obiLabel
 import io.github.grapedjuice.ytmrs.ui.glass.isGlass
 import io.github.grapedjuice.ytmrs.ui.glass.playerGlass
 import io.github.grapedjuice.ytmrs.ui.minTouchTarget
@@ -105,18 +117,48 @@ internal fun TopBar(state: PlayerState, ui: Ui, queue: QueueView, overCover: Boo
             )
         } else Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             val s = source
-            val label = when (s?.kind) {
-                SourceKind.Playlist -> R.string.playing_from_playlist
-                SourceKind.Album -> R.string.playing_from_album
-                SourceKind.Radio -> R.string.playing_from_radio
-                SourceKind.Artist -> R.string.playing_from_artist
-                SourceKind.Songs -> R.string.playing_from
-                null -> R.string.now_playing
+            val style = LocalSpec.current.style
+            val look = LocalLook.current
+            if (style.isAyana && s == null) {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(if (style == LookStyle.Walkman) 6.dp else 999.dp))
+                        .background(Ytm.accentSoft)
+                        .border(1.dp, Ytm.line2, RoundedCornerShape(if (style == LookStyle.Walkman) 6.dp else 999.dp))
+                        .padding(horizontal = 10.dp, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    if (style == LookStyle.Sakura && look.sakuraCharacter) {
+                        Image(
+                            painterResource(R.drawable.ghost),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.size(14.dp).clip(CircleShape),
+                        )
+                    }
+                    Text(
+                        style.obiLabel,
+                        color = if (overCover) Color.White else Ytm.accentText,
+                        style = overline.copy(letterSpacing = 0.08.em),
+                        maxLines = 1,
+                    )
+                }
+            } else {
+                val label = when (s?.kind) {
+                    SourceKind.Playlist -> R.string.playing_from_playlist
+                    SourceKind.Album -> R.string.playing_from_album
+                    SourceKind.Radio -> R.string.playing_from_radio
+                    SourceKind.Artist -> R.string.playing_from_artist
+                    SourceKind.Songs -> R.string.playing_from
+                    null -> R.string.now_playing
+                }
+                val prefix = if (style.isAyana) "再生中 · " else ""
+                Text(
+                    prefix + stringResource(label).uppercase(LocalConfiguration.current.locales[0]), color = small, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.09.em, maxLines = 1, style = overline,
+                )
             }
-            Text(
-                stringResource(label).uppercase(LocalConfiguration.current.locales[0]), color = small, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.09.em, maxLines = 1, style = overline,
-            )
             if (s != null && state.mediaId != null) {
                 // The album, playlist or artist it plays from opens its page.
                 val route = s.browseId?.let { id ->

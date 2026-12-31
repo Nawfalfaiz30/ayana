@@ -206,10 +206,10 @@ internal fun MenuRound(icon: ImageVector, label: String, enabled: Boolean = true
     ) {
         val look = LocalSpec.current.style
         val face = when (look) {
-            LookStyle.Aeri -> Modifier.size(46.dp).clip(CircleShape).background(Ytm.surface2)
             // As wide as its column has room for.
             LookStyle.Material -> Modifier.padding(horizontal = 4.dp).fillMaxWidth().height(48.dp).clip(morphing(press, rest = 24.dp, held = 12.dp)).background(Ytm.chipSelBg)
             LookStyle.Glass -> Modifier.size(46.dp).glassPane(CircleShape, press) { it.surface2 }
+            else -> Modifier.size(46.dp).clip(CircleShape).background(Ytm.surface2)
         }
         val ink = if (look == LookStyle.Material) Ytm.chipSelFg else Ytm.text
         Box(
@@ -247,13 +247,13 @@ internal fun MenuToggle(icon: ImageVector, label: String, on: Boolean, modifier:
     val look = LocalSpec.current.style
     val base = modifier.heightIn(min = 48.dp).onPlaced { spot.at = it }
     val face = when (look) {
-        LookStyle.Aeri -> base.clip(Ytm.corners.panel(16)).background(if (on) Ytm.chipSelBg else Ytm.surface2)
         LookStyle.Material -> base.materialToggle(on, press)
         LookStyle.Glass -> base.glassPane(CircleShape, press) { if (on) it.chipSelBg else it.surface2 }
+        else -> base.clip(Ytm.corners.panel(16)).background(if (on) Ytm.chipSelBg else Ytm.surface2)
     }
     Row(
         face.drawBehind { if (light > 0f) drawRect(soft, alpha = light) }
-            .clickable(press, indication = if (look == LookStyle.Aeri) LocalIndication.current else null, onClick = onClick)
+            .clickable(press, indication = if (look == LookStyle.Aeri || look.isAyana) LocalIndication.current else null, onClick = onClick)
             .semantics { stateDescription = if (on) label else "" },
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,

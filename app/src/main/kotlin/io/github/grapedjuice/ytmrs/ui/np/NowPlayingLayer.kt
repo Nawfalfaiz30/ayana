@@ -35,6 +35,7 @@ import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
 import io.github.grapedjuice.ytmrs.player.PlayerState
 import io.github.grapedjuice.ytmrs.player.QueueView
 import io.github.grapedjuice.ytmrs.ui.CoverSwipe
+import io.github.grapedjuice.ytmrs.ui.LocalLook
 import io.github.grapedjuice.ytmrs.ui.LyricsFade
 import io.github.grapedjuice.ytmrs.ui.LyricsScreen
 import io.github.grapedjuice.ytmrs.ui.PreviewShown
@@ -42,6 +43,11 @@ import io.github.grapedjuice.ytmrs.ui.PreviewWhole
 import io.github.grapedjuice.ytmrs.ui.UNSEEN
 import io.github.grapedjuice.ytmrs.ui.Ui
 import io.github.grapedjuice.ytmrs.ui.Ytm
+import io.github.grapedjuice.ytmrs.ui.ayana.AyanaSpectrumBar
+import io.github.grapedjuice.ytmrs.ui.ayana.DeskStandOverlay
+import io.github.grapedjuice.ytmrs.ui.ayana.LandscapeNowPlaying
+import io.github.grapedjuice.ytmrs.ui.ayana.NowPlayingQuickStrip
+import io.github.grapedjuice.ytmrs.ui.ayana.rememberIsLandscape
 import io.github.grapedjuice.ytmrs.ui.blockPointers
 import io.github.grapedjuice.ytmrs.ui.coverSwipe
 import io.github.grapedjuice.ytmrs.ui.glass.GlassOver
@@ -102,15 +108,33 @@ internal fun NowPlayingLayer(
         val song = rememberSongLyrics(ui, queue, up = awake)
         if (awake) LyricsAhead(song, windowWidth())
         val lyr = ui.lyr
+        val landscape = rememberIsLandscape()
+        val look = LocalLook.current
         // Only at rest: kept while it flies, the cover would be recorded again in every frame.
         val resting by remember(ui) { derivedStateOf { ui.np.value >= 1f && ui.lyr.value == 0f } }
-        if (cover != null) {
+        if (cover != null && !landscape) {
             Box(Modifier.fillMaxSize().glassSource(coverUnder.takeIf { resting })) {
                 cover()
                 if (full != null) FullCoverLiquid(full, swipe, geo, ui)
             }
         }
         val overCover = if (full?.on == true && resting && under != null && coverUnder != null) rememberCombinedBackdrop(under, coverUnder) else under
+        if (landscape) {
+            GlassOver(under) {
+                LandscapeNowPlaying(
+                    ui = ui,
+                    state = state,
+                    queue = queue,
+                    song = song,
+                    awake = awake,
+                    modifier = Modifier.graphicsLayer {
+                        translationY = geo.top
+                        alpha = partsAlpha(p.value)
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
+                    },
+                )
+            }
+        } else {
         GlassOver(under) { Column(
             Modifier.fillMaxSize()
                 .graphicsLayer {
@@ -139,8 +163,12 @@ internal fun NowPlayingLayer(
                     )
                     Column(Modifier.padding(horizontal = 24.dp).fillMaxWidth().then(dim)) {
                         Meta(state, queue, ui, empty, song)
+                        if (look.visualizer) {
+                            Spacer(Modifier.height(8.dp))
+                            AyanaSpectrumBar(playing = state.isPlaying && awake, enabled = true, height = 18.dp)
+                        }
                         Spacer(
-                            Modifier.height(16.dp).onGloballyPositioned { gap ->
+                            Modifier.height(if (look.visualizer) 8.dp else 16.dp).onGloballyPositioned { gap ->
                                 root?.let { r -> if (r.isAttached) ui.npToastRoom = r.size.height - r.localPositionOf(gap, Offset.Zero).y }
                             },
                         )
@@ -161,7 +189,9 @@ internal fun NowPlayingLayer(
                         }
                     }
                     Column(Modifier.padding(horizontal = 24.dp)) {
-                        Spacer(Modifier.height(ROW_GAP))
+                        Spacer(Modifier.height(10.dp))
+                        NowPlayingQuickStrip(ui = ui, empty = empty, away = state.computer != null)
+                        Spacer(Modifier.height(8.dp))
                         Actions(ui, queue, empty, away = state.computer != null)
                         Spacer(Modifier.height(navInset + 14.dp))
                     }
@@ -217,6 +247,8 @@ internal fun NowPlayingLayer(
             val up by remember { derivedStateOf { p.value > 0.97f } }
             GlassOver(under) { LyricsScreen(ui, state, queue, song, shown = ui.lyricsOpen && up) }
         }
+        }
+        DeskStandOverlay(ui = ui, state = state, song = song)
     }
 }
 

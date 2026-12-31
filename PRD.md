@@ -285,7 +285,30 @@ Setiap rilis Ayana wajib melewati seluruh gerbang verifikasi berikut sebelum dis
 5. Hardening `SignInActivity.kt` + perapian Settings untuk layanan tanpa key.
 6. Pengujian penuh (`test`, `animalsnifferMain`, `lintDebug`), build APK release tertandatangani, dan verifikasi `aapt2`/`apksigner`.
 
-### Keputusan Cepat Sebelum Eksekusi Fase 1
-1. **`applicationId`:** pakai `app.ayana.music` (disarankan, netral jika suatu saat dibagikan ke teman) atau `id.nawfal.ayana`?
-2. **Ikon Ayana:** sudah dipilih dan terpasang (**Suzuhara Ayana Variasi B2**).
-3. **Scope eksekusi awal:** kerjakan **Fase 1 penuh (`v1.0.0-ayana`)** dulu, atau langsung gabung **Fase 1 + Fase 2** sekaligus?
+### Keputusan Final & Status Implementasi
+1. **`applicationId`:** `app.ayana.music` (netral dan kompatibel untuk update lintas versi).
+2. **Ikon Ayana:** karakter orisinal 100% **D3 (Twilight Note)** bergaya ilustrasi Light Novel Jepang (`docs/branding/ayana_icon_d3_master.png`), menggantikan konsep lama sepenuhnya agar bebas kemiripan karakter berhak cipta.
+3. **Desain Sistem Figma (`v2.0.0`):** `https://www.figma.com/design/1Qw12iD5cK4t5s0CFjb9Eu` (4 halaman: Design System & Tokens, Mobile Portrait, Landscape & Desk Stand, Widgets & Branding).
+
+---
+
+### Fase 4: Rombak Total UI/UX Anime Jepang, Mode Lanskap & 7 Fitur Utama (`v2.0.0`, Selesai 31 Desember 2026)
+
+- **3 Tema Jepang x 2 Mode (Gelap, Hitam OLED, Terang Washi/Dawn/Silver):**
+  - `Yozora Hi-Fi` (default): indigo malam & ametis (`#080B18` / `#11162C` / `#B983FF`) dan mode Terang `Washi Daylight` (`#F6F3EC` / `#FFFFFF` / `#7C3AED`).
+  - `Sakura Glass`: plum senja & kelopak sakura (`#120A1A` / `#F472B6`) dengan opsi aksen karakter opsional dan mode Terang `Sakura Dawn` (`#FDF6F9`).
+  - `Walkman Disc`: sudut tegas Hi-Fi Jepang (`#0E1014` / `#F59E0B`), piringan CD bundar berputar di Now Playing, dan mode Terang `Walkman Silver` (`#ECEEF2`).
+  - Tetap mempertahankan tampilan klasik (`Ayana`, `Material You`, `Liquid Glass`) pada baris kedua Setelan Tema.
+- **Mode Horizontal (Lanskap) & Mode Meja (Desk Stand):**
+  - Orientasi layar `MainActivity` dibuka (`unspecified`) dengan `configChanges` untuk transisi halus.
+  - Left Navigation Rail responsif (`AyanaNavRail` + `navRailTotalWidth()` aman terhadap poni kamera) untuk Beranda, Cari, Pustaka, Setelan, dan pemilih tema cepat.
+  - Split-Screen Now Playing 2 panel (kiri: sampul/CD + visualizer + seek A-B + transport + strip cepat; kanan: tab `Lirik 3-Lapis` | `Antrean`).
+  - `DeskStandOverlay`: layar ambient horizontal berjam besar live, tanggal, telemetri codec, sampul Obi Strip, kartu lirik 3 lapis aktif, dan visualizer penuh dengan opsi layar tetap aktif (`KeepScreenOn`).
+- **7 Fitur Baru Terintegrasi:**
+  1. Lirik 3-Lapis JP/AniSong (`LyricsLayerChips`: Asli/Kanji, Romaji, Terjemahan ID).
+  2. Mode Meja (Desk Stand) horizontal.
+  3. Loop A-B presisi dengan penanda rentang langsung di `SeekBar` dan tombol cepat di Now Playing.
+  4. Sleep Timer cepat dengan sisa waktu aktif di strip Now Playing dan fade-out.
+  5. Visualizer Spektrum Audio 24-pita real-time (`AudioSpectrum` langsung dari buffer PCM `SoundAudioProcessor`, tanpa izin tambahan, dapat dimatikan di Setelan Tema).
+  6. Tag Pribadi & Mix Instan (`PersonalTagStore`, menu `Tag pribadi` pada setiap lagu, tab `Tag pribadi` di Pustaka, dan strip `Mix tag pribadi` di Beranda).
+  7. Widget Home Screen bergaya Obi Strip CD Jepang (`widget_card.xml` 4x2 dan `widget_strip.xml` 4x1 mengikuti tema aktif Gelap/Terang).

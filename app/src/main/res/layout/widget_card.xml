@@ -36,8 +36,38 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:orientation="vertical"
-            android:padding="12dp">
+            android:orientation="horizontal">
+
+            <!-- Japanese CD Obi Strip along the left edge -->
+            <LinearLayout
+                android:id="@+id/widget_obi"
+                android:layout_width="24dp"
+                android:layout_height="match_parent"
+                android:background="#FFB983FF"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingVertical="8dp">
+
+                <TextView
+                    android:id="@+id/widget_obi_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:lineSpacingExtra="2dp"
+                    android:text="再\n生\n中"
+                    android:textColor="#FF101320"
+                    android:textSize="10sp"
+                    android:textStyle="bold"
+                    tools:ignore="HardcodedText" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:padding="12dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -167,6 +197,7 @@
                         android:importantForAccessibility="no"
                         android:src="@drawable/widget_next" />
                 </FrameLayout>
+            </LinearLayout>
             </LinearLayout>
         </LinearLayout>
     </FrameLayout>

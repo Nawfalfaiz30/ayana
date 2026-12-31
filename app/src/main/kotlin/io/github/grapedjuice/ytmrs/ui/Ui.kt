@@ -243,6 +243,19 @@ class Ui(
     val nowPlayingOpen: Boolean get() = np.targetValue > 0.5f && !npLeaving
     val lyricsOpen: Boolean get() = nowPlayingOpen && lyricsFade.isOpen
 
+    /** Horizontal ambient Desk Stand overlay over Now Playing. */
+    var deskStand by mutableStateOf(false)
+        private set
+
+    fun openDeskStand() {
+        if (!nowPlayingOpen) openNowPlaying()
+        deskStand = true
+    }
+
+    fun closeDeskStand() {
+        deskStand = false
+    }
+
     /**
      * With Reduce motion, Now Playing fades in and out in place instead of sliding: 0 hidden,
      * 1 shown. It stays 1 otherwise.
@@ -264,6 +277,7 @@ class Ui(
     }
 
     fun closeNowPlaying() {
+        deskStand = false
         val m = motion()
         if (m.still) {
             npLeaving = true

@@ -172,6 +172,9 @@ internal fun SeekBar(state: PlayerState, ui: Ui, visible: Boolean, compact: Bool
     }
     // What the sound is, for the phone's own player only: a computer or a speaker doesn't say.
     val services = YtmServices.get(LocalContext.current)
+    val abLoop by services.abRepeat.state.collectAsState()
+    val abStartFrac: Float? = abLoop?.takeIf { duration > 0 && state.computer == null }?.let { (it.start * 1000.0 / duration).toFloat().coerceIn(0f, 1f) }
+    val abEndFrac: Float? = abLoop?.end?.takeIf { duration > 0 && state.computer == null }?.let { (it * 1000.0 / duration).toFloat().coerceIn(0f, 1f) }
     val sounds by services.sound.collectAsState()
     val sound = sounds?.takeIf { state.computer == null && it.videoId == state.mediaId }
     // What stands between the times (Now Playing only) and opens what is known of the sound: without words of its own, just "Sound".
@@ -235,6 +238,8 @@ internal fun SeekBar(state: PlayerState, ui: Ui, visible: Boolean, compact: Bool
         more = Ytm.npText.copy(alpha = 0.24f),
         look = look,
         dot = !glass,
+        abStart = abStartFrac,
+        abEnd = abEndFrac,
     )
     Column {
         Box(
@@ -511,6 +516,9 @@ private fun Modifier.drawWithSeek(
     look: SeekLook,
     /** Whether the knob is drawn here, too. */
     dot: Boolean = true,
+    /** Optional A-B loop segment markers (0f..1f). */
+    abStart: Float? = null,
+    abEnd: Float? = null,
 ): Modifier = drawBehind {
         frame()
         val f = fraction()
@@ -536,6 +544,22 @@ private fun Modifier.drawWithSeek(
             clipRect(if (rtl) x else 0f, 0f, if (rtl) w else x, size.height) {
                 drawRoundRect(accent, Offset(0f, barTop), Size(w, barH), round)
             }
+        }
+        // A-B Loop highlight segment & crisp tick markers directly on the track.
+        if (abStart != null) {
+            val sx = if (rtl) w * (1f - abStart) else w * abStart
+            val tickW = 2.5f * dp
+            val tickH = barH + 8f * dp
+            val tickTop = cy - tickH / 2f
+            val markerColor = Color(0xFFF59E0B)
+            if (abEnd != null) {
+                val ex = if (rtl) w * (1f - abEnd) else w * abEnd
+                val left = minOf(sx, ex)
+                val segW = abs(ex - sx).coerceAtLeast(2f * dp)
+                drawRoundRect(markerColor.copy(alpha = 0.45f), Offset(left, barTop), Size(segW, barH), round)
+                drawRoundRect(markerColor, Offset(ex - tickW / 2f, tickTop), Size(tickW, tickH), CornerRadius(tickW / 2f))
+            }
+            drawRoundRect(markerColor, Offset(sx - tickW / 2f, tickTop), Size(tickW, tickH), CornerRadius(tickW / 2f))
         }
         if (!dot) return@drawBehind
         // Its shadow (0 2 8 at .35) keeps its edge on a pale bar.

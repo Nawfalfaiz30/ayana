@@ -183,6 +183,7 @@ internal fun MiniPlayer(state: PlayerState, queue: QueueView, ui: Ui, geo: Playe
     val wave = if (LocalSpec.current.style == LookStyle.Material) rememberSquiggle(waving = state.isPlaying, runs = false) else null
 
     val glass = isGlass()
+    val ayanaStyle = LocalSpec.current.style.isAyana
 
     // 60 tall, taller only when large text needs it (its lines are never cut).
     Box(
@@ -252,10 +253,15 @@ internal fun MiniPlayer(state: PlayerState, queue: QueueView, ui: Ui, geo: Playe
                 val left = if (moves) lineAlpha(ui.np.value) else 1f
                 if (left == 0f) return@drawWithContent
                 // On glass, whose ends are round, it is a little thicker and lies in the bar.
-                val inset = (if (glass) 28.dp else 16.dp).toPx()
+                // On Ayana themes, draw a crisp top-edge hairline progress bar matching the Japanese Hi-Fi layout.
+                val inset = (if (glass) 28.dp else if (ayanaStyle) 12.dp else 16.dp).toPx()
                 val h = (if (glass) 3.dp else 2.dp).toPx()
                 val w = size.width - 2 * inset
-                val top = size.height - h - (if (glass) 3.dp.toPx() else 0f) + if (moves) geo.lineDrop else 0f
+                val top = if (ayanaStyle) {
+                    if (moves) 0f else 0f
+                } else {
+                    size.height - h - (if (glass) 3.dp.toPx() else 0f) + if (moves) geo.lineDrop else 0f
+                }
                 val fraction = if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
                 if (wave != null) {
                     if (!empty) drawSquiggle(

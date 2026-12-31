@@ -64,9 +64,9 @@ private val AFLOAT = 8.dp
 @Composable
 @ReadOnlyComposable
 internal fun sheetScrim(): Float = when (LocalSpec.current.style) {
-    LookStyle.Aeri -> 0.5f
     LookStyle.Material -> 0.32f
     LookStyle.Glass -> if (Ytm.light) 0.2f else 0.3f
+    else -> if (Ytm.light) 0.32f else 0.5f
 }
 
 /** Round at the top; a short sheet of glass floats, so it is round all around. */
@@ -84,16 +84,18 @@ internal fun Modifier.sheetWidth(tall: Boolean): Modifier = when (LocalSpec.curr
     LookStyle.Aeri -> fillMaxWidth()
     LookStyle.Material -> widthIn(max = WIDEST).fillMaxWidth()
     LookStyle.Glass -> widthIn(max = WIDEST).then(if (tall) Modifier else Modifier.padding(start = AFLOAT, end = AFLOAT, bottom = AFLOAT)).fillMaxWidth()
+    else -> widthIn(max = WIDEST).fillMaxWidth()
 }
 
 /** What a sheet is made of, with its shadow; it cuts its content to [shape]. [clear] is for glass ([glass]). */
 @Composable
 internal fun Modifier.sheetFace(shape: RoundedCornerShape, tall: Boolean, clear: () -> Float = { 1f }): Modifier = when (LocalSpec.current.style) {
-    LookStyle.Aeri -> dropShadow(shape, Shadow(radius = 40.dp, color = Ytm.shadow(0.35f), offset = DpOffset(0.dp, (-10).dp)))
-        .blockPointers().clip(shape).background(Ytm.menu)
     LookStyle.Material -> dropShadow(shape, Shadow(radius = 8.dp, color = Ytm.shadow(0.4f), offset = DpOffset(0.dp, (-1).dp)))
         .blockPointers().clip(shape).background(Ytm.menu)
     LookStyle.Glass -> blockPointers().glassSheet(shape, tall, clear)
+    else -> dropShadow(shape, Shadow(radius = 40.dp, color = Ytm.shadow(0.35f), offset = DpOffset(0.dp, (-10).dp)))
+        .blockPointers().clip(shape).background(Ytm.menu)
+        .then(if (LocalSpec.current.style.isAyana) Modifier.border(1.dp, Ytm.line, shape) else Modifier)
 }
 
 /** The handle on top of a sheet, in the area that drags it. */
@@ -102,9 +104,9 @@ internal fun SheetHandle(drag: Modifier) {
     val style = LocalSpec.current.style
     Box(drag.fillMaxWidth().height(if (style == LookStyle.Material) 32.dp else 26.dp), contentAlignment = Alignment.Center) {
         val color = when (style) {
-            LookStyle.Aeri -> Ytm.faint.copy(alpha = 0.7f)
             LookStyle.Material -> Ytm.dim
             LookStyle.Glass -> Ytm.text.copy(alpha = 0.34f)
+            else -> Ytm.faint.copy(alpha = 0.7f)
         }
         val wide = if (style == LookStyle.Material) 32.dp else 36.dp
         Box(Modifier.width(wide).height(4.dp).clip(RoundedCornerShape(2.dp)).background(color))
@@ -179,12 +181,12 @@ internal fun SheetGroupTitle(text: String, modifier: Modifier = Modifier) {
  */
 @Composable
 internal fun Modifier.sheetAction(shape: Shape, filled: Boolean, press: InteractionSource, enabled: Boolean = true): Modifier = when (LocalSpec.current.style) {
-    // Not ready yet (a filled one): the plain button with its edge, so it is still seen.
-    LookStyle.Aeri -> clip(shape).background(if (filled && enabled) Ytm.accent else Ytm.surface2)
-        .then(if (filled && !enabled) Modifier.border(1.dp, Ytm.line2, shape) else Modifier)
-        .indication(press, LocalIndication.current)
     LookStyle.Material -> materialAction(filled, press, enabled)
     LookStyle.Glass -> glassPane(shape, press) { if (filled && enabled) it.accent else it.surface2 }
+    // Not ready yet (a filled one): the plain button with its edge, so it is still seen.
+    else -> clip(shape).background(if (filled && enabled) Ytm.accent else Ytm.surface2)
+        .then(if (filled && !enabled) Modifier.border(1.dp, Ytm.line2, shape) else Modifier)
+        .indication(press, LocalIndication.current)
 }
 
 @Composable
@@ -201,9 +203,9 @@ internal fun actionInk(filled: Boolean, enabled: Boolean = true): Color {
 /** A chip on a sheet, [on] or not. It shows the press of [press], as [sheetAction] does. */
 @Composable
 internal fun Modifier.sheetChip(shape: Shape, on: Boolean, press: InteractionSource): Modifier = when (LocalSpec.current.style) {
-    LookStyle.Aeri -> clip(shape).background(if (on) Ytm.chipSelBg else Ytm.surface2).indication(press, LocalIndication.current)
     LookStyle.Material -> materialChip(on, press)
     LookStyle.Glass -> glassPane(shape, press) { if (on) it.chipSelBg else it.surface2 }
+    else -> clip(shape).background(if (on) Ytm.chipSelBg else Ytm.surface2).indication(press, LocalIndication.current)
 }
 
 /**
@@ -212,9 +214,9 @@ internal fun Modifier.sheetChip(shape: Shape, on: Boolean, press: InteractionSou
  */
 @Composable
 internal fun Modifier.sheetField(shape: Shape, high: Dp, side: Dp, up: Dp = 0.dp, boxed: Boolean = false, typing: Boolean? = null): Modifier = when (LocalSpec.current.style) {
-    LookStyle.Aeri -> heightIn(min = high).clip(shape).background(Ytm.surface2).padding(horizontal = side, vertical = up)
     LookStyle.Material -> materialField(typing).padding(vertical = up)
     LookStyle.Glass -> heightIn(min = high).glassPane(shape) { if (boxed) it.surface else it.surface2 }.padding(horizontal = side, vertical = up)
+    else -> heightIn(min = high).clip(shape).background(Ytm.surface2).padding(horizontal = side, vertical = up)
 }
 
 /** A row to pick on a sheet: the picked one lies on a tonal box in the Material You look. The row's own padding at its sides is [sheetRowPad]. */

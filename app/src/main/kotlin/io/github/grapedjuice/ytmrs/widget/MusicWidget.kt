@@ -21,7 +21,9 @@ import io.github.grapedjuice.ytmrs.MainActivity
 import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.player.PlayingNow
 import io.github.grapedjuice.ytmrs.player.PlayingNowStore
+import io.github.grapedjuice.ytmrs.ui.LookMode
 import io.github.grapedjuice.ytmrs.ui.LookStyle
+import io.github.grapedjuice.ytmrs.ui.savedMode
 import io.github.grapedjuice.ytmrs.ui.savedStyle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -107,9 +109,10 @@ internal object Widgets {
 
     private fun push(context: Context, widgets: List<Pair<Int, Boolean>>, now: PlayingNow?, art: WidgetArt?) {
         val manager = AppWidgetManager.getInstance(context) ?: return
+        val style = savedStyle(context)
         val material = material(context)
-        val glass = savedStyle(context) == LookStyle.Glass
-        for ((id, card) in widgets) manager.updateAppWidget(id, if (now == null) empty(context, material) else views(context, now, art, look(context, manager, id, card), material, glass))
+        val glass = style == LookStyle.Glass
+        for ((id, card) in widgets) manager.updateAppWidget(id, if (now == null) empty(context, material) else views(context, now, art, look(context, manager, id, card), material, glass, style))
     }
 
     /** Whether the widgets have the wallpaper's colors instead of the cover's: in the Material You look, from Android 12 on. */
@@ -195,41 +198,88 @@ internal object Widgets {
         }
     }
 
-    private fun views(context: Context, now: PlayingNow, art: WidgetArt?, look: WidgetLook, material: Boolean, glass: Boolean): RemoteViews {
+    private fun views(context: Context, now: PlayingNow, art: WidgetArt?, look: WidgetLook, material: Boolean, glass: Boolean, style: LookStyle): RemoteViews {
         val colors = art?.colors ?: WidgetColors.plain
         val v = RemoteViews(context.packageName, if (look.card) card(material) else strip(material))
-        v.setInt(R.id.widget_back, "setColorFilter", if (glass) colors.calm else colors.back)
+        val ayanaTheme = if (!material && style.isAyana) ayanaWidgetPalette(context, style) else null
+        val bgTint = ayanaTheme?.bg ?: if (glass) colors.calm else colors.back
+        val accentTint = ayanaTheme?.accent ?: colors.accent
+        val onAccentTint = ayanaTheme?.onAccent ?: colors.onAccent
+        val fgTint = ayanaTheme?.text ?: Color.WHITE
+        val dimTint = ayanaTheme?.dim ?: Color.argb(204, 255, 255, 255)
+
+        v.setInt(R.id.widget_back, "setColorFilter", bgTint)
+        if (ayanaTheme != null) v.setViewVisibility(R.id.widget_shade, View.GONE)
         v.setOnClickPendingIntent(android.R.id.background, open(context))
         if (art != null) v.setImageViewBitmap(R.id.widget_cover, if (look.card) art.card else art.strip) else v.setImageViewResource(R.id.widget_cover, R.drawable.widget_no_cover)
         v.setTextViewText(R.id.widget_title, now.title)
         v.setTextViewText(R.id.widget_artist, now.artist)
         v.setViewVisibility(R.id.widget_artist, if (now.artist.isEmpty()) View.GONE else View.VISIBLE)
+        if (ayanaTheme != null) {
+            v.setTextColor(R.id.widget_title, fgTint)
+            v.setTextColor(R.id.widget_artist, dimTint)
+        }
 
-        v.setInt(R.id.widget_play_back, "setColorFilter", colors.accent)
-        v.setInt(R.id.widget_play_icon, "setColorFilter", colors.onAccent)
+        v.setInt(R.id.widget_play_back, "setColorFilter", accentTint)
+        v.setInt(R.id.widget_play_icon, "setColorFilter", onAccentTint)
         v.setImageViewResource(R.id.widget_play_icon, if (now.playing) R.drawable.widget_pause else R.drawable.widget_play)
         v.setContentDescription(R.id.widget_play, context.getString(if (now.playing) R.string.pause else R.string.play))
         v.setOnClickPendingIntent(R.id.widget_play, WidgetCommands.press(context, WidgetCommand.Toggle))
 
         v.setViewVisibility(R.id.widget_next, if (look.next) View.VISIBLE else View.GONE)
+        if (ayanaTheme != null) v.setInt(R.id.widget_next_icon, "setColorFilter", fgTint)
         v.setInt(R.id.widget_next_icon, "setImageAlpha", if (now.hasNext) 255 else 90)
         v.setOnClickPendingIntent(R.id.widget_next, WidgetCommands.press(context, WidgetCommand.Next))
 
         if (look.card) {
             v.setTextViewText(R.id.widget_album, now.album)
             v.setViewVisibility(R.id.widget_album, if (now.album.isEmpty() || !look.album) View.GONE else View.VISIBLE)
+            if (ayanaTheme != null) {
+                v.setTextColor(R.id.widget_album, dimTint)
+                v.setInt(R.id.widget_previous_icon, "setColorFilter", fgTint)
+            }
+            if (!material) {
+                v.setInt(R.id.widget_obi, "setBackgroundColor", accentTint)
+                v.setTextColor(R.id.widget_obi_text, onAccentTint)
+            }
             v.setOnClickPendingIntent(R.id.widget_previous, WidgetCommands.press(context, WidgetCommand.Previous))
             v.setViewVisibility(R.id.widget_like, if (look.like) View.VISIBLE else View.GONE)
             v.setImageViewResource(R.id.widget_like_icon, if (now.liked) PlayerR.drawable.ic_ctl_like_on else PlayerR.drawable.ic_ctl_like)
-            v.setInt(R.id.widget_like_icon, "setColorFilter", if (now.liked) colors.accent else Color.WHITE)
+            v.setInt(R.id.widget_like_icon, "setColorFilter", if (now.liked) accentTint else fgTint)
             v.setContentDescription(R.id.widget_like, context.getString(if (now.liked) PlayerR.string.ctl_unlike else PlayerR.string.ctl_like))
             v.setOnClickPendingIntent(R.id.widget_like, WidgetCommands.press(context, if (now.liked) WidgetCommand.Unlike else WidgetCommand.Like))
         } else {
-            v.setInt(R.id.widget_progress, "setColorFilter", colors.accent)
+            if (!material) v.setInt(R.id.widget_obi_trim, "setBackgroundColor", accentTint)
+            v.setInt(R.id.widget_progress, "setColorFilter", accentTint)
             v.setInt(R.id.widget_progress, "setImageLevel", level(now))
         }
         if (material && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) wallpaper(v, look, cover = art != null, liked = now.liked)
         return v
+    }
+
+    private data class AyanaWidgetPalette(val bg: Int, val accent: Int, val onAccent: Int, val text: Int, val dim: Int)
+
+    private fun ayanaWidgetPalette(context: Context, style: LookStyle): AyanaWidgetPalette {
+        val mode = savedMode(context)
+        val systemDark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val light = mode == LookMode.Light || (mode == LookMode.System && !systemDark)
+        return when (style) {
+            LookStyle.Yozora -> if (light) {
+                AyanaWidgetPalette(bg = 0xFFF6F3EC.toInt(), accent = 0xFF7C3AED.toInt(), onAccent = Color.WHITE, text = 0xFF161B33.toInt(), dim = 0xFF525A78.toInt())
+            } else {
+                AyanaWidgetPalette(bg = 0xFF11162C.toInt(), accent = 0xFFB983FF.toInt(), onAccent = 0xFF101320.toInt(), text = 0xFFF4F4F9.toInt(), dim = 0xFFB3B9D6.toInt())
+            }
+            LookStyle.Sakura -> if (light) {
+                AyanaWidgetPalette(bg = 0xFFFDF6F9.toInt(), accent = 0xFFDB2777.toInt(), onAccent = Color.WHITE, text = 0xFF2A1426.toInt(), dim = 0xFF6B4C65.toInt())
+            } else {
+                AyanaWidgetPalette(bg = 0xFF1E122B.toInt(), accent = 0xFFF472B6.toInt(), onAccent = 0xFF1B0C20.toInt(), text = 0xFFFAF4F8.toInt(), dim = 0xFFCBB6CF.toInt())
+            }
+            else -> if (light) { // Walkman
+                AyanaWidgetPalette(bg = 0xFFECEEF2.toInt(), accent = 0xFFD97706.toInt(), onAccent = Color.WHITE, text = 0xFF11141A.toInt(), dim = 0xFF4B5364.toInt())
+            } else {
+                AyanaWidgetPalette(bg = 0xFF171A21.toInt(), accent = 0xFFF59E0B.toInt(), onAccent = 0xFF101318.toInt(), text = 0xFFF1F3F6.toInt(), dim = 0xFFA7B0C0.toInt())
+            }
+        }
     }
 
     /** How far the song is, in the 10000 steps a clipped drawable has. */

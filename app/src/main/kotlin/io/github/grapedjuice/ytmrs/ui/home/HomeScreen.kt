@@ -36,6 +36,7 @@ import io.github.grapedjuice.ytmrs.ui.LocalContentFilter
 import io.github.grapedjuice.ytmrs.ui.LocalMotion
 import io.github.grapedjuice.ytmrs.ui.LocalUi
 import io.github.grapedjuice.ytmrs.ui.Ui
+import io.github.grapedjuice.ytmrs.ui.ayana.personalTagMixSection
 import io.github.grapedjuice.ytmrs.ui.cascade
 import io.github.grapedjuice.ytmrs.ui.distinctKeys
 import io.github.grapedjuice.ytmrs.ui.glass.underGlass
@@ -147,6 +148,7 @@ private val homeSections: List<HomeSection> = listOf(
     headerSection,
     offlineSection,
     chipsSection,
+    personalTagMixSection,
     statusSection,
     // Everything with a title, in the listener's order ([HomeParts]).
     partsSection,

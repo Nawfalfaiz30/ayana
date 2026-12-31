@@ -7,6 +7,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.core.content.edit
 import io.github.grapedjuice.ytmrs.R
+import io.github.grapedjuice.ytmrs.ui.ayana.ayanaSpec
 import io.github.grapedjuice.ytmrs.ui.glass.glassSpec
 import io.github.grapedjuice.ytmrs.ui.material.materialSpec
 import io.github.grapedjuice.ytmrs.widget.Widgets
@@ -51,8 +52,8 @@ sealed interface AccentChoice {
 data class Look(
     /** Not for [LookStyle.Aeri], which is always black. */
     val mode: LookMode = LookMode.Dark,
-    val style: LookStyle = LookStyle.Aeri,
-    /** Null is the look's own: the wallpaper's for Material You, the cover's for Aeri and Liquid Glass. */
+    val style: LookStyle = LookStyle.Yozora,
+    /** Null is the look's own: the wallpaper's for Material You, signature palette for Ayana looks, cover's for Aeri/Glass. */
     val accent: AccentChoice? = null,
     val rounding: Rounding = Rounding.Standard,
     val text: TextSize = TextSize.Standard,
@@ -66,6 +67,12 @@ data class Look(
     /** Clips are only looked for and loaded on Wi-Fi. */
     val clipsOnWifi: Boolean = true,
     val playerCover: PlayerCover = PlayerCover.Square,
+    /** Minimalist 24-band real-time audio spectrum visualizer in Now Playing and Desk Stand. */
+    val visualizer: Boolean = true,
+    /** Optional subtle Ayana character emblem accent in Sakura Glass headers. */
+    val sakuraCharacter: Boolean = false,
+    /** Keep the screen awake while horizontal Desk Stand ambient mode is open. */
+    val deskStandKeepOn: Boolean = true,
 )
 
 /** The accents to pick from when it is one color everywhere. */
@@ -122,6 +129,9 @@ class LookPrefs(context: Context) {
             animatedCovers = prefs.getBoolean(ANIMATED_COVERS, false),
             clipsOnWifi = prefs.getBoolean(CLIPS_ON_WIFI, true),
             playerCover = pick(PLAYER_COVER, PlayerCover.entries) ?: PlayerCover.Square,
+            visualizer = prefs.getBoolean(VISUALIZER, true),
+            sakuraCharacter = prefs.getBoolean(SAKURA_CHARACTER, false),
+            deskStandKeepOn = prefs.getBoolean(DESK_KEEP_ON, true),
         )
     }
 
@@ -158,6 +168,12 @@ class LookPrefs(context: Context) {
 
     fun setPlayerCover(cover: PlayerCover) = change { it.copy(playerCover = cover) }
 
+    fun setVisualizer(on: Boolean) = change { it.copy(visualizer = on) }
+
+    fun setSakuraCharacter(on: Boolean) = change { it.copy(sakuraCharacter = on) }
+
+    fun setDeskStandKeepOn(on: Boolean) = change { it.copy(deskStandKeepOn = on) }
+
     fun applyLook(next: Look) = change { next }
 
     private fun change(to: (Look) -> Look) {
@@ -193,6 +209,9 @@ class LookPrefs(context: Context) {
         putBoolean(ANIMATED_COVERS, look.animatedCovers)
         putBoolean(CLIPS_ON_WIFI, look.clipsOnWifi)
         putString(PLAYER_COVER, look.playerCover.name)
+        putBoolean(VISUALIZER, look.visualizer)
+        putBoolean(SAKURA_CHARACTER, look.sakuraCharacter)
+        putBoolean(DESK_KEEP_ON, look.deskStandKeepOn)
     }
 
     private fun <E : Enum<E>> pick(key: String, all: List<E>): E? = prefs.getString(key, null)?.let { name -> all.firstOrNull { it.name == name } }
@@ -212,6 +231,9 @@ class LookPrefs(context: Context) {
         const val ANIMATED_COVERS = "animated_covers"
         const val CLIPS_ON_WIFI = "animated_covers_wifi"
         const val PLAYER_COVER = "player_cover"
+        const val VISUALIZER = "ayana_visualizer"
+        const val SAKURA_CHARACTER = "ayana_sakura_character"
+        const val DESK_KEEP_ON = "ayana_desk_keep_on"
     }
 }
 
@@ -219,6 +241,12 @@ class LookPrefs(context: Context) {
 internal fun savedStyle(context: Context): LookStyle = LookStyle.of(
     try { context.applicationContext.getSharedPreferences("look", Context.MODE_PRIVATE).getString("style", null) } catch (_: ClassCastException) { null },
 )
+
+/** The light/dark mode that is picked, for widgets and external surfaces. */
+internal fun savedMode(context: Context): LookMode {
+    val raw = try { context.applicationContext.getSharedPreferences("look", Context.MODE_PRIVATE).getString("mode", null) } catch (_: ClassCastException) { null }
+    return LookMode.entries.firstOrNull { it.name == raw } ?: LookMode.Dark
+}
 
 /** "#rrggbb". */
 internal fun hex(rgb: Int): String = "#%06x".format(java.util.Locale.ROOT, rgb and 0xFFFFFF)
@@ -239,6 +267,7 @@ internal fun specOf(look: Look, systemDark: Boolean): ThemeSpec {
         LookMode.Black -> Tone.Black
     }
     val own = when (look.style) {
+        LookStyle.Yozora, LookStyle.Sakura, LookStyle.Walkman -> ayanaSpec(look.style, tone)
         LookStyle.Aeri -> aeriSpec
         LookStyle.Material -> materialSpec(look, tone)
         LookStyle.Glass -> glassSpec(look, tone)
@@ -280,5 +309,5 @@ private val GoogleSansFlex by lazy {
     )
 }
 
-/** The type of a look: Google's own for Material You, the phone's for the other two. */
-private fun fontOf(style: LookStyle): FontFamily? = if (style == LookStyle.Material) GoogleSansFlex else null
+/** The type of a look: Google Sans Flex for Ayana themes and Material You, system default for classic/glass. */
+private fun fontOf(style: LookStyle): FontFamily? = if (style == LookStyle.Material || style.isAyana) GoogleSansFlex else null

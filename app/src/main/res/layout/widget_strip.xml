@@ -37,9 +37,24 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="9dp"
-            android:paddingEnd="4dp">
+            android:orientation="horizontal">
+
+            <!-- Subtle Japanese Obi accent trim on the left edge -->
+            <ImageView
+                android:id="@+id/widget_obi_trim"
+                android:layout_width="5dp"
+                android:layout_height="match_parent"
+                android:background="#FFB983FF"
+                android:importantForAccessibility="no" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="9dp"
+                android:paddingEnd="4dp">
 
             <ImageView
                 android:id="@+id/widget_cover"
@@ -111,6 +126,7 @@
                     android:importantForAccessibility="no"
                     android:src="@drawable/widget_next" />
             </FrameLayout>
+            </LinearLayout>
         </LinearLayout>
 
         <FrameLayout

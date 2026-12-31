@@ -75,6 +75,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlin.math.ceil
 import kotlin.math.min
+import io.github.grapedjuice.ytmrs.ui.ayana.AyanaNavRail
+import io.github.grapedjuice.ytmrs.ui.ayana.navRailTotalWidth
+import io.github.grapedjuice.ytmrs.ui.ayana.rememberIsLandscape
 import io.github.grapedjuice.ytmrs.ui.glass.GlassBehind
 import io.github.grapedjuice.ytmrs.ui.glass.GlassOver
 import io.github.grapedjuice.ytmrs.ui.glass.GlassPage
@@ -344,6 +347,8 @@ private fun AppContent(model: AppModel, player: PlayerController, state: PlayerS
     }
 
     val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val landscape = rememberIsLandscape()
+    val railOffset = if (landscape) navRailTotalWidth() else 0.dp
     // What the Liquid Glass look's bars and sheets show of the screen; null in the other two.
     val glass = rememberGlassLayers()
     CompositionLocalProvider(
@@ -355,7 +360,7 @@ private fun AppContent(model: AppModel, player: PlayerController, state: PlayerS
             // While Now Playing covers them, the pages and the dock are hidden from screen readers too.
             val covered = Modifier.then(if (ui.nowPlayingOpen) Modifier.clearAndSetSemantics {} else Modifier)
             CompositionLocalProvider(LocalDockHeight provides dockHeight) {
-                Box(covered.nestedScroll(hideScroll).glassSource(glass?.pages)) {
+                Box(covered.padding(start = railOffset).nestedScroll(hideScroll).glassSource(glass?.pages)) {
                     // At a tab's first page: Back goes from one kind of result to all of them, then clears the search, then goes to Home.
                     val rootBack: () -> Unit = {
                         val searched = model.searched.value
@@ -390,15 +395,34 @@ private fun AppContent(model: AppModel, player: PlayerController, state: PlayerS
                 else -> null
             }
             StatusWash(list, theme)
+            if (landscape) {
+                AyanaNavRail(
+                    selected = tab,
+                    onSelectTab = { t ->
+                        if (nav.select(t)) {
+                            scope.launch {
+                                when (t) {
+                                    Tab.Home -> homeList.animateScrollToItem(0)
+                                    Tab.Search -> searchList.animateScrollToItem(0)
+                                    Tab.Library -> libraryList.animateScrollToItem(0)
+                                }
+                            }
+                        }
+                    },
+                    onOpenSettings = { ui.go(Route.Settings()) },
+                    onOpenTheme = { ui.go(Route.Settings(SettingsPage.Theme)) },
+                    modifier = Modifier.align(Alignment.CenterStart).then(covered),
+                )
+            }
             // While songs are being picked the page has its own bar here ([PickBar]): the dock goes down off the screen.
             val away = animateFloatAsState(if (ui.picking) 1f else 0f, LocalMotion.current.moveTween(260), label = "dockAway")
             // Where the mini player and Now Playing are, and all between: the player is one shape over the dock.
             val geo = remember(ui) {
-                PlayerGeometry({ ui.np.value }, dropped = { if (motion.value.still) 0f else ui.dockHide.value }, away = { away.value })
+                PlayerGeometry({ ui.np.value }, dropped = { if (motion.value.still || landscape) 0f else ui.dockHide.value }, away = { away.value })
             }
             SideEffect {
                 with(density) {
-                    geo.dropBy = DOCK_DROP.toPx()
+                    geo.dropBy = if (landscape) 0f else DOCK_DROP.toPx()
                     geo.awayBy = (DOCK_DROP + navInset + 24.dp).toPx()
                 }
             }
@@ -410,7 +434,7 @@ private fun AppContent(model: AppModel, player: PlayerController, state: PlayerS
             val navGone by remember { derivedStateOf { ui.dockHide.value > 0.999f } }
             Column(
                 // Never wider than 480 (it stays a pill in landscape and on tablets).
-                Modifier.align(Alignment.BottomCenter).widthIn(max = 504.dp).fillMaxWidth()
+                Modifier.align(Alignment.BottomCenter).padding(start = railOffset).widthIn(max = 504.dp).fillMaxWidth()
                     .onSizeChanged { dockHeight = with(density) { it.height.toDp() } }
                     .navigationBarsPadding().padding(bottom = 8.dp, start = 12.dp, end = 12.dp)
                     .graphicsLayer { translationY = away.value * (size.height + (navInset + 24.dp).toPx()) }
@@ -419,28 +443,30 @@ private fun AppContent(model: AppModel, player: PlayerController, state: PlayerS
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 // The bar only: what is on it is the player's, which lies over it.
-                Box(Modifier.graphicsLayer { if (!motion.value.still) translationY = ui.dockHide.value * DOCK_DROP.toPx() }.stepSpot(Spot.MiniPlayer)) {
+                Box(Modifier.graphicsLayer { if (!motion.value.still && !landscape) translationY = ui.dockHide.value * DOCK_DROP.toPx() }.stepSpot(Spot.MiniPlayer)) {
                     MiniBar(if (barHeight > 0f) with(density) { barHeight.toDp() } else 60.dp)
                 }
-                Spacer(Modifier.height(8.dp))
-                // Once faded out, the nav is not there to tap (or for a screen reader); its place is kept,
-                // and it is ready for when it comes back.
-                PlacedWhile({ !navGone }) {
-                    NavPill(
-                        tab,
-                        Modifier.graphicsLayer {
-                            val h = ui.dockHide.value
-                            alpha = 1f - h
-                            if (!motion.value.still) translationY = h * NAV_DROP.toPx()
-                        },
-                    ) { t ->
-                        // The shown tab picked again at its first page: back to the top.
-                        if (nav.select(t)) {
-                            scope.launch {
-                                when (t) {
-                                    Tab.Home -> homeList.animateScrollToItem(0)
-                                    Tab.Search -> searchList.animateScrollToItem(0)
-                                    Tab.Library -> libraryList.animateScrollToItem(0)
+                if (!landscape) {
+                    Spacer(Modifier.height(8.dp))
+                    // Once faded out, the nav is not there to tap (or for a screen reader); its place is kept,
+                    // and it is ready for when it comes back.
+                    PlacedWhile({ !navGone }) {
+                        NavPill(
+                            tab,
+                            Modifier.graphicsLayer {
+                                val h = ui.dockHide.value
+                                alpha = 1f - h
+                                if (!motion.value.still) translationY = h * NAV_DROP.toPx()
+                            },
+                        ) { t ->
+                            // The shown tab picked again at its first page: back to the top.
+                            if (nav.select(t)) {
+                                scope.launch {
+                                    when (t) {
+                                        Tab.Home -> homeList.animateScrollToItem(0)
+                                        Tab.Search -> searchList.animateScrollToItem(0)
+                                        Tab.Library -> libraryList.animateScrollToItem(0)
+                                    }
                                 }
                             }
                         }

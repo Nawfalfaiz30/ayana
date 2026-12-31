@@ -41,6 +41,7 @@ import java.util.concurrent.ConcurrentHashMap
 class YtmServices private constructor(context: Context) {
     internal val appContext: Context = context.applicationContext
     val localAudio: LocalAudioStore by lazy { LocalAudioStore(appContext) }
+    val personalTags: PersonalTagStore by lazy { PersonalTagStore(appContext) }
     val http: OkHttpClient = defaultHttpClient()
     val api: InnerTube = InnerTube(http, FileCache { File(context.filesDir, "ytmapi.json") })
 

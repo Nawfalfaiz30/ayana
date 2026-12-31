@@ -140,7 +140,7 @@ internal fun NavPill(selected: Tab, modifier: Modifier = Modifier, onSelect: (Ta
                     CornerRadius(22.dp.toPx() * corners.bar),
                 )
             }
-            .border(1.dp, Ytm.line, shape),
+            .border(1.dp, if (LocalSpec.current.style.isAyana) Ytm.line2 else Ytm.line, shape),
     ) {
         Row(Modifier.fillMaxSize().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             navItems.forEachIndexed { i, item -> NavTab(i, item, item.tab == selected, pos, labelWidths, fit.label, theme, onSelect) }

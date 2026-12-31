@@ -60,4 +60,61 @@
     <string name="toast_theme_exported">Theme exported</string>
     <string name="toast_theme_imported">Theme imported</string>
     <string name="toast_theme_import_failed">Could not read theme JSON</string>
+
+    <!-- v2.0.0: 3 Japanese Anime Themes & Visual Settings -->
+    <string name="look_yozora">Yozora Hi-Fi</string>
+    <string name="look_yozora_detail">Midnight indigo and soft amethyst inspired by Japanese light novels, with warm Washi paper in Light mode.</string>
+    <string name="look_sakura">Sakura Glass</string>
+    <string name="look_sakura_detail">Translucent plum twilight and sakura petals with airy frosted surfaces and optional character accent.</string>
+    <string name="look_walkman">Walkman Disc</string>
+    <string name="look_walkman_detail">Sharp Japanese Hi-Fi metallic edges, amber LED highlights, and a spinning circular CD cover in Now Playing.</string>
+    <string name="color_theme_own">Theme signature</string>
+    <string name="color_theme_own_detail">Keep the selected Japanese theme\'s curated accent palette.</string>
+
+    <string name="grp_ayana_visual">Ayana visual &amp; atmosphere</string>
+    <string name="ayana_visualizer">Real-time audio visualizer</string>
+    <string name="ayana_visualizer_detail">Show a minimalist 24-band live spectrum bar inside Now Playing and Desk Stand.</string>
+    <string name="ayana_sakura_character">Sakura Glass character accent</string>
+    <string name="ayana_sakura_character_detail">Show Ayana\'s subtle character emblem inside Sakura Glass headers.</string>
+    <string name="ayana_desk_keep_on">Keep screen awake in Desk Stand</string>
+    <string name="ayana_desk_keep_on_detail">Prevent the display from sleeping while horizontal Desk Stand ambient mode is open.</string>
+
+    <!-- v2.0.0: Home editorial greeting & Tag mixes -->
+    <string name="home_greeting_morning">Good morning</string>
+    <string name="home_greeting_afternoon">Good afternoon</string>
+    <string name="home_greeting_evening">Good evening</string>
+    <string name="home_greeting_night">Late night listening</string>
+    <string name="home_tag_mix_title">Personal tag mixes</string>
+    <string name="home_tag_mix_tap">Tap for instant shuffle</string>
+
+    <!-- v2.0.0: Landscape, Desk Stand & Quick Player Controls -->
+    <string name="nav_settings">Settings</string>
+    <string name="desk_stand">Desk Stand</string>
+    <string name="desk_stand_hint">Tap anywhere to exit Desk Stand</string>
+    <string name="ab_loop_short">A-B Loop</string>
+    <string name="ab_loop_active">A-B %1$s–%2$s</string>
+    <string name="ab_loop_start_only">A %1$s…</string>
+    <string name="sleep_short">Sleep</string>
+
+    <!-- v2.0.0: 3-Layer Japanese Lyrics chips -->
+    <string name="lyrics_layer_original">Kanji / Orig</string>
+    <string name="lyrics_layer_romaji">Romaji</string>
+    <string name="lyrics_layer_translation">Translate</string>
+
+    <!-- v2.0.0: Personal Tags & Instant Mix -->
+    <string name="lib_tags">Tags</string>
+    <string name="tag_song">Personal tags</string>
+    <string name="tag_sheet_title">Personal tags</string>
+    <string name="tag_sheet_subtitle">Attach custom mood or genre tags to build 1-tap instant mixes.</string>
+    <string name="tag_new_hint">Create new tag…</string>
+    <string name="tag_add">Add</string>
+    <string name="tag_mix_play">Instant mix</string>
+    <string name="tag_empty">No songs tagged yet. Open any song\'s menu and pick Personal tags.</string>
+    <string name="toast_tag_added">Tagged as %1$s</string>
+    <string name="toast_tag_removed">Removed tag %1$s</string>
+    <string name="toast_tag_mix_empty">No songs tagged with %1$s yet</string>
+    <string name="toast_tag_mix_playing">Shuffling %1$s (%2$d)</string>
+
+    <!-- v2.0.0: Widget Obi Strip -->
+    <string name="widget_obi_playing">再生中</string>
 </resources>

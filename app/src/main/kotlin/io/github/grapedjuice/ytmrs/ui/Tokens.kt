@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.sp
+import io.github.grapedjuice.ytmrs.ui.ayana.ayanaTokens
 import io.github.grapedjuice.ytmrs.ui.glass.glassTokens
 import io.github.grapedjuice.ytmrs.ui.material.MaterialPress
 import io.github.grapedjuice.ytmrs.ui.material.materialOnPage
@@ -143,6 +144,7 @@ object Palette {
 
     /** The tokens for a cover's colors, or the untinted ones when [cover] is null, in the look [spec]. */
     fun tokens(cover: CoverColors?, spec: ThemeSpec = ThemeSpec()): Tokens = when (spec.style) {
+        LookStyle.Yozora, LookStyle.Sakura, LookStyle.Walkman -> ayanaTokens(cover, spec)
         LookStyle.Aeri -> designTokens(cover, spec)
         LookStyle.Material -> materialTokens(cover, spec)
         LookStyle.Glass -> glassTokens(designTokens(cover, spec), spec)
@@ -245,6 +247,7 @@ object Palette {
      * [app]'s, in the look [spec]. The page keeps its accent and its text, which is made to read there where it doesn't.
      */
     fun onPage(own: Tokens, app: Tokens, spec: ThemeSpec): Tokens = when (spec.style) {
+        LookStyle.Yozora, LookStyle.Sakura, LookStyle.Walkman -> designOnPage(own, app, spec)
         LookStyle.Aeri -> designOnPage(own, app, spec)
         LookStyle.Material -> materialOnPage(own, app, spec)
         LookStyle.Glass -> glassTokens(designOnPage(own, app, spec), spec)

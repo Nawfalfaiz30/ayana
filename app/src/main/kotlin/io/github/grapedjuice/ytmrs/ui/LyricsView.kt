@@ -107,6 +107,7 @@ import io.github.grapedjuice.ytmrs.ui.np.PText
 import io.github.grapedjuice.ytmrs.ui.np.PDim
 import io.github.grapedjuice.ytmrs.ui.np.CompactSeek
 import io.github.grapedjuice.ytmrs.ui.np.pText
+import io.github.grapedjuice.ytmrs.ui.ayana.LyricsLayerChips
 
 /** The song shown and its lyrics: the set every source gave, the ones picked, and the song's own settings. */
 class SongLyrics(
@@ -226,7 +227,20 @@ fun LyricsScreen(ui: Ui, state: PlayerState, queue: QueueView, song: SongLyrics?
             onSearch = { if (song != null) ui.openLyricsSearch(song.track) },
         )
         Box(Modifier.graphicsLayer { alpha = ui.lyricsBars.value }) {
-            if (picking.on && song != null) PickBar(ui, picking, song.track, texts) else LyricsBottomBar(ui, state)
+            if (picking.on && song != null) {
+                PickBar(ui, picking, song.track, texts)
+            } else {
+                Column {
+                    if (song?.lyrics != null) {
+                        LyricsLayerChips(
+                            ui = ui,
+                            options = song.options,
+                            modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
+                        )
+                    }
+                    LyricsBottomBar(ui, state)
+                }
+            }
         }
         Spacer(Modifier.height(navInset))
     }
@@ -400,12 +414,12 @@ internal fun Modifier.playerPill(onClick: () -> Unit): Modifier {
     val press = remember { MutableInteractionSource() }
     val shape = Ytm.corners.button(24)
     val drawn = when (style) {
-        LookStyle.Aeri -> Modifier.clip(shape).background(PText.copy(alpha = 0.14f))
         LookStyle.Material -> Modifier.materialTonal(shape, press)
         LookStyle.Glass -> Modifier.playerGlass(shape, press)
+        else -> Modifier.clip(shape).background(PText.copy(alpha = 0.14f))
     }
     // The other two show the press by themselves.
-    return then(drawn).clickable(press, indication = if (style == LookStyle.Aeri) LocalIndication.current else null, role = Role.Button, onClick = onClick)
+    return then(drawn).clickable(press, indication = if (style == LookStyle.Aeri || style.isAyana) LocalIndication.current else null, role = Role.Button, onClick = onClick)
 }
 
 /** The shape of a few lines while the lyrics load. */

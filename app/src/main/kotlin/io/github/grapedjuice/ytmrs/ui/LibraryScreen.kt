@@ -77,6 +77,9 @@ import io.github.grapedjuice.ytmrs.innertube.Track
 import io.github.grapedjuice.ytmrs.player.PlayerState
 import io.github.grapedjuice.ytmrs.player.PlaySource
 import io.github.grapedjuice.ytmrs.player.SourceKind
+import io.github.grapedjuice.ytmrs.ui.ayana.PersonalTagsHead
+import io.github.grapedjuice.ytmrs.ui.ayana.personalTagsEmptyItem
+import io.github.grapedjuice.ytmrs.ui.ayana.playPersonalTagMix
 import io.github.grapedjuice.ytmrs.ui.glass.underGlass
 import io.github.grapedjuice.ytmrs.ui.transfer.exportAction
 import kotlinx.coroutines.flow.first
@@ -92,10 +95,11 @@ enum class LibChip(val label: Int, val needsAccount: Boolean) {
 
     /** Only there while podcasts are shown. */
     Podcasts(R.string.podcasts, true),
-    Uploads(R.string.lib_uploads, true);
+    Uploads(R.string.lib_uploads, true),
+    Tags(R.string.lib_tags, false);
 
     /** A list of songs, not of playlists or the like. */
-    val songs: Boolean get() = this == Songs || this == Downloaded || this == Uploads || this == LocalFiles
+    val songs: Boolean get() = this == Songs || this == Downloaded || this == Uploads || this == LocalFiles || this == Tags
 
     /** It can be picked: some are the account's, and Podcasts can be turned off. */
     fun there(signedIn: Boolean, podcasts: Boolean): Boolean = (signedIn || !needsAccount) && (podcasts || this != Podcasts)
@@ -296,13 +300,23 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
     val localTracks = remember(localEntries, localExcluded) {
         localEntries.filter { it.folder !in localExcluded }.map { it.track }
     }
+    val personalTags = model.services.personalTags
+    val tagSnap by personalTags.state.collectAsState()
+    var selectedTag by rememberSaveable { mutableStateOf(tagSnap.tags.firstOrNull().orEmpty()) }
+    val activeTag = remember(tagSnap, selectedTag) {
+        if (selectedTag in tagSnap.tags) selectedTag else tagSnap.tags.firstOrNull().orEmpty()
+    }
+    val tagTracks = remember(tagSnap, activeTag) {
+        if (activeTag.isEmpty()) emptyList() else tagSnap.tracksFor(activeTag)
+    }
 
     // A chip of songs: all of them in its order, then the ones found.
-    val chipSongs = remember(chip, likedLoad, downloaded, uploadsLoad, localTracks, content, sort, plays) {
+    val chipSongs = remember(chip, likedLoad, downloaded, uploadsLoad, localTracks, tagTracks, content, sort, plays) {
         when (chip) {
             LibChip.Songs -> (likedLoad as? Load.Ready)?.value.orEmpty()
             LibChip.Downloaded -> downloaded.map { it.track }
             LibChip.LocalFiles -> localTracks
+            LibChip.Tags -> tagTracks
             LibChip.Uploads -> (uploadsLoad as? Load.Ready)?.value.orEmpty()
             else -> emptyList<Track>()
         }
@@ -318,7 +332,7 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
 
     // Picking a chip cascades its rows in, once they are there.
     val ready = when (chip) {
-        LibChip.Playlists, LibChip.Downloaded, LibChip.LocalFiles -> true
+        LibChip.Playlists, LibChip.Downloaded, LibChip.LocalFiles, LibChip.Tags -> true
         LibChip.Songs -> likedLoad is Load.Ready
         LibChip.Albums -> albumsLoad is Load.Ready
         LibChip.Artists -> artistsLoad is Load.Ready
@@ -362,7 +376,7 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
             LibChip.Artists -> remote.artists
             LibChip.Podcasts -> remote.podcasts
             LibChip.Uploads -> uploads
-            LibChip.Downloaded, LibChip.LocalFiles -> null
+            LibChip.Downloaded, LibChip.LocalFiles, LibChip.Tags -> null
         }
         if (online && (part as? Load.Failed)?.message == R.string.error_offline) lib.retryFailed()
     }
@@ -579,6 +593,31 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
                     }
                 }
             }
+            LibChip.Tags -> {
+                names.first++
+                item(key = "tags-head") {
+                    val counts = remember(tagSnap) { tagSnap.tags.associateWith { tagSnap.countFor(it) } }
+                    PersonalTagsHead(
+                        tags = tagSnap.tags,
+                        selectedTag = activeTag,
+                        counts = counts,
+                        selectedTracks = songs,
+                        onSelectTag = { selectedTag = it },
+                        onPlayAll = { if (songs.isNotEmpty()) ui.player.playAll(songs, PlaySource(SourceKind.Songs, "#$activeTag")) },
+                        onShuffleMix = { playPersonalTagMix(ui, activeTag, songs) },
+                    )
+                }
+                items(songs.size, key = { "tg-$activeTag-" + songs[it].id }, contentType = { "song" }) { i ->
+                    val t = songs[i]
+                    Box(Modifier.cascade(cascade, i)) {
+                        Glow(glow, i)
+                        SongRow(t, t.id == state.mediaId, onClick = { ui.player.play(songs, i, PlaySource(SourceKind.Songs, "#$activeTag")) }, pick = pick(t), onSelect = { picks.start(t.id) })
+                    }
+                }
+                if (songs.isEmpty()) {
+                    if (q.isEmpty()) personalTagsEmptyItem() else item(key = "tag-none") { notFound() }
+                }
+            }
             LibChip.Uploads -> {
                 val load = uploadsLoad ?: Load.Loading
                 names.first += uploadRows.size
@@ -627,6 +666,7 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
     val firstSong = when {
         chip == LibChip.Downloaded && downloaded.isNotEmpty() -> 2
         chip == LibChip.LocalFiles && hasLocalPerm -> 2
+        chip == LibChip.Tags -> 2
         chip == LibChip.Uploads -> 1 + uploadRows.size
         else -> 1
     }
@@ -638,7 +678,7 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
     val picked = remember(chipSongs, picks.keys) { chipSongs.filter { it.id in picks.keys } }
     PickBar(
         picks, here = ui.nav.top.route is Route.Root && ui.nav.tab == Tab.Library, picked, remember(songs) { songs.map { it.id } }, source,
-        download = chip != LibChip.Downloaded && chip != LibChip.LocalFiles,
+        download = chip != LibChip.Downloaded && chip != LibChip.LocalFiles && chip != LibChip.Tags,
         remove = when (chip) {
             // Unliking needs the account: not on the downloads.
             LibChip.Songs -> if (downloadsShown) null else ({ l -> ui.unlikeAll(l) })

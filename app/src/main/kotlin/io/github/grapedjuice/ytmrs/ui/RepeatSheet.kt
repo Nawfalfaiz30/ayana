@@ -36,7 +36,7 @@ internal fun RepeatPartMenuItem(ui: Ui, track: Track) {
 /** Where the part starts and ends, each set to where the song is when its button is tapped. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RepeatPartSheet() {
+internal fun RepeatPartSheet() {
     val repeat = YtmServices.get(LocalContext.current).abRepeat
     val loop by repeat.state.collectAsState()
     val l = loop

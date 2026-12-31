@@ -393,13 +393,13 @@ private fun SearchField(state: TextFieldState, stuck: Boolean, onSearch: () -> U
     val solid = Ytm.menu
     val shadow = Ytm.shadow(0.5f)
     val drawn = when (style) {
-        LookStyle.Aeri -> Modifier.easedShadow(shape, radius = 26.dp, spread = (-12).dp, offset = DpOffset(0.dp, 10.dp)) { shadow.copy(alpha = shadow.alpha * lift) }
+        LookStyle.Material -> Modifier.blockPointers().clip(shape).background(base)
+        LookStyle.Glass -> Modifier.floatingGlass(shape).blockPointers()
+        else -> Modifier.easedShadow(shape, radius = 26.dp, spread = (-12).dp, offset = DpOffset(0.dp, 10.dp)) { shadow.copy(alpha = shadow.alpha * lift) }
             .blockPointers()
             .clip(shape)
             .drawBehind { drawRect(lerp(base, solid, lift)) }
             .border(1.dp, Ytm.line, shape)
-        LookStyle.Material -> Modifier.blockPointers().clip(shape).background(base)
-        LookStyle.Glass -> Modifier.floatingGlass(shape).blockPointers()
     }
     Row(
         outer.padding(horizontal = 16.dp).fillMaxWidth().height(height).then(drawn)

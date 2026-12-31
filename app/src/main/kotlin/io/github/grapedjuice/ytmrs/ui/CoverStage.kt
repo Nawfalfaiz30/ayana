@@ -11,7 +11,14 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.util.lerp
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
@@ -451,7 +458,7 @@ internal fun CoverStage(
             key(k) {
                 ArcCard(
                     offset = if (neighbor) ({ sx.value - sign(sx.value) * w }) else ({ if (swipe.pressing) 0f else sx.value }), w = w, dpPx = dpPx, ui = ui, geo = geo,
-                    thumb = thumb, big = big, full = full, neighbor = neighbor,
+                    thumb = thumb, big = big, full = full, neighbor = neighbor, playing = state.isPlaying && awake && !motion.still,
                 ) {
                     MeltCover(
                         url, animate = !neighbor && swipe.animateChange, sizePx = coverPx, small = geo.smallCover,
@@ -499,13 +506,29 @@ private fun ArcCard(
     big: Rect,
     full: FullCover?,
     neighbor: Boolean,
+    playing: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val p = ui.np
     val corners = Ytm.corners
+    val style = LocalSpec.current.style
+    val walkmanDisc = style == LookStyle.Walkman && full == null
     val small = 12f * corners.thumb
     val open = 24f * corners.cover
     val onLyrics = 10f * corners.thumb
+    val spinDeg = if (walkmanDisc && playing && !neighbor) {
+        val inf = rememberInfiniteTransition(label = "walkmanDisc")
+        inf.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(tween(18_000, easing = LinearEasing), RepeatMode.Restart),
+            label = "discAngle",
+        ).value
+    } else {
+        0f
+    }
+    val discAccent = Ytm.accent
+    val discBg = Ytm.bg
     Box(
         Modifier.fillMaxSize().graphicsLayer {
             // A full-screen cover doesn't travel: the swipe's own picture is drawn over it.
@@ -514,17 +537,19 @@ private fun ArcCard(
             val t = arcT(ox, w)
             translationX = ox
             translationY = dip(ox, w, dpPx)
-            rotationZ = 7f * t
+            val v = p.value.coerceIn(0f, 1f)
+            val l = ui.lyr.value.coerceIn(0f, 1f)
+            val discFactor = if (walkmanDisc) v * (1f - l) else 0f
+            rotationZ = 7f * t + spinDeg * discFactor
             val s = 1f - 0.06f * abs(t)
             scaleX = s
             scaleY = s
-            val v = p.value.coerceIn(0f, 1f)
-            val l = ui.lyr.value.coerceIn(0f, 1f)
             // The small cover on the Lyrics screen goes and comes with the controls it sits among.
             alpha = 1f - l * v * (1f - ui.lyricsBars.value)
             if (full == null) {
                 val scale = geo.cover(l, thumb).width / big.width
-                val radius = lerp(small, lerp(open, onLyrics, l), v) * dpPx / scale.coerceAtLeast(0.05f)
+                val baseRadius = lerp(small, lerp(open, onLyrics, l), v) * dpPx / scale.coerceAtLeast(0.05f)
+                val radius = if (walkmanDisc) lerp(baseRadius, size.minDimension / 2f, discFactor) else baseRadius
                 shape = RoundedCornerShape(radius)
                 shadowElevation = 28f * dpPx * ((v - 0.9f) / 0.1f).coerceAtLeast(0f)
             } else {
@@ -539,7 +564,26 @@ private fun ArcCard(
             clip = true
             ambientShadowColor = Color.Black
             spotShadowColor = Color.Black
-        }.then(if (full != null) Modifier.dissolving(full, ui, geo, thumb, offset) else Modifier),
+        }.then(
+            if (walkmanDisc) {
+                Modifier.drawWithContent {
+                    drawContent()
+                    val f = p.value.coerceIn(0f, 1f) * (1f - ui.lyr.value.coerceIn(0f, 1f))
+                    if (f > 0.45f) {
+                        val a = ((f - 0.45f) / 0.55f).coerceIn(0f, 1f)
+                        val r = size.minDimension / 2f
+                        val c = Offset(size.width / 2f, size.height / 2f)
+                        // Subtle Hi-Fi CD metallic bevel and center spindle.
+                        drawCircle(Color.White.copy(alpha = 0.28f * a), r - 2.dp.toPx(), c, style = Stroke(2.dp.toPx()))
+                        drawCircle(discAccent.copy(alpha = 0.45f * a), r * 0.22f, c, style = Stroke(2.5.dp.toPx()))
+                        drawCircle(discBg.copy(alpha = 0.94f * a), r * 0.14f, c)
+                        drawCircle(Color.White.copy(alpha = 0.35f * a), r * 0.14f, c, style = Stroke(1.5.dp.toPx()))
+                    }
+                }
+            } else {
+                Modifier
+            },
+        ).then(if (full != null) Modifier.dissolving(full, ui, geo, thumb, offset) else Modifier),
     ) {
         content()
     }
