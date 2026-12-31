@@ -348,6 +348,8 @@ private fun AppContent(model: AppModel, player: PlayerController, state: PlayerS
 
     val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val landscape = rememberIsLandscape()
+    val ayanaDeck = LocalSpec.current.style.isAyana && !landscape
+    val dockDrop = if (ayanaDeck) 56.dp else DOCK_DROP
     val railOffset = if (landscape) navRailTotalWidth() else 0.dp
     // What the Liquid Glass look's bars and sheets show of the screen; null in the other two.
     val glass = rememberGlassLayers()
@@ -422,8 +424,8 @@ private fun AppContent(model: AppModel, player: PlayerController, state: PlayerS
             }
             SideEffect {
                 with(density) {
-                    geo.dropBy = if (landscape) 0f else DOCK_DROP.toPx()
-                    geo.awayBy = (DOCK_DROP + navInset + 24.dp).toPx()
+                    geo.dropBy = if (landscape) 0f else dockDrop.toPx()
+                    geo.awayBy = (dockDrop + navInset + 24.dp).toPx()
                 }
             }
             val barHeight by remember(geo) { derivedStateOf { geo.bar.height } }
@@ -436,18 +438,18 @@ private fun AppContent(model: AppModel, player: PlayerController, state: PlayerS
                 // Never wider than 480 (it stays a pill in landscape and on tablets).
                 Modifier.align(Alignment.BottomCenter).padding(start = railOffset).widthIn(max = 504.dp).fillMaxWidth()
                     .onSizeChanged { dockHeight = with(density) { it.height.toDp() } }
-                    .navigationBarsPadding().padding(bottom = 8.dp, start = 12.dp, end = 12.dp)
+                    .navigationBarsPadding().padding(bottom = if (ayanaDeck) 6.dp else 8.dp, start = if (ayanaDeck) 10.dp else 12.dp, end = if (ayanaDeck) 10.dp else 12.dp)
                     .graphicsLayer { translationY = away.value * (size.height + (navInset + 24.dp).toPx()) }
                     .then(if (hideDock) Modifier else Modifier.blockPointers())
                     .then(if (ui.picking) Modifier.clearAndSetSemantics {} else covered),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 // The bar only: what is on it is the player's, which lies over it.
-                Box(Modifier.graphicsLayer { if (!motion.value.still && !landscape) translationY = ui.dockHide.value * DOCK_DROP.toPx() }.stepSpot(Spot.MiniPlayer)) {
-                    MiniBar(if (barHeight > 0f) with(density) { barHeight.toDp() } else 60.dp)
+                Box(Modifier.graphicsLayer { if (!motion.value.still && !landscape) translationY = ui.dockHide.value * dockDrop.toPx() }.stepSpot(Spot.MiniPlayer)) {
+                    MiniBar(if (barHeight > 0f) with(density) { barHeight.toDp() } else 60.dp, unified = ayanaDeck && !hideDock)
                 }
                 if (!landscape) {
-                    Spacer(Modifier.height(8.dp))
+                    if (!ayanaDeck) Spacer(Modifier.height(8.dp))
                     // Once faded out, the nav is not there to tap (or for a screen reader); its place is kept,
                     // and it is ready for when it comes back.
                     PlacedWhile({ !navGone }) {

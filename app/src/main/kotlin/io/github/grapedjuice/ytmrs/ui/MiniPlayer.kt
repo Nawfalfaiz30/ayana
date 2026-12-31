@@ -35,6 +35,7 @@ import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.keyframes
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -101,15 +102,30 @@ import kotlin.math.abs
 /** How large the mini player's cover is. */
 internal val MINI_COVER = 44.dp
 
-/** The mini player's bar with nothing on it: its shadow and its color. [height] is the mini player's. Of glass, it goes along with the player ([io.github.grapedjuice.ytmrs.ui.glass.GlassMini]) and only its shadow is here. */
+/** The mini player's bar with nothing on it: its shadow and its color. [height] is the mini player's. When [unified] is true on Ayana themes, its bottom joins seamlessly into the unified Hi-Fi deck. */
 @Composable
-internal fun MiniBar(height: Dp) {
-    val shape = Ytm.corners.bar(24)
+internal fun MiniBar(height: Dp, unified: Boolean = false) {
+    val style = LocalSpec.current.style
+    val isUnified = unified && style.isAyana
+    val shape = if (isUnified) {
+        val topR = (if (style == LookStyle.Walkman) 10.dp else 18.dp) * Ytm.corners.bar.coerceAtLeast(0.4f)
+        RoundedCornerShape(topStart = topR, topEnd = topR, bottomStart = 0.dp, bottomEnd = 0.dp)
+    } else {
+        Ytm.corners.bar(24)
+    }
     val glass = isGlass()
+    val borderColor = Ytm.line2
     Box(
         Modifier.fillMaxWidth().height(height)
             .dropShadow(shape, Shadow(radius = 30.dp, spread = (-14).dp, color = Ytm.shadow(0.55f), offset = DpOffset(0.dp, 14.dp)))
-            .then(if (glass) Modifier else Modifier.clip(shape).tokenBackground(Ytm.theme) { it.miniBg }),
+            .then(
+                if (glass) {
+                    Modifier
+                } else {
+                    Modifier.clip(shape).tokenBackground(Ytm.theme) { it.miniBg }
+                        .then(if (isUnified) Modifier.border(1.dp, borderColor, shape) else Modifier)
+                },
+            ),
     )
 }
 

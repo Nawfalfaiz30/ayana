@@ -117,4 +117,69 @@
 
     <!-- v2.0.0: Widget Obi Strip -->
     <string name="widget_obi_playing">再生中</string>
+
+    <!-- v2.1.0: 3 New Cool-Spectrum Japanese Themes -->
+    <string name="look_aozora">Aozora Blue</string>
+    <string name="look_aozora_detail">Dominant summer sky and cobalt blue with crisp cyan highlights, paired with airy Aozora Mist in Light mode.</string>
+    <string name="look_shinkai">Shinkai Ocean</string>
+    <string name="look_shinkai_detail">Abyssal ocean teal and bioluminescent cyan with sleek technical edges, paired with Shinkai Pearl in Light mode.</string>
+    <string name="look_matcha">Matcha Forest</string>
+    <string name="look_matcha_detail">Calm Kyoto emerald and matcha green crafted for long night sessions, paired with Matcha Washi in Light mode.</string>
+
+    <!-- v2.1.0: Atmospheric Particles -->
+    <string name="ayana_particles">Theme ambient particles</string>
+    <string name="ayana_particles_detail">Subtle rain, ocean bubbles, fireflies, sakura petals, or starlight behind Now Playing and Desk Stand. Auto-pauses when paused.</string>
+
+    <!-- v2.1.0: Anti-Aeri Home & Library Quick Access -->
+    <string name="home_shuffle_short">Shuffle</string>
+    <string name="lib_quick_local_sub">MP3, FLAC &amp; local folders</string>
+    <string name="lib_quick_tags_sub">Custom moods &amp; instant mix</string>
+
+    <!-- v2.1.0: Offline Ambient Soundscapes Mixer (DSP) -->
+    <string name="ambient_title">Ambient soundscapes</string>
+    <string name="ambient_subtitle">Offline procedural DSP layer mixed gently behind music</string>
+    <string name="ambient_off">Off</string>
+    <string name="ambient_rain">Rain</string>
+    <string name="ambient_vinyl">Vinyl</string>
+    <string name="ambient_breeze">Breeze</string>
+    <string name="ambient_volume">Ambient level</string>
+    <string name="ambient_pill_active">%1$s %2$d%%</string>
+
+    <!-- v2.1.0: Karaoke Mid-Side Vocal Reduction (DSP) -->
+    <string name="karaoke_title">Karaoke mode</string>
+    <string name="karaoke_detail">Attenuate center-panned vocals (250 Hz - 4 kHz) while keeping stereo instruments and bass intact.</string>
+    <string name="karaoke_short">Karaoke</string>
+    <string name="karaoke_light">Soft 40%</string>
+    <string name="karaoke_medium">Medium 65%</string>
+    <string name="karaoke_strong">Strong 85%</string>
+
+    <!-- v2.1.0: Timestamp Bookmarks per Track -->
+    <string name="bookmarks_title">Track bookmarks</string>
+    <string name="bookmarks_add">Mark</string>
+    <string name="bookmarks_add_here">Save current timestamp (%1$s)</string>
+    <string name="bookmarks_label_hint">Label (e.g. Chorus, Guitar Solo…)</string>
+    <string name="bookmarks_empty">No bookmarks for this song yet. Tap Mark to save favorite sections.</string>
+    <string name="bookmarks_set_ab">Use for A-B Loop</string>
+    <string name="bookmarks_delete">Delete</string>
+    <string name="bookmarks_count">%1$d marks</string>
+    <string name="toast_bookmark_saved">Saved bookmark %1$s (%2$s)</string>
+    <string name="toast_bookmark_removed">Bookmark removed</string>
+    <string name="toast_bookmark_loop">A-B Loop set: %1$s – %2$s</string>
+
+    <!-- v2.1.0: Mini-Recap PNG Card & Tag Batch Offline Download -->
+    <string name="mini_recap_open">Mini-Recap card</string>
+    <string name="mini_recap_open_detail">Generate a shareable Japanese-style PNG summary for any period</string>
+    <string name="mini_recap_header">AYANA · LISTENING SUMMARY</string>
+    <string name="mini_recap_hours">TOTAL TIME</string>
+    <string name="mini_recap_plays">PLAYS</string>
+    <string name="mini_recap_peak">PEAK HOUR</string>
+    <string name="mini_recap_top_songs">TOP TRACKS</string>
+    <string name="mini_recap_top_artist">Top artist: %1$s</string>
+    <string name="mini_recap_save">Save PNG</string>
+    <string name="mini_recap_share">Share</string>
+    <string name="toast_mini_recap_saved">Mini-Recap PNG saved to Pictures/Ayana</string>
+    <string name="toast_mini_recap_failed">Could not save Mini-Recap image</string>
+    <string name="tag_download_all">Download tag</string>
+    <string name="toast_tag_downloading">Downloading #%1$s (%2$d)</string>
+    <string name="toast_tag_all_downloaded">All streamable songs in #%1$s are already downloaded</string>
 </resources>

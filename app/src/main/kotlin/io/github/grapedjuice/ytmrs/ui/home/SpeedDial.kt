@@ -29,6 +29,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
@@ -55,22 +56,157 @@ internal val speedDialSection = HomeSection { feed ->
     if (tiles.isNotEmpty()) {
         val m = feed.next()
         val head = feed.heading(m)
+        val songs = tiles.mapNotNull { (it.target as? Target.Song)?.track }
+        val onShuffle: (() -> Unit)? = if (songs.size > 1) {
+            {
+                val source = PlaySource(SourceKind.Songs, feed.ui.string(R.string.speed_dial))
+                feed.player.playAll(songs.shuffled(), source)
+            }
+        } else {
+            null
+        }
         item(key = "title/dial", contentType = "title") {
             val title = stringResource(R.string.speed_dial)
-            HomeHeading(title, head, feed.arrange, size = 22.sp) {
-                val shelf = feed.layout?.dialShelf
-                val page = shelf?.takeIf { pins.isEmpty() && it.more != null }?.let(::routeForAll)
-                ui.go(page ?: Route.Cards(title, (pins + shelf?.cards().orEmpty()).distinctBy { it.target.listKey }))
+            val isAyana = LocalSpec.current.style.isAyana
+            if (isAyana) {
+                Row(
+                    modifier = head.padding(end = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.weight(1f)) {
+                        HomeHeading(title, Modifier, feed.arrange, size = 22.sp) {
+                            val shelf = feed.layout?.dialShelf
+                            val page = shelf?.takeIf { pins.isEmpty() && it.more != null }?.let(::routeForAll)
+                            ui.go(page ?: Route.Cards(title, (pins + shelf?.cards().orEmpty()).distinctBy { it.target.listKey }))
+                        }
+                    }
+                    if (onShuffle != null) {
+                        val pillShape = androidx.compose.foundation.shape.RoundedCornerShape(if (LocalSpec.current.style == LookStyle.Walkman) 6.dp else 999.dp)
+                        Row(
+                            modifier = Modifier
+                                .clip(pillShape)
+                                .background(Ytm.accentSoft)
+                                .border(1.dp, Ytm.line2, pillShape)
+                                .clickable(onClick = onShuffle)
+                                .padding(horizontal = 11.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            Icon(Icons.Shuffle, contentDescription = null, tint = Ytm.accentText, modifier = Modifier.size(13.dp))
+                            Text(
+                                stringResource(R.string.home_shuffle_short),
+                                color = Ytm.accentText,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            } else {
+                HomeHeading(title, head, feed.arrange, size = 22.sp) {
+                    val shelf = feed.layout?.dialShelf
+                    val page = shelf?.takeIf { pins.isEmpty() && it.more != null }?.let(::routeForAll)
+                    ui.go(page ?: Route.Cards(title, (pins + shelf?.cards().orEmpty()).distinctBy { it.target.listKey }))
+                }
             }
         }
         item(key = "dial") {
-            val source = PlaySource(SourceKind.Songs, stringResource(R.string.speed_dial))
-            val songs = tiles.mapNotNull { (it.target as? Target.Song)?.track }
             Box(m) {
-                SpeedDial(
-                    tiles, pins.size, feed.state.mediaId, onOpen = { openCard(it, ui, null) }, onLongPress = feed.cardMenu,
-                    onShuffle = if (songs.size > 1) ({ feed.player.playAll(songs.shuffled(), source) }) else null,
-                )
+                if (LocalSpec.current.style.isAyana) {
+                    AyanaCompactSpeedDial(
+                        tiles = tiles.take(8),
+                        pinned = pins.size,
+                        playing = feed.state.mediaId,
+                        onOpen = { openCard(it, ui, null) },
+                        onLongPress = feed.cardMenu,
+                    )
+                } else {
+                    SpeedDial(
+                        tiles, pins.size, feed.state.mediaId, onOpen = { openCard(it, ui, null) }, onLongPress = feed.cardMenu,
+                        onShuffle = onShuffle,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Ayana v2.1.0 2-column compact Hi-Fi Speed Dial:
+ * Clean square cover on the left, title + artist neatly beside it on the right — zero text colliding over photos.
+ */
+@Composable
+private fun AyanaCompactSpeedDial(
+    tiles: List<Card>,
+    pinned: Int,
+    playing: String?,
+    onOpen: (Card) -> Unit,
+    onLongPress: (Card) -> Unit,
+) {
+    val listed = LocalListedId.current
+    val style = LocalSpec.current.style
+    val cardShape = Ytm.corners.card(if (style == LookStyle.Walkman) 8 else 14)
+    val thumbShape = Ytm.corners.thumb(if (style == LookStyle.Walkman) 5 else 9)
+    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (row in 0 until (tiles.size + 1) / 2) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (col in 0 until 2) {
+                    val i = row * 2 + col
+                    if (i < tiles.size) {
+                        val c = tiles[i]
+                        val id = (c.target as? Target.Song)?.track?.id
+                        val isPlaying = id != null && (id == playing || id == listed)
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .stepSpot(Spot.Song, here = c.target is Target.Song)
+                                .clip(cardShape)
+                                .background(if (isPlaying) Ytm.accentSoft else Ytm.surface)
+                                .border(1.dp, if (isPlaying) Ytm.accent.copy(alpha = 0.55f) else Ytm.line, cardShape)
+                                .combinedClickable(onLongClick = { onLongPress(c) }, onClick = { onOpen(c) })
+                                .padding(horizontal = 8.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(9.dp),
+                        ) {
+                            Box(Modifier.size(42.dp)) {
+                                Cover(c.thumbs, 42.dp, Modifier.fillMaxSize(), thumbShape)
+                                if (i < pinned) {
+                                    Box(
+                                        Modifier.align(Alignment.TopEnd).padding(2.dp).size(15.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(Icons.Pin, contentDescription = stringResource(R.string.pinned), tint = Color.White, modifier = Modifier.size(9.dp))
+                                    }
+                                }
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    c.title,
+                                    color = if (isPlaying) Ytm.accentText else Ytm.text,
+                                    fontSize = 12.sp,
+                                    lineHeight = 1.15.em,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                if (c.detail.isNotEmpty()) {
+                                    Text(
+                                        c.detail,
+                                        color = Ytm.dim,
+                                        fontSize = 10.5.sp,
+                                        lineHeight = 1.15.em,
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        Spacer(Modifier.weight(1f))
+                    }
+                }
             }
         }
     }
@@ -105,6 +241,17 @@ private fun SpeedDial(tiles: List<Card>, pinned: Int, playing: String?, onOpen: 
 /** The grid while Home loads. */
 @Composable
 internal fun DialBones() {
+    if (LocalSpec.current.style.isAyana) {
+        val shape = Ytm.corners.card(if (LocalSpec.current.style == LookStyle.Walkman) 8 else 14)
+        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            repeat(3) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    repeat(2) { Bone(Modifier.weight(1f).height(56.dp), shape) }
+                }
+            }
+        }
+        return
+    }
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         repeat(3) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

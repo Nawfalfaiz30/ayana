@@ -223,6 +223,7 @@ internal fun PlayerSheet(ui: Ui, state: PlayerState, queue: QueueView, geo: Play
     // Material tells the bar from the page by its color alone.
     val lined = LocalSpec.current.style != LookStyle.Material
     val landscape = rememberIsLandscape()
+    val ayanaUnifiedDeck = LocalSpec.current.style.isAyana && !landscape
     val railOffset = if (landscape) navRailTotalWidth() else 0.dp
     Box(
         Modifier.fillMaxSize().onSizeChanged { geo.screen = it }
@@ -237,8 +238,9 @@ internal fun PlayerSheet(ui: Ui, state: PlayerState, queue: QueueView, geo: Play
                 if (p > 0f && p >= solidFrom && p < 1f) drawRect(theme.color { it.miniBg }.compositeOver(theme.color { it.bg }))
                 drawContent()
                 // The bar's own line too, so it is the same one before and after. It fades with the bar's words where Now Playing fades in place.
+                // On Ayana's unified bottom deck, MiniBar draws its own square-bottom border at rest so the seam into NavPill stays razor-clean.
                 val fade = ui.npFade.value
-                if (geo.ready && lined) {
+                if (geo.ready && lined && (!ayanaUnifiedDeck || p > 0.01f)) {
                     if (p < 1f) drawEdge(geo.frame(), theme.color { it.line }, edgeAlpha(p) * if (glass) glassFilled(p) else 1f) else if (fade < 1f && !glass) drawEdge(geo.frame(0f), theme.color { it.line }, 1f - fade)
                 }
             }
@@ -267,9 +269,14 @@ internal fun PlayerSheet(ui: Ui, state: PlayerState, queue: QueueView, geo: Play
             PlacedWhile({ npThere }) { NowPlayingLayer(ui, state, queue, geo, swipe, awake, full, if (full != null) stage else null) }
         }
         // The mini player's place, over the tabs and the gap between them: never wider than 480.
+        val ayanaDeck = LocalSpec.current.style.isAyana && !landscape
         Box(
             Modifier.align(Alignment.BottomCenter).padding(start = railOffset).widthIn(max = 504.dp).fillMaxWidth()
-                .navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = if (landscape) 8.dp else DOCK_DROP + 8.dp)
+                .navigationBarsPadding().padding(
+                    start = if (ayanaDeck) 10.dp else 12.dp,
+                    end = if (ayanaDeck) 10.dp else 12.dp,
+                    bottom = if (landscape) 8.dp else if (ayanaDeck) 56.dp + 6.dp else DOCK_DROP + 8.dp,
+                )
                 .onGloballyPositioned { geo.bar = Rect(it.positionInParent(), it.size.toSize()) },
         ) {
             PlacedWhile(

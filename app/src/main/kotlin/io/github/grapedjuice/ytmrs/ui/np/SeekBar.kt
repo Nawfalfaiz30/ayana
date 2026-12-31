@@ -175,6 +175,11 @@ internal fun SeekBar(state: PlayerState, ui: Ui, visible: Boolean, compact: Bool
     val abLoop by services.abRepeat.state.collectAsState()
     val abStartFrac: Float? = abLoop?.takeIf { duration > 0 && state.computer == null }?.let { (it.start * 1000.0 / duration).toFloat().coerceIn(0f, 1f) }
     val abEndFrac: Float? = abLoop?.end?.takeIf { duration > 0 && state.computer == null }?.let { (it * 1000.0 / duration).toFloat().coerceIn(0f, 1f) }
+    val allBookmarks by services.bookmarks.state.collectAsState()
+    val bookmarkFracs: List<Float> = remember(allBookmarks, state.mediaId, duration, state.computer) {
+        if (duration <= 0 || state.computer != null || state.mediaId == null) emptyList()
+        else allBookmarks[state.mediaId].orEmpty().map { (it.positionMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f) }
+    }
     val sounds by services.sound.collectAsState()
     val sound = sounds?.takeIf { state.computer == null && it.videoId == state.mediaId }
     // What stands between the times (Now Playing only) and opens what is known of the sound: without words of its own, just "Sound".
@@ -240,6 +245,7 @@ internal fun SeekBar(state: PlayerState, ui: Ui, visible: Boolean, compact: Bool
         dot = !glass,
         abStart = abStartFrac,
         abEnd = abEndFrac,
+        bookmarks = bookmarkFracs,
     )
     Column {
         Box(
@@ -519,6 +525,8 @@ private fun Modifier.drawWithSeek(
     /** Optional A-B loop segment markers (0f..1f). */
     abStart: Float? = null,
     abEnd: Float? = null,
+    /** Saved per-track timestamp bookmark positions (0f..1f). */
+    bookmarks: List<Float> = emptyList(),
 ): Modifier = drawBehind {
         frame()
         val f = fraction()
@@ -543,6 +551,17 @@ private fun Modifier.drawWithSeek(
         if (if (rtl) x < w else x > 0f) {
             clipRect(if (rtl) x else 0f, 0f, if (rtl) w else x, size.height) {
                 drawRoundRect(accent, Offset(0f, barTop), Size(w, barH), round)
+            }
+        }
+        // Saved track bookmark pins directly along the seek rail
+        if (bookmarks.isNotEmpty()) {
+            val pinW = 2.2f * dp
+            val pinH = barH + 6f * dp
+            val pinTop = cy - pinH / 2f
+            val pinColor = Color(0xFF5EEAD4)
+            for (bf in bookmarks) {
+                val bx = if (rtl) w * (1f - bf) else w * bf
+                drawRoundRect(pinColor.copy(alpha = 0.85f), Offset(bx - pinW / 2f, pinTop), Size(pinW, pinH), CornerRadius(pinW / 2f))
             }
         }
         // A-B Loop highlight segment & crisp tick markers directly on the track.

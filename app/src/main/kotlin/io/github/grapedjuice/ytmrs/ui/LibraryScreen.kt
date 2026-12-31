@@ -77,7 +77,9 @@ import io.github.grapedjuice.ytmrs.innertube.Track
 import io.github.grapedjuice.ytmrs.player.PlayerState
 import io.github.grapedjuice.ytmrs.player.PlaySource
 import io.github.grapedjuice.ytmrs.player.SourceKind
+import io.github.grapedjuice.ytmrs.ui.ayana.AyanaLibraryQuickCards
 import io.github.grapedjuice.ytmrs.ui.ayana.PersonalTagsHead
+import io.github.grapedjuice.ytmrs.ui.ayana.downloadPersonalTagTracks
 import io.github.grapedjuice.ytmrs.ui.ayana.personalTagsEmptyItem
 import io.github.grapedjuice.ytmrs.ui.ayana.playPersonalTagMix
 import io.github.grapedjuice.ytmrs.ui.glass.underGlass
@@ -392,6 +394,21 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
         item(key = "top") {
             Column(Modifier.statusBarsPadding().padding(top = 20.dp)) {
                 PageTitle(stringResource(R.string.nav_library))
+                if (LocalSpec.current.style.isAyana) {
+                    AyanaLibraryQuickCards(
+                        activeChip = chip,
+                        localCount = localTracks.size,
+                        tagCount = tagSnap.tags.size,
+                        onPickLocal = {
+                            instead = null
+                            lib.view.setChip(LibChip.LocalFiles)
+                        },
+                        onPickTags = {
+                            instead = null
+                            lib.view.setChip(LibChip.Tags)
+                        },
+                    )
+                }
                 val chips = LibChip.entries.filter { it.there(signedIn, podcasts) }
                 val chipRow = rememberLazyListState()
                 // Opened on a chip further along than the row shows: that one comes into view.
@@ -605,6 +622,7 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
                         onSelectTag = { selectedTag = it },
                         onPlayAll = { if (songs.isNotEmpty()) ui.player.playAll(songs, PlaySource(SourceKind.Songs, "#$activeTag")) },
                         onShuffleMix = { playPersonalTagMix(ui, activeTag, songs) },
+                        onDownloadTag = { downloadPersonalTagTracks(ui, activeTag, songs) },
                     )
                 }
                 items(songs.size, key = { "tg-$activeTag-" + songs[it].id }, contentType = { "song" }) { i ->

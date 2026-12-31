@@ -57,6 +57,18 @@ class SoundPrefs(context: Context, eq: EqParams) {
 
     /** Night: the loud parts turned down, and less bass. */
     val night: StateFlow<Boolean> = _night.asStateFlow()
+    private val _ambientKind = MutableStateFlow(AmbientKind.Off)
+
+    /** Offline procedural ambient background soundscape (Rain, Vinyl, Breeze). */
+    val ambientKind: StateFlow<AmbientKind> = _ambientKind.asStateFlow()
+    private val _ambientLevel = MutableStateFlow(AmbientParams.DEFAULT_LEVEL)
+
+    /** Ambient mix level, 0..40%. */
+    val ambientLevel: StateFlow<Int> = _ambientLevel.asStateFlow()
+    private val _karaoke = MutableStateFlow(KaraokeStrength.Off)
+
+    /** Center-channel vocal attenuation strength (Karaoke mode). */
+    val karaoke: StateFlow<KaraokeStrength> = _karaoke.asStateFlow()
     private val _sleepFade = MutableStateFlow(true)
 
     /** The sleep timer turns the music down slowly before it pauses. */
@@ -90,6 +102,12 @@ class SoundPrefs(context: Context, eq: EqParams) {
             _balance.value = prefs.getInt(BALANCE, 0).coerceIn(-100, 100)
             _night.value = prefs.getBoolean(NIGHT, false)
             params.night.on = _night.value
+            _ambientKind.value = AmbientKind.fromKey(prefs.getString(AMBIENT_KIND, null))
+            _ambientLevel.value = prefs.getInt(AMBIENT_LEVEL, AmbientParams.DEFAULT_LEVEL).coerceIn(0, AmbientParams.MAX_LEVEL)
+            params.ambient.set(_ambientKind.value, _ambientLevel.value)
+            // Karaoke starts off on cold launch so songs never surprise listeners with missing vocals.
+            _karaoke.value = KaraokeStrength.Off
+            params.karaoke.strength = KaraokeStrength.Off
             _sleepFade.value = prefs.getBoolean(SLEEP_FADE, true)
             _sleepFinish.value = prefs.getBoolean(SLEEP_FINISH, false)
             _headphones.value = HeadphonePick.decode(prefs.getString(HEADPHONES, null))
@@ -149,6 +167,24 @@ class SoundPrefs(context: Context, eq: EqParams) {
         scope.launch { prefs.edit { putBoolean(NIGHT, on) } }
     }
 
+    fun setAmbientKind(kind: AmbientKind) {
+        _ambientKind.value = kind
+        params.ambient.set(kind, _ambientLevel.value)
+        scope.launch { prefs.edit { putString(AMBIENT_KIND, kind.key) } }
+    }
+
+    fun setAmbientLevel(level: Int) {
+        val clamped = level.coerceIn(0, AmbientParams.MAX_LEVEL)
+        _ambientLevel.value = clamped
+        params.ambient.set(_ambientKind.value, clamped)
+        scope.launch { prefs.edit { putInt(AMBIENT_LEVEL, clamped) } }
+    }
+
+    fun setKaraoke(strength: KaraokeStrength) {
+        _karaoke.value = strength
+        params.karaoke.strength = strength
+    }
+
     fun setSleepFade(on: Boolean) {
         _sleepFade.value = on
         scope.launch { prefs.edit { putBoolean(SLEEP_FADE, on) } }
@@ -179,6 +215,8 @@ class SoundPrefs(context: Context, eq: EqParams) {
         const val MONO = "mono"
         const val BALANCE = "balance"
         const val NIGHT = "night"
+        const val AMBIENT_KIND = "ayana_ambient_kind"
+        const val AMBIENT_LEVEL = "ayana_ambient_level"
         const val SLEEP_FADE = "sleep_fade"
         const val SLEEP_FINISH = "sleep_finish"
         const val HEADPHONES = "headphones"

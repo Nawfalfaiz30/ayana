@@ -264,6 +264,21 @@ internal object Widgets {
         val systemDark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         val light = mode == LookMode.Light || (mode == LookMode.System && !systemDark)
         return when (style) {
+            LookStyle.Aozora -> if (light) {
+                AyanaWidgetPalette(bg = 0xFFEFF6FC.toInt(), accent = 0xFF0284C7.toInt(), onAccent = Color.WHITE, text = 0xFF0B1F3A.toInt(), dim = 0xFF456080.toInt())
+            } else {
+                AyanaWidgetPalette(bg = 0xFF0E1A33.toInt(), accent = 0xFF38BDF8.toInt(), onAccent = 0xFF041224.toInt(), text = 0xFFF2F7FF.toInt(), dim = 0xFF9EB6D9.toInt())
+            }
+            LookStyle.Shinkai -> if (light) {
+                AyanaWidgetPalette(bg = 0xFFEEF8F7.toInt(), accent = 0xFF0D9488.toInt(), onAccent = Color.WHITE, text = 0xFF0B262B.toInt(), dim = 0xFF3F676C.toInt())
+            } else {
+                AyanaWidgetPalette(bg = 0xFF0A2129.toInt(), accent = 0xFF2DD4BF.toInt(), onAccent = 0xFF041217.toInt(), text = 0xFFEFFAF9.toInt(), dim = 0xFF92BDBB.toInt())
+            }
+            LookStyle.Matcha -> if (light) {
+                AyanaWidgetPalette(bg = 0xFFF2F7F3.toInt(), accent = 0xFF059669.toInt(), onAccent = Color.WHITE, text = 0xFF11261B.toInt(), dim = 0xFF496958.toInt())
+            } else {
+                AyanaWidgetPalette(bg = 0xFF10231B.toInt(), accent = 0xFF34D399.toInt(), onAccent = 0xFF04160F.toInt(), text = 0xFFF1FAF5.toInt(), dim = 0xFF99BFA9.toInt())
+            }
             LookStyle.Yozora -> if (light) {
                 AyanaWidgetPalette(bg = 0xFFF6F3EC.toInt(), accent = 0xFF7C3AED.toInt(), onAccent = Color.WHITE, text = 0xFF161B33.toInt(), dim = 0xFF525A78.toInt())
             } else {

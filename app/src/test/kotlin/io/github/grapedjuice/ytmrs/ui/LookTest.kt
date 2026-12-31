@@ -74,7 +74,7 @@ class LookTest {
     @Test
     fun aSavedLookIsFoundAgain() {
         for (style in LookStyle.entries) assertEquals(style, LookStyle.of(style.id))
-        assertEquals(listOf("yozora", "sakura", "walkman", "aeri", "material", "glass"), LookStyle.entries.map { it.id })
+        assertEquals(listOf("aozora", "shinkai", "matcha", "yozora", "sakura", "walkman", "aeri", "material", "glass"), LookStyle.entries.map { it.id })
         for (other in listOf(null, "", "classic", "Material")) assertEquals(LookStyle.Yozora, LookStyle.of(other))
     }
 

@@ -64,12 +64,15 @@ private fun lineHeight(style: TextStyle): Dp {
 @Composable
 private fun HeroBones() {
     val width = heroWidth()
+    val isAyana = LocalSpec.current.style.isAyana
+    val h = if (isAyana) 142.dp else HERO_HEIGHT
+    val shape = Ytm.corners.card(if (isAyana) 20 else 28)
     Box(Modifier.fillMaxWidth().padding(bottom = DOTS_ROOM + HEADING_ROOM).clipToBounds()) {
         Row(
             Modifier.wrapContentWidth(Alignment.Start, unbounded = true).padding(start = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            repeat(2) { Bone(Modifier.size(width, HERO_HEIGHT), Ytm.corners.card(28)) }
+            repeat(2) { Bone(Modifier.size(width, h), shape) }
         }
     }
 }

@@ -69,6 +69,7 @@ import io.github.grapedjuice.ytmrs.ui.SongRow
 import io.github.grapedjuice.ytmrs.ui.Ui
 import io.github.grapedjuice.ytmrs.ui.Ytm
 import io.github.grapedjuice.ytmrs.ui.arrive
+import io.github.grapedjuice.ytmrs.ui.ayana.MiniRecapSheet
 import io.github.grapedjuice.ytmrs.ui.glass.underGlass
 import io.github.grapedjuice.ytmrs.ui.headerScroll
 import io.github.grapedjuice.ytmrs.ui.lookSpacing
@@ -138,6 +139,25 @@ fun StatsPage(model: AppModel) {
                     }
                 }
                 else -> {
+                    item(key = "mini_recap") {
+                        val periodLabel = when (period) {
+                            StatsPeriod.Week -> stringResource(R.string.stats_week)
+                            StatsPeriod.Month -> stringResource(R.string.stats_month)
+                            StatsPeriod.Year -> stringResource(R.string.stats_year)
+                            StatsPeriod.All -> stringResource(R.string.stats_all)
+                        }
+                        Box(Modifier.arrive(arrival, 0)) {
+                            Panel {
+                                NavRow(
+                                    Icons.Share,
+                                    stringResource(R.string.mini_recap_open),
+                                    stringResource(R.string.mini_recap_open_detail),
+                                ) {
+                                    ui.openSheet { MiniRecapSheet(s, words, periodLabel, ui) }
+                                }
+                            }
+                        }
+                    }
                     for (year in now.recaps.take(1)) item(key = "recap") { Box(Modifier.arrive(arrival, 0)) { RecapCard(year, ui) } }
                     item(key = "sum") { Box(Modifier.arrive(arrival, 1)) { Summary(s, words) } }
                     item(key = "time") { Panel(Modifier.arrive(arrival, 2)) { BarChart(stringResource(words.barsTitle(s.bars)), remember(s, words) { words.overTime(s.bars) }, words::time) } }

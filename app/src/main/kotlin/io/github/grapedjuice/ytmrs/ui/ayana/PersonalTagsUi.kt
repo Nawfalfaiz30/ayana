@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.innertube.Track
+import io.github.grapedjuice.ytmrs.player.DownloadStatus
 import io.github.grapedjuice.ytmrs.player.PlaySource
 import io.github.grapedjuice.ytmrs.player.PlayerState
 import io.github.grapedjuice.ytmrs.player.SourceKind
@@ -98,6 +99,20 @@ internal fun playPersonalTagMix(ui: Ui, tag: String, tracks: List<Track>) {
     val shuffled = tracks.shuffled()
     ui.player.play(shuffled, index = 0, source = PlaySource(SourceKind.Songs, "#$tag"))
     ui.toast(ui.string(R.string.toast_tag_mix_playing, tag, shuffled.size))
+}
+
+/** Queues all non-local undownloaded songs tagged with [tag] for offline download in 1 tap. */
+internal fun downloadPersonalTagTracks(ui: Ui, tag: String, tracks: List<Track>) {
+    val states = ui.offline.states.value
+    val pending = tracks.filter { t ->
+        !t.id.startsWith("local:") && states[t.id]?.status != DownloadStatus.Done
+    }
+    if (pending.isEmpty()) {
+        ui.toast(ui.string(R.string.toast_tag_all_downloaded, tag))
+        return
+    }
+    ui.offline.download(pending)
+    ui.toast(ui.string(R.string.toast_tag_downloading, tag, pending.size))
 }
 
 /** Bottom sheet to toggle tags on [track] and create custom tags on the spot. */
@@ -253,6 +268,7 @@ internal fun PersonalTagsHead(
     onSelectTag: (String) -> Unit,
     onPlayAll: () -> Unit,
     onShuffleMix: () -> Unit,
+    onDownloadTag: (() -> Unit)? = null,
 ) {
     Column(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         LazyRow(
@@ -266,12 +282,15 @@ internal fun PersonalTagsHead(
             }
         }
         if (selectedTracks.isNotEmpty()) {
-            Row(
-                Modifier.padding(horizontal = 16.dp),
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                PillButton(stringResource(R.string.tag_mix_play), onClick = onShuffleMix)
-                PillButton(stringResource(R.string.local_files_play_all), onClick = onPlayAll)
+                item(key = "mix") { PillButton(stringResource(R.string.tag_mix_play), onClick = onShuffleMix) }
+                item(key = "play") { PillButton(stringResource(R.string.local_files_play_all), onClick = onPlayAll) }
+                if (onDownloadTag != null) {
+                    item(key = "dl") { PillButton(stringResource(R.string.tag_download_all), onClick = onDownloadTag) }
+                }
             }
         }
     }

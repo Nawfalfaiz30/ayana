@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -87,7 +88,14 @@ internal fun NavPill(selected: Tab, modifier: Modifier = Modifier, onSelect: (Ta
     val labelWidths = remember { mutableStateListOf(0f, 0f, 0f) }
     val fit = navFit()
     val corners = Ytm.corners
-    val shape = corners.bar(28)
+    val style = LocalSpec.current.style
+    val isAyana = style.isAyana
+    val shape = if (isAyana) {
+        val botR = (if (style == LookStyle.Walkman) 10.dp else 18.dp) * corners.bar.coerceAtLeast(0.4f)
+        androidx.compose.foundation.shape.RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = botR, bottomEnd = botR)
+    } else {
+        corners.bar(28)
+    }
     val scope = rememberCoroutineScope()
     val motion = LocalMotion.current
     val spring = motion.spring(380f, 1f, 0.001f)
@@ -95,8 +103,8 @@ internal fun NavPill(selected: Tab, modifier: Modifier = Modifier, onSelect: (Ta
     // The tabs stand from right to left where the language does, and the pill goes with them.
     val rtl = rightToLeft()
     Box(
-        modifier.width(fit.width(longest)).height(56.dp)
-            .dropShadow(shape, Shadow(radius = 30.dp, spread = (-12).dp, color = Ytm.shadow(0.55f), offset = DpOffset(0.dp, 14.dp)))
+        (if (isAyana) modifier.fillMaxWidth().height(56.dp) else modifier.width(fit.width(longest)).height(56.dp))
+            .then(if (isAyana) Modifier else Modifier.dropShadow(shape, Shadow(radius = 30.dp, spread = (-12).dp, color = Ytm.shadow(0.55f), offset = DpOffset(0.dp, 14.dp))))
             // Dragging across it moves the pill 1:1 (a little past the ends); letting go settles
             // on the tab it is heading for, carrying the finger's speed.
             .pointerInput(rtl) {

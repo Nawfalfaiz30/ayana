@@ -73,6 +73,8 @@ data class Look(
     val sakuraCharacter: Boolean = false,
     /** Keep the screen awake while horizontal Desk Stand ambient mode is open. */
     val deskStandKeepOn: Boolean = true,
+    /** Subtle theme-matched ambient particles behind Now Playing and Desk Stand (auto-pauses when paused). */
+    val ambientParticles: Boolean = true,
 )
 
 /** The accents to pick from when it is one color everywhere. */
@@ -132,6 +134,7 @@ class LookPrefs(context: Context) {
             visualizer = prefs.getBoolean(VISUALIZER, true),
             sakuraCharacter = prefs.getBoolean(SAKURA_CHARACTER, false),
             deskStandKeepOn = prefs.getBoolean(DESK_KEEP_ON, true),
+            ambientParticles = prefs.getBoolean(AMBIENT_PARTICLES, true),
         )
     }
 
@@ -174,6 +177,8 @@ class LookPrefs(context: Context) {
 
     fun setDeskStandKeepOn(on: Boolean) = change { it.copy(deskStandKeepOn = on) }
 
+    fun setAmbientParticles(on: Boolean) = change { it.copy(ambientParticles = on) }
+
     fun applyLook(next: Look) = change { next }
 
     private fun change(to: (Look) -> Look) {
@@ -212,6 +217,7 @@ class LookPrefs(context: Context) {
         putBoolean(VISUALIZER, look.visualizer)
         putBoolean(SAKURA_CHARACTER, look.sakuraCharacter)
         putBoolean(DESK_KEEP_ON, look.deskStandKeepOn)
+        putBoolean(AMBIENT_PARTICLES, look.ambientParticles)
     }
 
     private fun <E : Enum<E>> pick(key: String, all: List<E>): E? = prefs.getString(key, null)?.let { name -> all.firstOrNull { it.name == name } }
@@ -234,6 +240,7 @@ class LookPrefs(context: Context) {
         const val VISUALIZER = "ayana_visualizer"
         const val SAKURA_CHARACTER = "ayana_sakura_character"
         const val DESK_KEEP_ON = "ayana_desk_keep_on"
+        const val AMBIENT_PARTICLES = "ayana_ambient_particles"
     }
 }
 
@@ -267,7 +274,7 @@ internal fun specOf(look: Look, systemDark: Boolean): ThemeSpec {
         LookMode.Black -> Tone.Black
     }
     val own = when (look.style) {
-        LookStyle.Yozora, LookStyle.Sakura, LookStyle.Walkman -> ayanaSpec(look.style, tone)
+        LookStyle.Aozora, LookStyle.Shinkai, LookStyle.Matcha, LookStyle.Yozora, LookStyle.Sakura, LookStyle.Walkman -> ayanaSpec(look.style, tone)
         LookStyle.Aeri -> aeriSpec
         LookStyle.Material -> materialSpec(look, tone)
         LookStyle.Glass -> glassSpec(look, tone)

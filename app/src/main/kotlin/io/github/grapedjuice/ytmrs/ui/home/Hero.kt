@@ -146,9 +146,13 @@ internal val HERO_HEIGHT = 284.dp
 /** Under the cards: 10, the dots' 6, then 10 to the next heading, which has the other 8 over its words. */
 internal val DOTS_ROOM = 26.dp
 
-/** The design's 318, or less on a narrow screen so that the next card always peeks in. */
+/** The design's 318, or less on a narrow screen so that the next card always peeks in. On Ayana themes, slightly wider for the horizontal Obi-Strip banner. */
 @Composable
-internal fun heroWidth(): Dp = (windowWidth() - 72.dp).coerceIn(240.dp, 318.dp)
+internal fun heroWidth(): Dp = if (LocalSpec.current.style.isAyana) {
+    (windowWidth() - 44.dp).coerceIn(276.dp, 368.dp)
+} else {
+    (windowWidth() - 72.dp).coerceIn(240.dp, 318.dp)
+}
 
 /** "Quick pick", and the part of the day beside it. [onOpen] gets the heading's words. */
 @Composable
@@ -355,6 +359,11 @@ private fun HeroCard(
     title: String, line: String, thumbs: List<Thumb>, width: Dp, playing: Boolean, busy: Boolean,
     tag: @Composable () -> Unit, onLongPress: () -> Unit, onPlay: () -> Unit, onOpen: () -> Unit,
 ) {
+    val style = LocalSpec.current.style
+    if (style.isAyana) {
+        AyanaObiHeroCard(title, line, thumbs, width, playing, busy, tag, onLongPress, onPlay, onOpen)
+        return
+    }
     val shape = Ytm.corners.card(28)
     Box(
         Modifier.size(width, HERO_HEIGHT)
@@ -374,6 +383,119 @@ private fun HeroCard(
             if (line.isNotEmpty()) CoverText(line, Color.White.copy(alpha = 0.86f), tight(14.sp, FontWeight.Medium), maxLines = 1, Modifier.padding(top = 5.dp))
         }
         HeroPlay(title, playing, busy, kept, Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = 18.dp), onPlay)
+    }
+}
+
+/**
+ * Ayana v2.1.0 signature Horizontal Obi-Strip Hero Banner:
+ * Replaces Aeri's giant text-over-photo box with a structured Japanese CD sleeve layout:
+ * vertical Kanji Obi stripe on the left, clean artwork (circular CD in Walkman), crisp typography, and Play FAB.
+ */
+@Composable
+private fun AyanaObiHeroCard(
+    title: String, line: String, thumbs: List<Thumb>, width: Dp, playing: Boolean, busy: Boolean,
+    tag: @Composable () -> Unit, onLongPress: () -> Unit, onPlay: () -> Unit, onOpen: () -> Unit,
+) {
+    val style = LocalSpec.current.style
+    val walkman = style == LookStyle.Walkman
+    val shape = Ytm.corners.card(if (walkman) 10 else 20)
+    val coverShape = if (walkman) CircleShape else Ytm.corners.thumb(14)
+    val kanjiVertical = io.github.grapedjuice.ytmrs.ui.ayana.kanjiVerticalFor(style)
+    val accent = Ytm.accent
+    val onAccent = Ytm.onAccent
+    val isLight = Ytm.light
+    val surfaceBrush = Brush.horizontalGradient(
+        listOf(
+            lerp(Ytm.surface, accent, if (isLight) 0.06f else 0.14f),
+            Ytm.surface,
+        ),
+    )
+    Row(
+        modifier = Modifier
+            .size(width, 142.dp)
+            .clip(shape)
+            .background(surfaceBrush)
+            .drawWithContent {
+                drawContent()
+                drawRoundRect(
+                    color = accent.copy(alpha = if (isLight) 0.25f else 0.32f),
+                    cornerRadius = CornerRadius(if (walkman) 10.dp.toPx() else 20.dp.toPx()),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()),
+                )
+            }
+            .combinedClickable(onLongClickLabel = stringResource(R.string.more_options), onLongClick = onLongPress, onClick = onOpen),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // Vertical Japanese Obi Strip
+        Column(
+            modifier = Modifier
+                .size(32.dp, 142.dp)
+                .background(Brush.verticalGradient(listOf(accent, lerp(accent, Ytm.bg, 0.22f))))
+                .padding(vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                kanjiVertical,
+                color = onAccent,
+                fontSize = 11.5.sp,
+                lineHeight = 13.5.sp,
+                fontWeight = FontWeight.ExtraBold,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            Text(
+                if (walkman) "CD" else if (playing) "ON" else "JP",
+                color = onAccent.copy(alpha = 0.85f),
+                fontSize = 8.5.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 0.08.em,
+            )
+        }
+        // Clean artwork beside Obi (never covered by text!)
+        Box(
+            Modifier
+                .padding(start = 12.dp)
+                .size(92.dp)
+                .clip(coverShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            CoverPx(thumbs, coverPx(92.dp), Modifier.fillMaxSize(), coverShape, trimEdges = true)
+            if (walkman) {
+                Box(Modifier.size(20.dp).clip(CircleShape).background(Ytm.bg.copy(alpha = 0.92f)))
+            }
+        }
+        // Editorial metadata column
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 12.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Box(Modifier.graphicsLayer { scaleX = 0.88f; scaleY = 0.88f; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f) }) {
+                tag()
+            }
+            Text(
+                title,
+                color = Ytm.text,
+                fontSize = 15.5.sp,
+                lineHeight = 1.18.em,
+                fontWeight = FontWeight.ExtraBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+            if (line.isNotEmpty()) {
+                Text(
+                    line,
+                    color = Ytm.dim,
+                    style = tight(12.sp, FontWeight.Medium),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 3.dp),
+                )
+            }
+        }
+        HeroPlay(title, playing, busy, null, Modifier.padding(end = 12.dp), onPlay)
     }
 }
 

@@ -14,6 +14,8 @@ class SoundParams(val eq: EqParams = EqParams()) {
     val reverb = ReverbParams()
     val stereo = StereoParams()
     val night = NightParams()
+    val karaoke = KaraokeParams()
+    val ambient = AmbientParams()
 
     /** What a song is turned up by for normalization (a factor, 1 or more), by its id. Asked on the playback thread at each song's start, and again after [levelsChanged]. */
     @Volatile var raise: (String) -> Float = { 1f }
@@ -44,9 +46,11 @@ internal object Pcm {
  */
 class SoundChain(params: SoundParams, rate: Int, private val channels: Int, private val float: Boolean) {
     private val eq = Eq(params.eq, rate, channels)
+    private val karaoke = KaraokeFilter(params.karaoke, rate)
     private val reverb = Reverb(params.reverb, rate)
     private val stereo = Stereo(params.stereo, rate)
     private val night = Night(params.night, rate, channels)
+    private val ambient = AmbientMixer(params.ambient, rate)
     private val limiter = Limiter(rate, channels)
     private val frame = FloatArray(channels)
     private val frameSize = channels * (if (float) 4 else 2)
@@ -57,7 +61,7 @@ class SoundChain(params: SoundParams, rate: Int, private val channels: Int, priv
     private val levelStep = 1f / (rate * LEVEL_MS / 1000f).coerceAtLeast(1f)
 
     /** Every effect is off and done. */
-    val idle: Boolean get() = level == 1f && levelTo == 1f && eq.idle && reverb.idle && (channels < 2 || stereo.idle) && night.idle && limiter.idle
+    val idle: Boolean get() = level == 1f && levelTo == 1f && eq.idle && (channels < 2 || karaoke.idle) && reverb.idle && (channels < 2 || stereo.idle) && night.idle && ambient.idle && limiter.idle
 
     /** Turns the song up by [factor]: at once for the first one ([now]), else over a moment. */
     fun turnUp(factor: Float, now: Boolean) {
@@ -94,6 +98,7 @@ class SoundChain(params: SoundParams, rate: Int, private val channels: Int, priv
         }
         // A broken sample would stay in the effects for good.
         for (c in 0 until channels) if (!frame[c].isFinite()) frame[c] = 0f
+        if (channels > 1 && !karaoke.idle && karaoke.process(frame)) loud = true
         if (!reverb.idle && reverb.process(frame)) loud = true
         if (channels > 1 && !stereo.idle) {
             stereo.process(frame)
@@ -109,6 +114,7 @@ class SoundChain(params: SoundParams, rate: Int, private val channels: Int, priv
             // Its gain takes a moment to come down, and less bass can mean higher peaks.
             loud = true
         }
+        if (!ambient.idle && ambient.process(frame)) loud = true
         return loud
     }
 

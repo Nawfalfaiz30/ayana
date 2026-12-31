@@ -16,6 +16,9 @@ import io.github.grapedjuice.ytmrs.ui.Tone
 /** Curated Japanese badges and micro-labels per theme style. */
 internal val LookStyle.kanjiBadge: String
     get() = when (this) {
+        LookStyle.Aozora -> "青空"
+        LookStyle.Shinkai -> "深海"
+        LookStyle.Matcha -> "抹茶"
         LookStyle.Yozora -> "夜空"
         LookStyle.Sakura -> "桜"
         LookStyle.Walkman -> "歩"
@@ -24,8 +27,22 @@ internal val LookStyle.kanjiBadge: String
         LookStyle.Glass -> "硝"
     }
 
+/** Stacked vertical kanji string for Obi-Strip Hero cards and Now Playing frames. */
+internal fun kanjiVerticalFor(style: LookStyle): String = when (style) {
+    LookStyle.Aozora -> "青\n空"
+    LookStyle.Shinkai -> "深\n海"
+    LookStyle.Matcha -> "抹\n茶"
+    LookStyle.Yozora -> "夜\n空"
+    LookStyle.Sakura -> "桜\n音"
+    LookStyle.Walkman -> "歩\n音"
+    else -> "再\n生"
+}
+
 internal val LookStyle.obiLabel: String
     get() = when (this) {
+        LookStyle.Aozora -> "再生中 · 青空 BLUE"
+        LookStyle.Shinkai -> "再生中 · 深海 OCEAN"
+        LookStyle.Matcha -> "再生中 · 抹茶 FOREST"
         LookStyle.Yozora -> "再生中 · 夜空 HI-FI"
         LookStyle.Sakura -> "再生中 · 桜ガラス"
         LookStyle.Walkman -> "DISC · 歩 WALKMAN"
@@ -36,23 +53,32 @@ internal val LookStyle.obiLabel: String
 
 /** Secondary glow/highlight accent used for spectrum visualizer and obi trim. */
 internal fun ayanaSecondaryAccent(style: LookStyle, light: Boolean): Color = when (style) {
+    LookStyle.Aozora -> if (light) Color(0xFF2563EB) else Color(0xFF60A5FA)
+    LookStyle.Shinkai -> if (light) Color(0xFF0891B2) else Color(0xFF22D3EE)
+    LookStyle.Matcha -> if (light) Color(0xFF10B981) else Color(0xFFA7F3D0)
     LookStyle.Yozora -> if (light) Color(0xFF0D9488) else Color(0xFF5EEAD4)
     LookStyle.Sakura -> if (light) Color(0xFF9333EA) else Color(0xFFC084FC)
     LookStyle.Walkman -> if (light) Color(0xFF0284C7) else Color(0xFF38BDF8)
     else -> if (light) Color(0xFF6366F1) else Color(0xFFA78BFA)
 }
 
-/** Curated signature primary accent for each of the 3 Ayana themes. */
+/** Curated signature primary accent for each of the 6 Ayana themes. */
 internal fun ayanaSignatureAccent(style: LookStyle, tone: Tone): Color = when (style) {
+    LookStyle.Aozora -> if (tone == Tone.Light) Color(0xFF0284C7) else Color(0xFF38BDF8)
+    LookStyle.Shinkai -> if (tone == Tone.Light) Color(0xFF0D9488) else Color(0xFF2DD4BF)
+    LookStyle.Matcha -> if (tone == Tone.Light) Color(0xFF059669) else Color(0xFF34D399)
     LookStyle.Yozora -> if (tone == Tone.Light) Color(0xFF7C3AED) else Color(0xFFB983FF)
     LookStyle.Sakura -> if (tone == Tone.Light) Color(0xFFDB2777) else Color(0xFFF472B6)
     LookStyle.Walkman -> if (tone == Tone.Light) Color(0xFFD97706) else Color(0xFFF59E0B)
     else -> Palette.fallbackAccent
 }
 
-/** Base [ThemeSpec] for Ayana's 3 curated Japanese looks. */
+/** Base [ThemeSpec] for Ayana's 6 curated Japanese looks. */
 internal fun ayanaSpec(style: LookStyle, tone: Tone): ThemeSpec {
     val corners = when (style) {
+        LookStyle.Aozora -> Corners(card = 0.78f, cover = 0.86f, thumb = 0.72f, panel = 0.84f, sheet = 0.90f, bar = 0.86f, button = 0.88f)
+        LookStyle.Shinkai -> Corners(card = 0.54f, cover = 0.62f, thumb = 0.54f, panel = 0.62f, sheet = 0.74f, bar = 0.64f, button = 0.62f)
+        LookStyle.Matcha -> Corners(card = 0.84f, cover = 0.92f, thumb = 0.78f, panel = 0.88f, sheet = 0.94f, bar = 0.88f, button = 0.90f)
         LookStyle.Yozora -> Corners(card = 0.72f, cover = 0.85f, thumb = 0.68f, panel = 0.82f, sheet = 0.88f, bar = 0.85f, button = 0.85f)
         LookStyle.Sakura -> Corners(card = 0.92f, cover = 1.0f, thumb = 0.85f, panel = 0.95f, sheet = 1.0f, bar = 1.0f, button = 1.0f)
         LookStyle.Walkman -> Corners(card = 0.34f, cover = 0.30f, thumb = 0.34f, panel = 0.36f, sheet = 0.48f, bar = 0.38f, button = 0.36f)
@@ -93,6 +119,204 @@ private data class AyanaSurfacePalette(
 )
 
 private fun paletteFor(style: LookStyle, tone: Tone): AyanaSurfacePalette = when (style) {
+    LookStyle.Aozora -> when (tone) {
+        Tone.Light -> AyanaSurfacePalette(
+            bg = Color(0xFFEFF6FC),
+            bgTop = Color(0xFFDCEEFF),
+            surface = Color(0xFFFFFFFF),
+            surface2 = Color(0xFFE2EFFA),
+            menu = Color(0xFFF7FBFF),
+            search = Color(0xFFFFFFFF),
+            text = Color(0xFF0B1F3A),
+            dim = Color(0xFF456080),
+            faint = Color(0xFF728CA8),
+            navBg = Color(0xFFFAFDFF),
+            miniBg = Color(0xFFFFFFFF),
+            line = Color(0xFF0284C7).copy(alpha = 0.12f),
+            line2 = Color(0xFF0284C7).copy(alpha = 0.22f),
+            npTop = Color(0xFFD6EAFC),
+            npMid = Color(0xFFE5F1FC),
+            npLow = Color(0xFFEFF6FC),
+            defaultAccent = Color(0xFF0284C7),
+            error = Color(0xFFDC2626),
+            light = true,
+        )
+        Tone.Black -> AyanaSurfacePalette(
+            bg = Color(0xFF000000),
+            bgTop = Color(0xFF000000),
+            surface = Color(0xFF081326),
+            surface2 = Color(0xFF102242),
+            menu = Color(0xFF091529),
+            search = Color(0xFF0D1D38),
+            text = Color(0xFFF2F7FF),
+            dim = Color(0xFF9EB6D9),
+            faint = Color(0xFF6B84A8),
+            navBg = Color(0xFF071122),
+            miniBg = Color(0xFF0C1B36),
+            line = Color(0xFF38BDF8).copy(alpha = 0.15f),
+            line2 = Color(0xFF38BDF8).copy(alpha = 0.26f),
+            npTop = Color(0xFF0B1F42),
+            npMid = Color(0xFF061024),
+            npLow = Color(0xFF000000),
+            defaultAccent = Color(0xFF38BDF8),
+            error = Color(0xFFF87171),
+            light = false,
+        )
+        Tone.Dark -> AyanaSurfacePalette(
+            bg = Color(0xFF060D1C),
+            bgTop = Color(0xFF0D1E3D),
+            surface = Color(0xFF0E1A33),
+            surface2 = Color(0xFF16284C),
+            menu = Color(0xFF101E3A),
+            search = Color(0xFF132344),
+            text = Color(0xFFF2F7FF),
+            dim = Color(0xFF9EB6D9),
+            faint = Color(0xFF6B84A8),
+            navBg = Color(0xFF0A152B),
+            miniBg = Color(0xFF11203E),
+            line = Color(0xFF38BDF8).copy(alpha = 0.14f),
+            line2 = Color(0xFF38BDF8).copy(alpha = 0.25f),
+            npTop = Color(0xFF10254A),
+            npMid = Color(0xFF09152C),
+            npLow = Color(0xFF060D1C),
+            defaultAccent = Color(0xFF38BDF8),
+            error = Color(0xFFF87171),
+            light = false,
+        )
+    }
+
+    LookStyle.Shinkai -> when (tone) {
+        Tone.Light -> AyanaSurfacePalette(
+            bg = Color(0xFFEEF8F7),
+            bgTop = Color(0xFFD8F1EE),
+            surface = Color(0xFFFFFFFF),
+            surface2 = Color(0xFFE0F0EE),
+            menu = Color(0xFFF6FCFB),
+            search = Color(0xFFFFFFFF),
+            text = Color(0xFF0B262B),
+            dim = Color(0xFF3F676C),
+            faint = Color(0xFF6B9095),
+            navBg = Color(0xFFF9FDFC),
+            miniBg = Color(0xFFFFFFFF),
+            line = Color(0xFF0D9488).copy(alpha = 0.13f),
+            line2 = Color(0xFF0D9488).copy(alpha = 0.24f),
+            npTop = Color(0xFFD2EFEA),
+            npMid = Color(0xFFE3F4F2),
+            npLow = Color(0xFFEEF8F7),
+            defaultAccent = Color(0xFF0D9488),
+            error = Color(0xFFDC2626),
+            light = true,
+        )
+        Tone.Black -> AyanaSurfacePalette(
+            bg = Color(0xFF000000),
+            bgTop = Color(0xFF000000),
+            surface = Color(0xFF06181E),
+            surface2 = Color(0xFF0D2832),
+            menu = Color(0xFF071B22),
+            search = Color(0xFF0B222B),
+            text = Color(0xFFEFFAF9),
+            dim = Color(0xFF92BDBB),
+            faint = Color(0xFF608B8A),
+            navBg = Color(0xFF05151A),
+            miniBg = Color(0xFF092028),
+            line = Color(0xFF2DD4BF).copy(alpha = 0.16f),
+            line2 = Color(0xFF2DD4BF).copy(alpha = 0.28f),
+            npTop = Color(0xFF082732),
+            npMid = Color(0xFF04141A),
+            npLow = Color(0xFF000000),
+            defaultAccent = Color(0xFF2DD4BF),
+            error = Color(0xFFF87171),
+            light = false,
+        )
+        Tone.Dark -> AyanaSurfacePalette(
+            bg = Color(0xFF041217),
+            bgTop = Color(0xFF082530),
+            surface = Color(0xFF0A2129),
+            surface2 = Color(0xFF12323D),
+            menu = Color(0xFF0C2630),
+            search = Color(0xFF0F2B36),
+            text = Color(0xFFEFFAF9),
+            dim = Color(0xFF92BDBB),
+            faint = Color(0xFF608B8A),
+            navBg = Color(0xFF071B22),
+            miniBg = Color(0xFF0D2832),
+            line = Color(0xFF2DD4BF).copy(alpha = 0.15f),
+            line2 = Color(0xFF2DD4BF).copy(alpha = 0.26f),
+            npTop = Color(0xFF0B303E),
+            npMid = Color(0xFF061B22),
+            npLow = Color(0xFF041217),
+            defaultAccent = Color(0xFF2DD4BF),
+            error = Color(0xFFF87171),
+            light = false,
+        )
+    }
+
+    LookStyle.Matcha -> when (tone) {
+        Tone.Light -> AyanaSurfacePalette(
+            bg = Color(0xFFF2F7F3),
+            bgTop = Color(0xFFE0EFE4),
+            surface = Color(0xFFFFFFFF),
+            surface2 = Color(0xFFE5EFE7),
+            menu = Color(0xFFF8FBF8),
+            search = Color(0xFFFFFFFF),
+            text = Color(0xFF11261B),
+            dim = Color(0xFF496958),
+            faint = Color(0xFF749182),
+            navBg = Color(0xFFFAFDFB),
+            miniBg = Color(0xFFFFFFFF),
+            line = Color(0xFF059669).copy(alpha = 0.12f),
+            line2 = Color(0xFF059669).copy(alpha = 0.22f),
+            npTop = Color(0xFFDCEEE1),
+            npMid = Color(0xFFE9F3EC),
+            npLow = Color(0xFFF2F7F3),
+            defaultAccent = Color(0xFF059669),
+            error = Color(0xFFDC2626),
+            light = true,
+        )
+        Tone.Black -> AyanaSurfacePalette(
+            bg = Color(0xFF000000),
+            bgTop = Color(0xFF000000),
+            surface = Color(0xFF0A1A13),
+            surface2 = Color(0xFF132C21),
+            menu = Color(0xFF0C1E16),
+            search = Color(0xFF10261C),
+            text = Color(0xFFF1FAF5),
+            dim = Color(0xFF99BFA9),
+            faint = Color(0xFF698F79),
+            navBg = Color(0xFF091711),
+            miniBg = Color(0xFF0F241A),
+            line = Color(0xFF34D399).copy(alpha = 0.15f),
+            line2 = Color(0xFF34D399).copy(alpha = 0.26f),
+            npTop = Color(0xFF0F2A1E),
+            npMid = Color(0xFF081610),
+            npLow = Color(0xFF000000),
+            defaultAccent = Color(0xFF34D399),
+            error = Color(0xFFF87171),
+            light = false,
+        )
+        Tone.Dark -> AyanaSurfacePalette(
+            bg = Color(0xFF07130E),
+            bgTop = Color(0xFF0E261C),
+            surface = Color(0xFF10231B),
+            surface2 = Color(0xFF183328),
+            menu = Color(0xFF12281F),
+            search = Color(0xFF152D23),
+            text = Color(0xFFF1FAF5),
+            dim = Color(0xFF99BFA9),
+            faint = Color(0xFF698F79),
+            navBg = Color(0xFF0B1C15),
+            miniBg = Color(0xFF132920),
+            line = Color(0xFF34D399).copy(alpha = 0.14f),
+            line2 = Color(0xFF34D399).copy(alpha = 0.25f),
+            npTop = Color(0xFF123023),
+            npMid = Color(0xFF0B1D15),
+            npLow = Color(0xFF07130E),
+            defaultAccent = Color(0xFF34D399),
+            error = Color(0xFFF87171),
+            light = false,
+        )
+    }
+
     LookStyle.Yozora -> when (tone) {
         Tone.Light -> AyanaSurfacePalette(
             bg = Color(0xFFF6F3EC),

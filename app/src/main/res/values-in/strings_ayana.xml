@@ -117,4 +117,69 @@
 
     <!-- v2.0.0: Widget Obi Strip -->
     <string name="widget_obi_playing">再生中</string>
+
+    <!-- v2.1.0: 3 New Cool-Spectrum Japanese Themes -->
+    <string name="look_aozora">Aozora Blue</string>
+    <string name="look_aozora_detail">Dominan biru langit dan biru kobalt dengan aksen cyan jernih, berpasangan dengan Aozora Mist di mode Terang.</string>
+    <string name="look_shinkai">Shinkai Ocean</string>
+    <string name="look_shinkai_detail">Biru laut dalam dan teal bioluminesensi dengan sudut tegas, berpasangan dengan Shinkai Pearl di mode Terang.</string>
+    <string name="look_matcha">Matcha Forest</string>
+    <string name="look_matcha_detail">Hijau zamrud dan matcha Kyoto yang teduh untuk sesi dengar malam, berpasangan dengan Matcha Washi di mode Terang.</string>
+
+    <!-- v2.1.0: Atmospheric Particles -->
+    <string name="ayana_particles">Partikel atmosfer per tema</string>
+    <string name="ayana_particles_detail">Efek halus gerimis, gelembung, kunang-kunang, sakura, atau bintang di Sedang Diputar dan Mode Meja. Otomatis berhenti saat dijeda.</string>
+
+    <!-- v2.1.0: Anti-Aeri Home & Library Quick Access -->
+    <string name="home_shuffle_short">Acak</string>
+    <string name="lib_quick_local_sub">MP3, FLAC &amp; folder lokal</string>
+    <string name="lib_quick_tags_sub">Suasana kustom &amp; mix instan</string>
+
+    <!-- v2.1.0: Offline Ambient Soundscapes Mixer (DSP) -->
+    <string name="ambient_title">Mixer suara ambien</string>
+    <string name="ambient_subtitle">Sintesis DSP offline lembut di belakang musik</string>
+    <string name="ambient_off">Mati</string>
+    <string name="ambient_rain">Hujan</string>
+    <string name="ambient_vinyl">Vinyl</string>
+    <string name="ambient_breeze">Angin</string>
+    <string name="ambient_volume">Volume latar</string>
+    <string name="ambient_pill_active">%1$s %2$d%%</string>
+
+    <!-- v2.1.0: Karaoke Mid-Side Vocal Reduction (DSP) -->
+    <string name="karaoke_title">Mode Karaoke</string>
+    <string name="karaoke_detail">Redam vokal tengah (250 Hz - 4 kHz) sambil menjaga instrumen stereo dan bass tetap utuh.</string>
+    <string name="karaoke_short">Karaoke</string>
+    <string name="karaoke_light">Halus 40%</string>
+    <string name="karaoke_medium">Sedang 65%</string>
+    <string name="karaoke_strong">Kuat 85%</string>
+
+    <!-- v2.1.0: Timestamp Bookmarks per Track -->
+    <string name="bookmarks_title">Penanda waktu</string>
+    <string name="bookmarks_add">Tandai</string>
+    <string name="bookmarks_add_here">Simpan waktu saat ini (%1$s)</string>
+    <string name="bookmarks_label_hint">Label (mis. Reff, Solo Gitar…)</string>
+    <string name="bookmarks_empty">Belum ada penanda untuk lagu ini. Ketuk Tandai untuk menyimpan bagian favorit.</string>
+    <string name="bookmarks_set_ab">Jadikan Loop A-B</string>
+    <string name="bookmarks_delete">Hapus</string>
+    <string name="bookmarks_count">%1$d penanda</string>
+    <string name="toast_bookmark_saved">Penanda %1$s disimpan (%2$s)</string>
+    <string name="toast_bookmark_removed">Penanda dihapus</string>
+    <string name="toast_bookmark_loop">Loop A-B aktif: %1$s – %2$s</string>
+
+    <!-- v2.1.0: Mini-Recap PNG Card & Tag Batch Offline Download -->
+    <string name="mini_recap_open">Kartu Mini-Recap</string>
+    <string name="mini_recap_open_detail">Buat kartu ringkasan PNG gaya editorial Jepang kapan saja</string>
+    <string name="mini_recap_header">AYANA · RINGKASAN DENGAR</string>
+    <string name="mini_recap_hours">TOTAL DENGAR</string>
+    <string name="mini_recap_plays">PUTARAN</string>
+    <string name="mini_recap_peak">JAM PUNCAK</string>
+    <string name="mini_recap_top_songs">LAGU TERATAS</string>
+    <string name="mini_recap_top_artist">Artis teratas: %1$s</string>
+    <string name="mini_recap_save">Simpan PNG</string>
+    <string name="mini_recap_share">Bagikan</string>
+    <string name="toast_mini_recap_saved">Kartu Mini-Recap disimpan ke Pictures/Ayana</string>
+    <string name="toast_mini_recap_failed">Gagal menyimpan gambar Mini-Recap</string>
+    <string name="tag_download_all">Unduh tag</string>
+    <string name="toast_tag_downloading">Mengunduh #%1$s (%2$d)</string>
+    <string name="toast_tag_all_downloaded">Semua lagu streaming di #%1$s sudah terunduh</string>
 </resources>

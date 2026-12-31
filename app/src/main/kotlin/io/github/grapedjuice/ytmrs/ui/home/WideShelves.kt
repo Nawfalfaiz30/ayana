@@ -49,14 +49,55 @@ private const val VIDEO_PX = 544
 /** The shade under a mix's name, from the bottom up to 62% of the picture. */
 private val MixShade: Brush = Brush.verticalGradient(0.38f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.72f))
 
-/** "Mixed for you": larger pictures with the mix's name on them, and who is in it below. */
+/** "Mixed for you": larger pictures with the mix's name on them, and who is in it below. On Ayana themes, uses a clean Obi-Sleeve footer band below the artwork so titles never collide with cover art. */
 @Composable
 internal fun MixRow(cards: List<Card>, onLongPress: (Card) -> Unit, onOpen: (Card, Origin?) -> Unit) = CardStrip(cards) { c ->
     val corners = Ytm.corners
-    val shape = corners.card(20)
+    val style = io.github.grapedjuice.ytmrs.ui.LocalSpec.current.style
     val px = coverPx(MIX_SIZE)
     // Where the picture is, so it can fly from here into the mix's page.
     val spot = remember { CoverSpot() }
+    if (style.isAyana) {
+        val walkman = style == io.github.grapedjuice.ytmrs.ui.LookStyle.Walkman
+        val shape = corners.card(if (walkman) 8 else 16)
+        Column(
+            Modifier
+                .width(168.dp)
+                .clip(shape)
+                .background(Ytm.surface)
+                .combinedClickable(onLongClick = { onLongPress(c) }) {
+                    onOpen(c, Origin(spot.box(), coverUrl(c.thumbs, px), (if (walkman) 8f else 16f) * corners.card))
+                },
+        ) {
+            Box(Modifier.size(168.dp, 114.dp).onPlaced { spot.at = it }) {
+                CoverPx(c.thumbs, px, Modifier.fillMaxSize(), androidx.compose.ui.graphics.RectangleShape)
+            }
+            Box(Modifier.size(168.dp, 2.dp).background(Ytm.accent.copy(alpha = 0.72f)))
+            Column(Modifier.padding(horizontal = 11.dp, vertical = 9.dp)) {
+                Text(
+                    c.title,
+                    color = Ytm.text,
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    lineHeight = 1.15.em,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (c.detail.isNotEmpty()) {
+                    Text(
+                        c.detail,
+                        color = Ytm.dim,
+                        style = CardLine,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 3.dp),
+                    )
+                }
+            }
+        }
+        return@CardStrip
+    }
+    val shape = corners.card(20)
     Column(
         Modifier.width(MIX_SIZE).clip(corners.cardPress(20))
             .combinedClickable(onLongClick = { onLongPress(c) }) { onOpen(c, Origin(spot.box(), coverUrl(c.thumbs, px), 20f * corners.card)) },

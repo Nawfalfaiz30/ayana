@@ -312,3 +312,25 @@ Setiap rilis Ayana wajib melewati seluruh gerbang verifikasi berikut sebelum dis
   5. Visualizer Spektrum Audio 24-pita real-time (`AudioSpectrum` langsung dari buffer PCM `SoundAudioProcessor`, tanpa izin tambahan, dapat dimatikan di Setelan Tema).
   6. Tag Pribadi & Mix Instan (`PersonalTagStore`, menu `Tag pribadi` pada setiap lagu, tab `Tag pribadi` di Pustaka, dan strip `Mix tag pribadi` di Beranda).
   7. Widget Home Screen bergaya Obi Strip CD Jepang (`widget_card.xml` 4x2 dan `widget_strip.xml` 4x1 mengikuti tema aktif Gelap/Terang).
+
+---
+
+### Fase 5: Rombakan Identitas Anti-Aeri, 3 Tema Sejuk & 5 Fitur Riset (`v2.1.0`, Selesai 31 Desember 2026)
+
+- **3 Tema Sejuk Jepang Baru (Total 6 Tema Kurasi x Gelap / Hitam OLED / Terang):**
+  - `Aozora Blue` (`青空`): biru langit & kobalt (`#060D1C` / `#0E1A33` / `#38BDF8`), mode Terang `Aozora Mist` (`#EFF6FC`).
+  - `Shinkai Ocean` (`深海`): biru laut dalam & cyan-teal (`#041217` / `#0A2129` / `#2DD4BF`), mode Terang `Shinkai Pearl` (`#EEF8F7`).
+  - `Matcha Forest` (`抹茶`): hijau zamrud & matcha Kyoto (`#07130E` / `#10231B` / `#34D399`), mode Terang `Matcha Washi` (`#F2F7F3`).
+  - Disimpan juga pada halaman Figma `05 · v2.1.0 Identity Overhaul` dan `06 · v2.1.0 Cool Themes & New Features` beserta 3 koleksi variabel lokal.
+- **Rombakan Identitas Anti-Aeri:**
+  - Beranda Baru: kartu Hero horizontal Obi-Strip (`142 dp`, strip Kanji vertikal kiri, sampul bersih bebas teks, tombol putar), Akses cepat 2 kolom kompak (sampul kiri + judul/artis kanan + pil `Acak` di tajuk), kartu Kompilasi Obi-Sleeve ber-footer bawah, dan Unified Bottom Hi-Fi Deck menyatu pada mode potret.
+  - Now Playing: bingkai Obi vertikal fisik pada `CoverStage` untuk tema Obi (`Aozora`, `Shinkai`, `Matcha`, `Yozora`), halo frosted pada `Sakura`, dan piringan CD berputar pada `Walkman`.
+  - Pustaka Baru: 2 kartu pintasan atas (`File lokal` & `Tag pribadi`) di atas chip filter.
+  - Mode Meja Adaptif Potret: tata letak vertikal khusus saat HP dipegang tegak (jam besar 54sp, sampul Obi, kartu lirik 3 lapis, transport ringkas, visualizer 24-pita).
+- **5 Fitur Tambahan Hasil Riset:**
+  1. **Mixer Suara Ambien Offline (`AmbientMixer.kt` di `SoundChain`):** sintesis DSP prosedural real-time tanpa aset audio eksternal (`Mati`, `Hujan`, `Vinyl`, `Angin`) dengan slider volume latar `0-40%` di `SoundSheet` dan pil cepat Now Playing.
+  2. **Penanda Waktu per Lagu (`TrackBookmarks.kt` & `AyanaBookmarksUi.kt`):** simpan penanda waktu bernama per lagu secara permanen (`track_bookmarks.json`), pin langsung pada `SeekBar`, chip lompat cepat di Now Playing, dan konversi 1-ketuk antar-penanda ke Loop A-B (`AbRepeat.setRange`).
+  3. **Mode Karaoke (`KaraokeFilter.kt` di `SoundChain`):** filter Mid-Side Butterworth bandpass 250 Hz - 4 kHz tanpa alokasi memori per frame (`Halus 40%`, `Sedang 65%`, `Kuat 85%`) dengan tombol cepat di `SoundSheet`, Now Playing, dan `AyanaLyricsBar`.
+  4. **Partikel Atmosfer per Tema (`AyanaParticles.kt`):** kanvas ringan bertema (gerimis Aozora, gelembung Shinkai, kunang-kunang Matcha, kelopak Sakura, bintang Yozora, debu metalik Walkman), dapat dimatikan di Setelan Tema, otomatis berhenti saat pause atau Reduce Motion aktif.
+  5. **Kartu Mini-Recap PNG & Unduh Massal Tag (`MiniRecapCard.kt` & `PersonalTagsUi.kt`):** generator poster ringkasan 1080x1350 untuk rentang 7 hari / 30 hari / tahun / semua langsung dari `StatsPage` (simpan ke `Pictures/Ayana` atau bagikan via `ShareFiles`) serta tombol 1-ketuk `Unduh tag` untuk mengantrekan seluruh lagu streaming dalam satu Tag Pribadi.
+- **Rilis Terverifikasi:** `rilis/ayana-2.1.0-arm64-v8a.apk` (6,05 MB, `versionCode 20100`, `SHA-256 044511887e0647f15ad358cbac908e384e52c962f91339eef84d238085c5cabb`, signed keystore Ayana `CN=Ayana, O=Nawfal Ulinnuha Faiz, C=ID`).

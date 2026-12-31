@@ -3,16 +3,21 @@ package io.github.grapedjuice.ytmrs.ui.ayana
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -23,6 +28,8 @@ import androidx.compose.ui.unit.sp
 import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.innertube.LyricLine
 import io.github.grapedjuice.ytmrs.innertube.Lyrics
+import io.github.grapedjuice.ytmrs.player.KaraokeStrength
+import io.github.grapedjuice.ytmrs.player.YtmServices
 import io.github.grapedjuice.ytmrs.ui.LocalSpec
 import io.github.grapedjuice.ytmrs.ui.LookStyle
 import io.github.grapedjuice.ytmrs.ui.LyricsOptions
@@ -55,9 +62,11 @@ internal fun LyricsLayerChips(
 
     val style = LocalSpec.current.style
     val radius = if (style == LookStyle.Walkman) 6.dp else 999.dp
+    val soundPrefs = YtmServices.get(LocalContext.current).soundPrefs
+    val karaoke by soundPrefs.karaoke.collectAsState()
 
     Row(
-        modifier = modifier,
+        modifier = modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -96,6 +105,13 @@ internal fun LyricsLayerChips(
                 val lang = o.translationLang ?: if (next) defaultLang else null
                 o.copy(translation = next, translationLang = lang)
             }
+        }
+        LayerChip(
+            label = stringResource(R.string.karaoke_short),
+            active = karaoke != KaraokeStrength.Off,
+            shape = RoundedCornerShape(radius),
+        ) {
+            soundPrefs.setKaraoke(if (karaoke == KaraokeStrength.Off) KaraokeStrength.Medium else KaraokeStrength.Off)
         }
     }
 }

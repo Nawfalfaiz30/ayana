@@ -82,6 +82,14 @@ class AbRepeat {
     fun stop() {
         loop.value = null
     }
+
+    /** Sets an explicit A-B loop range in seconds for [id] (used by Track Bookmarks). */
+    @MainThread
+    fun setRange(id: String, startSec: Double, endSec: Double) {
+        val s = startSec.coerceAtLeast(0.0)
+        if (endSec < s + AbRules.MIN_LEN) return
+        loop.value = AbLoop(id, s, endSec)
+    }
 }
 
 /** Goes back to the start of the part that is on repeat each time its end comes. */

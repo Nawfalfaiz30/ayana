@@ -43,9 +43,11 @@ import io.github.grapedjuice.ytmrs.ui.PreviewWhole
 import io.github.grapedjuice.ytmrs.ui.UNSEEN
 import io.github.grapedjuice.ytmrs.ui.Ui
 import io.github.grapedjuice.ytmrs.ui.Ytm
+import io.github.grapedjuice.ytmrs.ui.ayana.AyanaParticlesOverlay
 import io.github.grapedjuice.ytmrs.ui.ayana.AyanaSpectrumBar
 import io.github.grapedjuice.ytmrs.ui.ayana.DeskStandOverlay
 import io.github.grapedjuice.ytmrs.ui.ayana.LandscapeNowPlaying
+import io.github.grapedjuice.ytmrs.ui.ayana.NowPlayingBookmarkStrip
 import io.github.grapedjuice.ytmrs.ui.ayana.NowPlayingQuickStrip
 import io.github.grapedjuice.ytmrs.ui.ayana.rememberIsLandscape
 import io.github.grapedjuice.ytmrs.ui.blockPointers
@@ -97,13 +99,21 @@ internal fun NowPlayingLayer(
         // And the cover, for the top bar's glass over a full-screen one.
         val coverUnder = if (awake && full != null) rememberGlassLayer() else null
         // What moves in it does only while a song plays: paused, nothing redraws.
+        val npMoving = awake && state.isPlaying && shown.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
         NowPlayingBackdrop(
-            theme, moving = awake && state.isPlaying && shown.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED),
+            theme, moving = npMoving,
             modifier = Modifier.graphicsLayer {
                 translationY = geo.top
                 alpha = backdropAlpha(p.value)
                 compositingStrategy = CompositingStrategy.ModulateAlpha
             }.glassSource(under).then(if (full != null) Modifier.fullMelt(full, open = { ui.np.value }, lyrics = { ui.lyr.value }) else Modifier),
+        )
+        AyanaParticlesOverlay(
+            playing = npMoving,
+            modifier = Modifier.graphicsLayer {
+                translationY = geo.top
+                alpha = partsAlpha(p.value) * (1f - ui.lyr.value * 0.65f).coerceIn(0f, 1f)
+            },
         )
         val song = rememberSongLyrics(ui, queue, up = awake)
         if (awake) LyricsAhead(song, windowWidth())
@@ -173,6 +183,7 @@ internal fun NowPlayingLayer(
                             },
                         )
                         SeekBar(state, ui, visible = awake, jump = jump)
+                        NowPlayingBookmarkStrip(state = state, ui = ui, modifier = Modifier.padding(top = 4.dp))
                     }
                     Column(Modifier.padding(horizontal = 24.dp).fillMaxWidth().then(dim)) {
                         Spacer(Modifier.height(TRANSPORT_GAP))

@@ -108,7 +108,7 @@ internal val themeSection = SettingsSection(
     icon = PaletteIcon,
     title = R.string.set_theme,
     detail = { model -> model.look.look.collectAsState().value?.let { stringResource(it.style.title) }.orEmpty() },
-    words = "themes look yozora sakura walkman disc anime japanese washi aeri classic material you monet dynamic color wallpaper liquid glass transparent colors color source mode system light dark black amoled accent album art appearance corner size rounded square text size font background effect lights blur moving motion flowing plain dim bright covers hide covers cover art pictures player cover full screen now playing visualizer spectrum desk stand",
+    words = "themes look aozora blue shinkai ocean matcha forest yozora sakura walkman disc anime japanese washi aeri classic material you monet dynamic color wallpaper liquid glass transparent colors color source mode system light dark black amoled accent album art appearance corner size rounded square text size font background effect lights blur moving motion flowing plain dim bright covers hide covers cover art pictures player cover full screen now playing visualizer spectrum desk stand ambient particles",
 ) { ThemePage(it) }
 
 /** The three looks, each drawn small, then light or dark, where the accent comes from, the way to the community themes, and what goes on top of any look. */
@@ -147,6 +147,8 @@ private fun ThemePage(model: AppModel) {
         ThemeCustomGroup(look, prefs, ui)
         Group(stringResource(R.string.grp_ayana_visual)) {
             Toggle(stringResource(R.string.ayana_visualizer), stringResource(R.string.ayana_visualizer_detail), look.visualizer) { prefs.setVisualizer(it) }
+            Divider()
+            Toggle(stringResource(R.string.ayana_particles), stringResource(R.string.ayana_particles_detail), look.ambientParticles) { prefs.setAmbientParticles(it) }
             Divider()
             Toggle(stringResource(R.string.ayana_sakura_character), stringResource(R.string.ayana_sakura_character_detail), look.sakuraCharacter) { prefs.setSakuraCharacter(it) }
             Divider()
@@ -194,13 +196,16 @@ private fun ColorSource(look: Look, prefs: LookPrefs) {
 
 private val AccentNames = listOf(R.string.accent_red, R.string.accent_orange, R.string.accent_green, R.string.accent_blue, R.string.accent_purple, R.string.accent_pink)
 
-/** The looks in two tidy rows of three: Ayana's 3 Japanese themes on top, classic/platform looks below. */
+/** The looks in three tidy rows of three: Cool-spectrum Japanese themes, Twilight/Hi-Fi Japanese themes, and classic/platform looks below. */
 @Composable
 private fun Looks(look: Look, onPick: (LookStyle) -> Unit) {
     val state by LocalUi.current.player.state.collectAsState()
     val cover = rememberCoverColors(state.artworkUri).first
     val art = rememberSmallCover(state.artworkUri)
     Column(Modifier.selectableGroup().padding(horizontal = 10.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            for (style in LookStyle.coolThemes) LookCard(style, look, cover, art, Modifier.weight(1f)) { onPick(style) }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             for (style in LookStyle.ayanaThemes) LookCard(style, look, cover, art, Modifier.weight(1f)) { onPick(style) }
         }
@@ -315,9 +320,9 @@ internal fun SmallPhone(t: Tokens, spec: ThemeSpec, art: ImageBitmap?, modifier:
             for (i in 0 until 3) drawCircle(if (i == 0) on else off, 0.13f * navH, Offset((0.33f + i * 0.17f) * w, navY + navH / 2f))
         }
         when (spec.style) {
-            LookStyle.Yozora, LookStyle.Sakura -> {
-                fill(0.14f * w, navY, 0.72f * w, navH, navR, t.navBg)
-                fill(0.22f * w, navY + 0.14f * navH, 0.16f * w, 0.14f * navH, 2f * k, t.accent)
+            LookStyle.Aozora, LookStyle.Shinkai, LookStyle.Matcha, LookStyle.Yozora, LookStyle.Sakura -> {
+                fill(0.06f * w, navY, 0.88f * w, navH, navR, t.navBg)
+                fill(0.16f * w, navY + 0.14f * navH, 0.18f * w, 0.16f * navH, 2f * k, t.accent)
                 tabs(t.accent, t.navFgDim)
             }
             LookStyle.Walkman -> {

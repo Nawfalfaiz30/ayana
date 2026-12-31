@@ -580,6 +580,54 @@ private fun ArcCard(
                         drawCircle(Color.White.copy(alpha = 0.35f * a), r * 0.14f, c, style = Stroke(1.5.dp.toPx()))
                     }
                 }
+            } else if (style.isAyana && full == null) {
+                Modifier.drawWithContent {
+                    drawContent()
+                    val f = p.value.coerceIn(0f, 1f) * (1f - ui.lyr.value.coerceIn(0f, 1f))
+                    if (f > 0.45f) {
+                        val a = ((f - 0.45f) / 0.55f).coerceIn(0f, 1f)
+                        if (style == LookStyle.Sakura) {
+                            // Frosted sakura halo frame
+                            drawRoundRect(
+                                color = discAccent.copy(alpha = 0.42f * a),
+                                cornerRadius = CornerRadius(24.dp.toPx() * corners.cover),
+                                style = Stroke(2.5.dp.toPx()),
+                            )
+                        } else {
+                            // Signature Japanese CD Obi strip framing the left edge of the cover
+                            val obiW = 24.dp.toPx()
+                            drawRect(
+                                color = discAccent.copy(alpha = 0.92f * a),
+                                topLeft = Offset.Zero,
+                                size = Size(obiW, size.height),
+                            )
+                            drawLine(
+                                color = Color.White.copy(alpha = 0.28f * a),
+                                start = Offset(obiW, 0f),
+                                end = Offset(obiW, size.height),
+                                strokeWidth = 1.dp.toPx(),
+                            )
+                            // Minimalist center vinyl/obi dot emblem on the strip
+                            drawCircle(
+                                color = discBg.copy(alpha = 0.85f * a),
+                                radius = 3.5.dp.toPx(),
+                                center = Offset(obiW / 2f, size.height * 0.5f),
+                            )
+                            drawLine(
+                                color = discBg.copy(alpha = 0.55f * a),
+                                start = Offset(obiW / 2f, size.height * 0.16f),
+                                end = Offset(obiW / 2f, size.height * 0.36f),
+                                strokeWidth = 2.dp.toPx(),
+                            )
+                            drawLine(
+                                color = discBg.copy(alpha = 0.55f * a),
+                                start = Offset(obiW / 2f, size.height * 0.64f),
+                                end = Offset(obiW / 2f, size.height * 0.84f),
+                                strokeWidth = 2.dp.toPx(),
+                            )
+                        }
+                    }
+                }
             } else {
                 Modifier
             },
