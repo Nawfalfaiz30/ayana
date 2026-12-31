@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The History page -->
+    <string name="history">Riwayat</string>
+    <string name="history_search">Cari di riwayat Anda</string>
+    <string name="history_on_phone">Ponsel ini</string>
+    <string name="history_on_account">YouTube Music</string>
+    <string name="history_yesterday">Kemarin</string>
+    <string name="history_today">Hari ini</string>
+    <string name="history_earlier">Sebelumnya</string>
+    <string name="history_no_match">Tidak ada yang cocok di riwayat Anda.</string>
+    <string name="history_off">Riwayat dengar sedang nonaktif sehingga tidak ada pemutaran baru yang tampil di sini. Ketuk untuk mengubahnya.</string>
+    <string name="toast_history_removed">Dihapus dari riwayat</string>
+    <plurals name="plays_times">
+        <item quantity="other">%1$d kali diputar</item>
+    </plurals>
+
+    <!-- Settings > History and stats -->
+    <string name="set_history">Riwayat dan statistik</string>
+    <string name="set_history_detail">Lagu yang Anda putar dan statistik dengar</string>
+    <string name="listening_history">Riwayat dengar</string>
+    <string name="keep_history">Simpan riwayat dengar</string>
+    <string name="keep_history_detail">Mencatat lagu yang Anda putar dan seberapa lama didengarkan untuk riwayat serta statistik, beserta hal yang Anda buka dan cari. Data tetap di ponsel ini sampai Anda membagikannya ke komputer lewat Aeri Link. Jika nonaktif, tidak ada catatan baru dan tidak ada data masuk dari komputer.</string>
+    <string name="history_data">Pemutaran tersimpan</string>
+    <plurals name="plays_count">
+        <item quantity="other">%1$s pemutaran</item>
+    </plurals>
+    <string name="history_clear_title">Hapus riwayat dengar?</string>
+    <string name="history_clear_body">Semua catatan pemutaran di ponsel ini akan dihapus untuk semua akun. Tindakan ini tidak dapat dibatalkan.</string>
+</resources>

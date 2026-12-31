@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Saving a playlist as a file -->
+    <string name="export_playlist">Ekspor</string>
+    <string name="export_title">Ekspor sebagai</string>
+    <string name="export_m3u">M3U</string>
+    <string name="export_m3u_detail">Untuk pemutar musik lain</string>
+    <string name="export_csv">CSV</string>
+    <string name="export_csv_detail">Untuk spreadsheet dan layanan musik lain</string>
+    <string name="toast_exported">%1$s diekspor</string>
+    <string name="toast_export_failed">Gagal mengekspor playlist</string>
+</resources>

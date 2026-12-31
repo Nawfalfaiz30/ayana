@@ -140,6 +140,60 @@ class OwnLyrics(dir: () -> File, private val now: () -> Long = { System.currentT
     }
 }
 
+/**
+ * Lyrics kept permanently for downloaded songs (no 28-day expiry, separated from the 20 MB LRU cache).
+ * Removed only when the downloaded song itself is deleted.
+ */
+class DownloadedLyricsStore(dir: () -> File, private val now: () -> Long = { System.currentTimeMillis() / 1000 }) {
+    private val folder by lazy { dir().also { it.mkdirs() } }
+
+    @Synchronized
+    fun get(videoId: String): LyricsSet? =
+        LyricsFiles.file(folder, videoId)?.takeIf { it.isFile }?.let { LyricsFiles.read(it) }?.set?.takeIf { it.best != null }
+
+    @Synchronized
+    fun put(videoId: String, set: LyricsSet): Boolean {
+        if (set.best == null) return false
+        val f = LyricsFiles.file(folder, videoId) ?: return false
+        return LyricsFiles.write(f, KeptLyrics(videoId, now(), set, KeptLyrics.VERSION))
+    }
+
+    @Synchronized
+    fun remove(videoId: String) {
+        LyricsFiles.file(folder, videoId)?.delete()
+    }
+
+    /** Removes kept lyrics for songs no longer in [activeIds]. */
+    @Synchronized
+    fun prune(activeIds: Set<String>) {
+        folder.listFiles().orEmpty().forEach { f ->
+            if (!f.name.endsWith(LyricsFiles.SUFFIX)) return@forEach
+            val id = f.name.removeSuffix(LyricsFiles.SUFFIX)
+            if (id !in activeIds) f.delete()
+        }
+    }
+}
+
+/** Formats timed or plain [Lyrics] into standard `.lrc` text for sidecar export. */
+internal object LyricsLrc {
+    fun format(lyrics: Lyrics): String = buildString {
+        val timed = lyrics.sync != io.github.grapedjuice.ytmrs.innertube.LyricsSync.None
+        for (line in lyrics.lines) {
+            val text = line.text.trim()
+            if (text.isEmpty() || line.instrumental) continue
+            if (timed) {
+                val ms = line.startMs.coerceAtLeast(0)
+                val min = ms / 60_000
+                val sec = (ms % 60_000) / 1000
+                val cs = (ms % 1000) / 10
+                append("[%02d:%02d.%02d]".format(java.util.Locale.ROOT, min, sec, cs))
+            }
+            append(text)
+            append('\n')
+        }
+    }
+}
+
 /** A song's lyrics as a small file named after it. */
 private object LyricsFiles {
     const val SUFFIX = ".json.gz"

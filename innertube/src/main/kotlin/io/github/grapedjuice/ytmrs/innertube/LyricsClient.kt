@@ -28,12 +28,17 @@ class LyricsClient(
     private val http: OkHttpClient = api.http,
     private val cache: LyricsCache = MemoryLyricsCache(),
     /** lrclib.net asks clients to say who they are. */
-    private val userAgent: String = "Aeri (https://github.com/grapedjuice/aeri)",
+    private val userAgent: String = "Ayana (Android)",
     private val unisonUrl: String = UNISON_API,
     private val lrclibUrl: String = LRCLIB_SEARCH,
     proxyUrl: String = LyricsProxy.URL,
     /** What this build sends the proxy with a request, if it was given a key. */
     access: LyricsAccess? = null,
+    /**
+     * Private proxy calls are disabled by default in Ayana when no access key is present and
+     * pointing at the upstream official proxy URL. Custom test/self-hosted URLs stay enabled.
+     */
+    private val useProxy: Boolean = access != null || proxyUrl != LyricsProxy.URL,
     /** How long the first lyrics wait for better ones before they are shown (ms). */
     private val graceMs: Long = 1500,
     /** How long lrclib.net waits for Better Lyrics, which may bring its lyrics along (ms). */
@@ -68,16 +73,20 @@ class LyricsClient(
                 got.show()
             }
             coroutineScope {
-                val stream = launch {
-                    got.ask {
-                        val s = proxy.fetch(q)
-                        if (!s.clean) got.failed()
-                        got.stream(s.sources)
+                if (useProxy) {
+                    val stream = launch {
+                        got.ask {
+                            val s = proxy.fetch(q)
+                            if (!s.clean) got.failed()
+                            got.stream(s.sources)
+                        }
                     }
-                }
-                launch {
-                    withTimeoutOrNull(streamWaitMs) { stream.join() }
-                    if (!got.hasLrclib) got.ask { got.add(lrclib(bare, main, durMs)) }
+                    launch {
+                        withTimeoutOrNull(streamWaitMs) { stream.join() }
+                        if (!got.hasLrclib) got.ask { got.add(lrclib(bare, main, durMs)) }
+                    }
+                } else {
+                    launch { got.ask { got.add(lrclib(bare, main, durMs)) } }
                 }
                 launch { got.ask { got.add(unison(q)) } }
                 launch { got.ask { youtube(track.id, durMs, got) } }
@@ -116,11 +125,13 @@ class LyricsClient(
             }
         }
         coroutineScope {
-            launch {
-                ask {
-                    val s = proxy.fetch(q)
-                    if (!s.clean && s.sources.isEmpty()) throw IOException("no answer")
-                    s.sources
+            if (useProxy) {
+                launch {
+                    ask {
+                        val s = proxy.fetch(q)
+                        if (!s.clean && s.sources.isEmpty()) throw IOException("no answer")
+                        s.sources
+                    }
                 }
             }
             launch { ask { unison(q) } }

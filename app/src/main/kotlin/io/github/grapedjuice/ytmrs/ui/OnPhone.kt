@@ -6,6 +6,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import io.github.grapedjuice.ytmrs.player.DownloadStatus
+import io.github.grapedjuice.ytmrs.player.local.LocalAudioIds
 
 /**
  * Whether the row of the song [id] is drawn dimmed: playback goes past it ([dimmed]), or there is
@@ -24,6 +25,7 @@ internal fun rowDimmed(lit: Boolean, dimmed: Boolean, playable: Boolean): Boolea
 /** Whether the song [id] plays without a network. Only a change of this song's makes its row draw again. */
 @Composable
 private fun onPhone(id: String): Boolean {
+    if (LocalAudioIds.isLocal(id)) return true
     val offline = LocalUi.current.offline
     val downloads = offline.states.collectAsState()
     val played = offline.played.collectAsState()

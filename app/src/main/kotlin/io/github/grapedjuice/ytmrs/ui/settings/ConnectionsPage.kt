@@ -61,23 +61,25 @@ private fun ConnectionsPage(model: AppModel) {
     val busy by c.listenBrainzBusy.collectAsState()
     val lbError by c.listenBrainzError.collectAsState()
     Column {
-        Group(stringResource(R.string.lastfm)) {
-            val user = state.lastFmUser
-            val detail = when {
-                user != null -> stringResource(R.string.lastfm_connected, user)
-                !state.lastFmAvailable -> stringResource(R.string.lastfm_unavailable)
-                waiting -> stringResource(R.string.lastfm_allow)
-                else -> stringResource(R.string.lastfm_detail)
-            }
-            Service(stringResource(R.string.lastfm), detail) {
-                when {
-                    user != null -> SheetButton(stringResource(R.string.disconnect), filled = false, enabled = true) { c.disconnectLastFm() }
-                    !state.lastFmAvailable -> {}
-                    waiting -> SheetButton(stringResource(R.string.cancel), filled = false, enabled = true) { c.cancelLastFm() }
-                    else -> SheetButton(stringResource(R.string.connect), filled = true, enabled = true) { c.connectLastFm() }
+        if (state.lastFmAvailable || state.lastFmUser != null) {
+            Group(stringResource(R.string.lastfm)) {
+                val user = state.lastFmUser
+                val detail = when {
+                    user != null -> stringResource(R.string.lastfm_connected, user)
+                    !state.lastFmAvailable -> stringResource(R.string.lastfm_unavailable)
+                    waiting -> stringResource(R.string.lastfm_allow)
+                    else -> stringResource(R.string.lastfm_detail)
                 }
+                Service(stringResource(R.string.lastfm), detail) {
+                    when {
+                        user != null -> SheetButton(stringResource(R.string.disconnect), filled = false, enabled = true) { c.disconnectLastFm() }
+                        !state.lastFmAvailable -> {}
+                        waiting -> SheetButton(stringResource(R.string.cancel), filled = false, enabled = true) { c.cancelLastFm() }
+                        else -> SheetButton(stringResource(R.string.connect), filled = true, enabled = true) { c.connectLastFm() }
+                    }
+                }
+                if (user == null && !waiting) lastFmError?.let { Trouble(it) }
             }
-            if (user == null && !waiting) lastFmError?.let { Trouble(it) }
         }
         Group(stringResource(R.string.listenbrainz)) {
             val user = state.listenBrainzUser

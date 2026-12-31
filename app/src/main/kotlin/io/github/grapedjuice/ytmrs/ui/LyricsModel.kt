@@ -18,6 +18,8 @@ import io.github.grapedjuice.ytmrs.innertube.LyricsSync
 import io.github.grapedjuice.ytmrs.innertube.Track
 import io.github.grapedjuice.ytmrs.innertube.Translator
 import io.github.grapedjuice.ytmrs.lyricsAccess
+import io.github.grapedjuice.ytmrs.player.local.LocalAudioIds
+import io.github.grapedjuice.ytmrs.player.YtmServices
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -63,6 +65,8 @@ data class LyricsOptions(
     val nowPlayingLine: Boolean = true,
     /** Added to every song's own timing offset, in ms (Settings > Lyrics > Timing offset). */
     val globalOffsetMs: Int = 0,
+    /** Also writes a `.lrc` file beside saved downloads when Save downloads as files is on. */
+    val saveLrcBesideDownloads: Boolean = false,
 ) {
     /** The language lines are translated into. */
     val target: String get() = translationLang ?: DEFAULT_TARGET
@@ -124,7 +128,12 @@ class LyricsModel(private val context: Context, api: InnerTube, private val scop
     private val disk = Dispatchers.IO.limitedParallelism(1)
     private val diskCache = DiskLyricsCache({ File(context.cacheDir, "lyrics") }, shown = { id, set -> pick(set, id) })
     private val own = OwnLyrics({ File(context.filesDir, "lyrics") })
-    private val _sources = MutableStateFlow(LyricsSources.DEFAULT)
+    private val downloaded = DownloadedLyricsStore({ File(context.filesDir, "downloaded_lyrics") })
+    private val defaultSources = if (lyricsAccess() != null) LyricsSources.DEFAULT else LyricsSources.AYANA_DEFAULT
+    private val _sources = MutableStateFlow(defaultSources)
+
+    /** Optional hook invoked when a downloaded song's lyrics should also be written as a `.lrc` sidecar file. */
+    @Volatile var onExportLrc: ((Track, String) -> Unit)? = null
 
     /** The sources in the person's own order, some of them off. */
     val sources: StateFlow<LyricsSources> = _sources.asStateFlow()
@@ -184,8 +193,11 @@ class LyricsModel(private val context: Context, api: InnerTube, private val scop
                     keepScreenOn = prefs.getBoolean(KEEP, false),
                     nowPlayingLine = prefs.getBoolean(NP_LINE, true),
                     globalOffsetMs = prefs.getInt(GLOBAL_OFS, 0).coerceIn(-LyricsTiming.MAX_OFFSET_MS, LyricsTiming.MAX_OFFSET_MS),
+                    saveLrcBesideDownloads = prefs.getBoolean(SAVE_LRC, false),
                 )
-                Triple(o, SongLyricsPrefs.read(prefs.all), LyricsSources.parse(prefs.getString(SOURCES, null)))
+                val savedSources = prefs.getString(SOURCES, null)
+                val parsedSources = if (savedSources == null) defaultSources else LyricsSources.parse(savedSources)
+                Triple(o, SongLyricsPrefs.read(prefs.all), parsedSources)
             }
             _options.value = o
             _sources.value = from
@@ -225,7 +237,12 @@ class LyricsModel(private val context: Context, api: InnerTube, private val scop
         val s = song(track.id)
         if (s.job?.isActive == true || s.done) return
         if (s.askedAt != 0L && s.load.value is Load.Ready && SystemClock.elapsedRealtime() - s.askedAt < ASK_AGAIN_MS) return
-        withContext(disk) { own.get(track.id) ?: client.cached(track.id) }?.let {
+        withContext(disk) {
+            own.get(track.id)
+                ?: sidecarLocalLyrics(track)
+                ?: downloaded.get(track.id)
+                ?: client.cached(track.id)
+        }?.let {
             s.load.value = Load.Ready(it)
             return
         }
@@ -253,16 +270,51 @@ class LyricsModel(private val context: Context, api: InnerTube, private val scop
         }
     }
 
+    /** Reads a sidecar `.lrc` beside a local audio file on the phone, if one exists. */
+    private fun sidecarLocalLyrics(track: Track): LyricsSet? {
+        if (!LocalAudioIds.isLocal(track.id)) return null
+        val text = YtmServices.get(context).localAudio.findSidecarLrc(track.id) ?: return null
+        val res = LyricsFile.read(text.toByteArray(Charsets.UTF_8), (track.duration ?: 0) * 1000)
+        val lyrics = when (res) {
+            is LyricsFile.Result.Read -> res.lyrics
+            else -> return null
+        }
+        return LyricsSet(listOf(lyrics), chosen = true)
+    }
+
+    /** Removes permanently stored download lyrics for songs no longer downloaded. */
+    internal fun pruneDownloadedLyrics(activeIds: Set<String>) {
+        scope.launch(disk) { downloaded.prune(activeIds) }
+    }
+
+    private fun maybeExportLrc(track: Track, set: LyricsSet) {
+        if (!_options.value.saveLrcBesideDownloads) return
+        val best = pick(set, track.id) ?: set.best ?: return
+        val lrc = LyricsLrc.format(best)
+        if (lrc.isNotBlank()) onExportLrc?.invoke(track, lrc)
+    }
+
     /**
-     * Gets a downloaded [track]'s lyrics into the cache, to be there with no network. Nobody is asked
-     * when they are kept already or being looked up, or when the song's length, which finding timed
-     * ones takes, isn't known.
+     * Gets a downloaded [track]'s lyrics into permanent storage (no 28-day expiry), to stay
+     * available offline for as long as the song remains downloaded.
      */
     internal suspend fun keep(track: Track): LyricsGot {
         if (track.duration == null || sets[track.id]?.job?.isActive == true) return LyricsGot.Kept
-        if (withContext(disk) { own.get(track.id) ?: client.cached(track.id) } != null) return LyricsGot.Kept
+        val already = withContext(disk) { own.get(track.id) ?: downloaded.get(track.id) }
+        if (already != null) return LyricsGot.Kept
+        val cached = withContext(disk) { client.cached(track.id) }
+        if (cached != null) {
+            withContext(disk) { downloaded.put(track.id, cached) }
+            maybeExportLrc(track, cached)
+            return LyricsGot.Kept
+        }
         return try {
-            if (withContext(Dispatchers.IO) { client.fetch(track) }.incomplete) LyricsGot.Partly else LyricsGot.Whole
+            val fetched = withContext(Dispatchers.IO) { client.fetch(track) }
+            if (fetched.best != null) {
+                withContext(disk) { downloaded.put(track.id, fetched) }
+                maybeExportLrc(track, fetched)
+            }
+            if (fetched.incomplete) LyricsGot.Partly else LyricsGot.Whole
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -373,6 +425,7 @@ class LyricsModel(private val context: Context, api: InnerTube, private val scop
                 putBoolean(KEEP, o.keepScreenOn)
                 putBoolean(NP_LINE, o.nowPlayingLine)
                 putInt(GLOBAL_OFS, o.globalOffsetMs)
+                putBoolean(SAVE_LRC, o.saveLrcBesideDownloads)
             }
         }
     }
@@ -416,6 +469,7 @@ class LyricsModel(private val context: Context, api: InnerTube, private val scop
         const val KEEP = "keepScreenOn"
         const val NP_LINE = "nowPlayingLine"
         const val GLOBAL_OFS = "globalOffset"
+        const val SAVE_LRC = "saveLrcBesideDownloads"
         const val SOURCES = "sources"
     }
 }

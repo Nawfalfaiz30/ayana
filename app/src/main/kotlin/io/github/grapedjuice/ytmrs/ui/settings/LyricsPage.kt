@@ -146,6 +146,8 @@ private fun LyricsPage(model: AppModel) {
         }
         Group(stringResource(R.string.grp_lyrics_from)) {
             NavRow(Icons.ListMusic, stringResource(R.string.lyrics_sources), stringResource(R.string.lyrics_sources_detail)) { ui.go(Route.Settings(SettingsPage.LyricsSources)) }
+            Divider()
+            Toggle(stringResource(R.string.lyrics_save_lrc), stringResource(R.string.lyrics_save_lrc_detail), o.saveLrcBesideDownloads) { v -> set { it.copy(saveLrcBesideDownloads = v) } }
         }
     }
 }

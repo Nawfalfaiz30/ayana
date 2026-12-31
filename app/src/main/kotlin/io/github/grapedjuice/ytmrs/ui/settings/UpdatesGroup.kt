@@ -115,6 +115,13 @@ private fun UpdatesGroup(model: AppModel) {
         }
     }
     Group(stringResource(R.string.grp_updates)) {
+        if (!updates.enabled) {
+            Service(
+                stringResource(R.string.update_manual_title),
+                stringResource(R.string.update_manual_detail, updates.version),
+            ) {}
+            return@Group
+        }
         val s = state
         val new = s.update
         Service(

@@ -38,6 +38,9 @@ data class LyricsSources(val list: List<Pair<LyricsProvider, Boolean>>) {
         /** What it is before anything is changed: every source but NetEase, in the app's own order. */
         val DEFAULT = LyricsSources(LyricsProvider.ORDER.map { it to !it.netease })
 
+        /** Ayana default when private proxy is off: direct public sources including NetEase enabled. */
+        val AYANA_DEFAULT = LyricsSources(LyricsProvider.ORDER.map { it to !it.proxyOnly })
+
         /** Reads what [save] wrote. A source it does not name (a new one) goes in next to its neighbor in the app's own order. */
         fun parse(saved: String?): LyricsSources {
             val list = ArrayList<Pair<LyricsProvider, Boolean>>()

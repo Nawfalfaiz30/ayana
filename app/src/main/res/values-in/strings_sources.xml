@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings › Sources: audio sources of the user's own. Only a source's name and host are ever shown, never its address. -->
+    <string name="sources">Sumber</string>
+    <string name="sources_none">Tambahkan sumber audio Anda sendiri agar lagu diputar dari sana bila tersedia. Ayana tidak menyediakan sumber apa pun.</string>
+    <string name="sources_row_none">Putar lagu dari sumber audio Anda sendiri</string>
+    <string name="sources_row_off">Semua nonaktif</string>
+    <!-- Sources a backup brought back without their address. In the first, %1$s is their names. -->
+    <string name="sources_row_waiting">Perlu alamat: %1$s</string>
+    <string name="sources_waiting">Perlu alamat</string>
+    <string name="sources_waiting_note">Backup tidak menyertakan alamat ini karena dapat berisi kunci privat. Masukkan kembali alamatnya agar sumber aktif lagi beserta pengaturannya.</string>
+    <string name="sources_address_of">Alamat %1$s</string>
+    <string name="sources_remove_name">Hapus %1$s</string>
+    <string name="sources_order">Diperiksa sesuai urutan ini sebelum YouTube Music. Perubahan berlaku mulai lagu berikutnya.</string>
+    <string name="sources_use">Unduhan dan data seluler</string>
+    <string name="sources_download">Unduh dari sumber</string>
+    <string name="sources_download_detail">Lagu yang Anda unduh diambil dari sumber Anda bila tersedia. Berkas aslinya dipertahankan. Berkas lossless bisa sepuluh kali lebih besar atau lebih.</string>
+    <string name="sources_mobile">Gunakan sumber di data seluler</string>
+    <string name="sources_mobile_detail">Saat nonaktif, lagu diambil dari YouTube Music pada koneksi berkuota.</string>
+    <string name="sources_add">Tambah sumber</string>
+    <string name="sources_address">Alamat sumber</string>
+    <string name="sources_add_button">Tambah</string>
+    <string name="sources_add_note">Alamat disimpan terenkripsi di ponsel ini menggunakan kunci dari Android Keystore.</string>
+    <string name="sources_checking">Memeriksa…</string>
+    <string name="sources_confirm">Tambahkan sumber ini?</string>
+    <string name="sources_confirm_body">%1$s (%2$s) akan menerima judul dan artis lagu yang Anda putar dan lagu berikutnya, serta lagu yang Anda unduh jika Unduh dari sumber aktif, dan dapat melihat alamat IP Anda. Ayana tidak menyediakan atau memeriksa sumber. Hanya tambahkan sumber yang Anda percaya dan berhak Anda gunakan.</string>
+    <string name="sources_confirm_do">Tambah sumber</string>
+    <string name="sources_added">%1$s (%2$s) ditambahkan.</string>
+    <string name="sources_removed">%1$s dihapus</string>
+    <string name="sources_not_saved">Tidak dapat menyimpan sumber Anda. Coba lagi.</string>
+    <string name="sources_bad_address">Alamat sumber tidak valid.</string>
+    <string name="sources_insecure">Gunakan alamat https://. Alamat http:// biasa hanya berfungsi di ponsel ini atau jaringan rumah Anda.</string>
+    <string name="sources_unreachable">Tidak dapat terhubung ke alamat tersebut. Mungkin sedang tidak aktif atau diblokir jaringan maupun penyedia internet Anda.</string>
+    <string name="sources_not_one">Alamat tersebut tidak merespons sebagaimana sumber audio.</string>
+    <string name="sources_no_search">Sumber tersebut tidak dapat mencari lagu sehingga tidak bisa digunakan.</string>
+    <string name="sources_declined">Sumber ini tidak menerima permintaan dari Ayana.</string>
+    <string name="sources_already">Sumber tersebut sudah ada di daftar Anda.</string>
+    <string name="sources_needs_network">Sumber ini berada di jaringan rumah Anda. Izinkan akses jaringan lokal untuk menggunakannya.</string>
+    <string name="sources_allow_network">Izinkan akses jaringan lokal</string>
+    <string name="sources_allow_network_detail">Android meminta izin ini sebelum sumber di jaringan rumah dapat digunakan.</string>
+    <string name="sources_up">Pindah ke atas</string>
+    <string name="sources_down">Pindah ke bawah</string>
+    <string name="sources_options">Opsi untuk %1$s</string>
+    <string name="sources_allow_downloads">Izinkan unduhan</string>
+    <string name="sources_allow_downloads_detail">Lagu yang Anda unduh dapat diambil dari sini jika diizinkan sumber dan Unduh dari sumber aktif.</string>
+    <!-- The quality of a source that didn't say which one it gives by itself. -->
+    <string name="sources_quality_default">Pilihan sumber</string>
+    <string name="sources_test">Uji</string>
+    <string name="sources_test_detail">Meminta satu lagu untuk pengujian, seperti saat memutar.</string>
+    <string name="sources_answered">Sumber ini merespons.</string>
+
+    <!-- A song's info while it plays: what its audio is and where it comes from. -->
+    <string name="sound_label">Audio</string>
+    <string name="sound_bits">%1$d-bit</string>
+    <string name="sound_kbps">%1$d kbps</string>
+    <string name="sound_khz">%1$s kHz</string>
+    <string name="sound_from">Dari %1$s</string>
+    <string name="sound_stream">Stream YouTube Music</string>
+    <string name="sound_premium">Stream Premium</string>
+    <string name="sound_downloaded">Diunduh</string>
+</resources>

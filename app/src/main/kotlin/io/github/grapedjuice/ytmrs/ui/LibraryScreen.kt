@@ -86,6 +86,7 @@ enum class LibChip(val label: Int, val needsAccount: Boolean) {
     Playlists(R.string.lib_playlists, false),
     Songs(R.string.lib_songs, false),
     Downloaded(R.string.lib_downloaded, false),
+    LocalFiles(R.string.lib_local_files, false),
     Albums(R.string.lib_albums, true),
     Artists(R.string.lib_artists, true),
 
@@ -94,7 +95,7 @@ enum class LibChip(val label: Int, val needsAccount: Boolean) {
     Uploads(R.string.lib_uploads, true);
 
     /** A list of songs, not of playlists or the like. */
-    val songs: Boolean get() = this == Songs || this == Downloaded || this == Uploads
+    val songs: Boolean get() = this == Songs || this == Downloaded || this == Uploads || this == LocalFiles
 
     /** It can be picked: some are the account's, and Podcasts can be turned off. */
     fun there(signedIn: Boolean, podcasts: Boolean): Boolean = (signedIn || !needsAccount) && (podcasts || this != Podcasts)
@@ -274,11 +275,34 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
 
     fun matches(vararg s: String?) = q.isEmpty() || s.any { it?.contains(q, ignoreCase = true) == true }
 
+    val localAudio = model.services.localAudio
+    val localEntries by localAudio.allEntries.collectAsState()
+    val localExcluded by localAudio.excludedFolders.collectAsState()
+    val localScanning by localAudio.scanning.collectAsState()
+    val localScanned by localAudio.scanned.collectAsState()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val unknownArtist = stringResource(R.string.local_files_unknown_artist)
+    var hasLocalPerm by remember { mutableStateOf(hasLocalAudioPermission(ctx)) }
+    val requestLocalPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        hasLocalPerm = granted || hasLocalAudioPermission(ctx)
+        if (hasLocalPerm) localAudio.rescan(unknownArtist)
+    }
+    LaunchedEffect(chip, hasLocalPerm) {
+        if (chip == LibChip.LocalFiles) {
+            hasLocalPerm = hasLocalAudioPermission(ctx)
+            if (hasLocalPerm && !localScanned && !localScanning) localAudio.rescan(unknownArtist)
+        }
+    }
+    val localTracks = remember(localEntries, localExcluded) {
+        localEntries.filter { it.folder !in localExcluded }.map { it.track }
+    }
+
     // A chip of songs: all of them in its order, then the ones found.
-    val chipSongs = remember(chip, likedLoad, downloaded, uploadsLoad, content, sort, plays) {
+    val chipSongs = remember(chip, likedLoad, downloaded, uploadsLoad, localTracks, content, sort, plays) {
         when (chip) {
             LibChip.Songs -> (likedLoad as? Load.Ready)?.value.orEmpty()
             LibChip.Downloaded -> downloaded.map { it.track }
+            LibChip.LocalFiles -> localTracks
             LibChip.Uploads -> (uploadsLoad as? Load.Ready)?.value.orEmpty()
             else -> emptyList<Track>()
         }
@@ -294,7 +318,7 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
 
     // Picking a chip cascades its rows in, once they are there.
     val ready = when (chip) {
-        LibChip.Playlists, LibChip.Downloaded -> true
+        LibChip.Playlists, LibChip.Downloaded, LibChip.LocalFiles -> true
         LibChip.Songs -> likedLoad is Load.Ready
         LibChip.Albums -> albumsLoad is Load.Ready
         LibChip.Artists -> artistsLoad is Load.Ready
@@ -338,7 +362,7 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
             LibChip.Artists -> remote.artists
             LibChip.Podcasts -> remote.podcasts
             LibChip.Uploads -> uploads
-            LibChip.Downloaded -> null
+            LibChip.Downloaded, LibChip.LocalFiles -> null
         }
         if (online && (part as? Load.Failed)?.message == R.string.error_offline) lib.retryFailed()
     }
@@ -516,6 +540,45 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
                 }
                 if (songs.isEmpty()) item(key = "none") { if (q.isEmpty() || downloaded.isEmpty()) NoSongs(Icons.Download, stringResource(R.string.no_downloads_yet), stringResource(R.string.no_downloads)) else notFound() }
             }
+            LibChip.LocalFiles -> {
+                if (!hasLocalPerm) {
+                    item(key = "local-perm") {
+                        LocalFilesPermissionCard { requestLocalPerm.launch(localAudioPermission()) }
+                    }
+                } else {
+                    val allFolders = localEntries.map { it.folder }.distinct()
+                    val includedFolders = allFolders.count { it !in localExcluded }
+                    names.first++
+                    item(key = "local-head") {
+                        LocalFilesHead(
+                            totalCount = songs.size,
+                            folderCount = allFolders.size,
+                            includedFolderCount = includedFolders,
+                            scanning = localScanning,
+                            onPlay = { if (songs.isNotEmpty()) ui.player.playAll(songs, source) },
+                            onShuffle = { if (songs.isNotEmpty()) ui.player.playAll(songs.shuffled(), source) },
+                            onFolders = { ui.openSheet { LocalFoldersSheet(localAudio, ui) } },
+                            onRescan = { localAudio.rescan(unknownArtist) },
+                        )
+                    }
+                    items(songs.size, key = { "lf-" + songs[it].id }, contentType = { "song" }) { i ->
+                        val t = songs[i]
+                        Box(Modifier.cascade(cascade, i)) {
+                            Glow(glow, i)
+                            SongRow(t, t.id == state.mediaId, onClick = { ui.player.play(songs, i, source) }, pick = pick(t), onSelect = { picks.start(t.id) })
+                        }
+                    }
+                    if (songs.isEmpty() && !localScanning) {
+                        item(key = "local-none") {
+                            if (q.isEmpty()) {
+                                NoSongs(Icons.ListMusic, stringResource(R.string.local_files_title), stringResource(R.string.local_files_empty))
+                            } else {
+                                notFound()
+                            }
+                        }
+                    }
+                }
+            }
             LibChip.Uploads -> {
                 val load = uploadsLoad ?: Load.Loading
                 names.first += uploadRows.size
@@ -563,6 +626,7 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
     // In a chip of songs, whose rows start after the title (and Downloaded's own head, or what is being uploaded).
     val firstSong = when {
         chip == LibChip.Downloaded && downloaded.isNotEmpty() -> 2
+        chip == LibChip.LocalFiles && hasLocalPerm -> 2
         chip == LibChip.Uploads -> 1 + uploadRows.size
         else -> 1
     }
@@ -574,7 +638,7 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
     val picked = remember(chipSongs, picks.keys) { chipSongs.filter { it.id in picks.keys } }
     PickBar(
         picks, here = ui.nav.top.route is Route.Root && ui.nav.tab == Tab.Library, picked, remember(songs) { songs.map { it.id } }, source,
-        download = chip != LibChip.Downloaded,
+        download = chip != LibChip.Downloaded && chip != LibChip.LocalFiles,
         remove = when (chip) {
             // Unliking needs the account: not on the downloads.
             LibChip.Songs -> if (downloadsShown) null else ({ l -> ui.unlikeAll(l) })

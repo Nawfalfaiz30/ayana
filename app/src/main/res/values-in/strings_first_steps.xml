@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The first steps: five hints for someone who has just installed the app, each pointing at the real thing. -->
+<resources>
+    <!-- Which hint it is, "2 of 5". -->
+    <string name="step_of">%1$d dari %2$d</string>
+    <string name="steps_skip">Lewati</string>
+    <!-- For screen readers: the next hint, without doing this one. -->
+    <string name="step_next">Berikutnya</string>
+    <string name="steps_skipped">Anda dapat memulai langkah awal lagi di Setelan</string>
+
+    <string name="step_play">Putar sesuatu</string>
+    <string name="step_play_words">Ketuk di sini dan musik langsung berputar.</string>
+    <string name="step_swipe_player">Geser pemutar mini</string>
+    <string name="step_swipe_player_words">Ke kiri untuk lagu berikutnya, ke kanan untuk sebelumnya.</string>
+    <string name="step_swipe_song">Geser lagu ke kanan</string>
+    <string name="step_swipe_song_words">Lagu akan diputar berikutnya.</string>
+    <string name="step_hold">Tahan sebuah lagu</string>
+    <string name="step_hold_words">Menunya berisi playlist, unduhan, berbagi, dan lainnya.</string>
+    <string name="step_lyrics">Buka lirik</string>
+    <string name="step_lyrics_words">Ketuk pemutar mini, lalu pilih Lirik.</string>
+    <!-- The same hint once Now Playing is open. -->
+    <string name="step_lyrics_words_open">Ketuk Lirik untuk ikut bernyanyi.</string>
+
+    <!-- Settings › About. -->
+    <string name="steps_again">Langkah awal</string>
+    <string name="steps_again_detail">Lima petunjuk singkat: putar, geser, tahan lagu, dan lirik</string>
+</resources>

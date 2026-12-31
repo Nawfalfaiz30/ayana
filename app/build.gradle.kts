@@ -13,8 +13,8 @@ plugins {
     alias(libs.plugins.roborazzi)
 }
 
-// The phone app's own version, apart from the desktop app's.
-val appVersion = "0.0.3"
+// Ayana's own version (fork of grapedjuice/aeri-mobile).
+val appVersion = "1.0.0"
 
 // Keep the default release small, but allow a separate APK for 32-bit ARM phones.
 val releaseAbi = providers.gradleProperty("aeriAbi").orElse("arm64-v8a").get()
@@ -61,6 +61,14 @@ val lyricsKey: Pair<String, String> = run {
     }
     masked(key)
 }
+
+// Optional GitHub repository ("owner/repo") for Ayana's own releases. Empty disables update checks.
+val updateRepo: String = providers.environmentVariable("AYANA_UPDATE_REPO")
+    .orElse(providers.gradleProperty("ayanaUpdateRepo"))
+    .orElse("")
+    .get()
+    .trim()
+    .replace("\"", "")
 
 // Only the release workflow sets this (see the signing below): it made this build.
 val releaseWorkflow = !System.getenv("REQUIRE_RELEASE_KEY").isNullOrEmpty()
@@ -134,7 +142,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "app.aerimusic.android"
+        applicationId = "app.ayana.music"
         minSdk = 26
         targetSdk = 37
         versionCode = appVersionCode
@@ -145,6 +153,7 @@ android {
         buildConfigField("String", "LYRICS_KEY_PAD", "\"${lyricsKey.second}\"")
         buildConfigField("boolean", "RELEASE_WORKFLOW", "$releaseWorkflow")
         buildConfigField("long", "DISCORD_APP_ID", "${discordAppId}L")
+        buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
         manifestPlaceholders["discordScheme"] = "discord-$discordAppId"
     }
 
@@ -188,9 +197,9 @@ android {
         buildConfig = true
     }
 
-    // The app's text is English only: leave out the libraries' strings in other languages.
+    // Ayana supports English and Indonesian (values-in).
     androidResources {
-        localeFilters += "en"
+        localeFilters += listOf("en", "in")
     }
 
     testOptions {

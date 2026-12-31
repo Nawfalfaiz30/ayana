@@ -6,6 +6,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import io.github.grapedjuice.ytmrs.R
+import io.github.grapedjuice.ytmrs.player.DOUBLE_TAP_SEEK_CHOICES
 import io.github.grapedjuice.ytmrs.ui.AppModel
 import io.github.grapedjuice.ytmrs.ui.Icons
 import io.github.grapedjuice.ytmrs.ui.LocalUi
@@ -34,11 +35,18 @@ private fun PlaybackPage(model: AppModel) {
     val skipOnDislike by prefs.skipOnDislike.collectAsState()
     val unplayed by prefs.shuffleUnplayedAlbums.collectAsState()
     val smart by prefs.smartShuffle.collectAsState()
+    val doubleTapSec by prefs.doubleTapSeekSec.collectAsState()
     Column {
         Group(stringResource(R.string.grp_sound)) {
             Toggle(stringResource(R.string.skip_silence), stringResource(R.string.skip_silence_detail), silence) { prefs.setSkipSilence(it) }
             Divider()
             Toggle(stringResource(R.string.fade_when_pausing), stringResource(R.string.fade_when_pausing_detail), fade) { prefs.setFadeWhenPausing(it) }
+            Divider()
+            Opt(stringResource(R.string.double_tap_seek), stringResource(R.string.double_tap_seek_detail)) {
+                val choices = DOUBLE_TAP_SEEK_CHOICES
+                val labels = choices.map { if (it == 0) stringResource(R.string.double_tap_seek_off) else stringResource(R.string.double_tap_seek_sec, it) }
+                Segmented(labels, choices.indexOf(doubleTapSec).coerceAtLeast(0)) { prefs.setDoubleTapSeekSec(choices[it]) }
+            }
         }
         BetweenSongsGroup(model)
         MusicOnlyGroup(model)

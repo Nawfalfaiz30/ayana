@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stats">Statistik pemutaran</string>
+    <string name="stats_detail">Waktu dengar, lagu teratas, dan kebiasaan Anda</string>
+    <string name="stats_week">Minggu</string>
+    <string name="stats_month">Bulan</string>
+    <string name="stats_year">Tahun</string>
+    <string name="stats_all">Semua waktu</string>
+    <string name="stats_empty">Putar musik dan statistik Anda akan muncul di sini.</string>
+    <string name="stats_none_now">Tidak ada yang diputar pada periode ini</string>
+    <string name="stats_under_minute">Kurang dari semenit</string>
+    <string name="stats_hours">%1$s jam</string>
+    <string name="stats_hours_minutes">%1$s jam %2$d mnt</string>
+    <string name="stats_a_day">%1$s per hari</string>
+    <string name="stats_more_week">%1$d%% lebih banyak dari minggu sebelumnya</string>
+    <string name="stats_less_week">%1$d%% lebih sedikit dari minggu sebelumnya</string>
+    <string name="stats_more_month">%1$d%% lebih banyak dari bulan sebelumnya</string>
+    <string name="stats_less_month">%1$d%% lebih sedikit dari bulan sebelumnya</string>
+    <string name="stats_more_year">%1$d%% lebih banyak dari tahun sebelumnya</string>
+    <string name="stats_less_year">%1$d%% lebih sedikit dari tahun sebelumnya</string>
+    <!-- Under a large number -->
+    <plurals name="stats_plays">
+        <item quantity="other">Pemutaran</item>
+    </plurals>
+    <plurals name="stats_songs">
+        <item quantity="other">Lagu</item>
+    </plurals>
+    <plurals name="stats_artists">
+        <item quantity="other">Artis</item>
+    </plurals>
+    <plurals name="stats_streak">
+        <item quantity="other">Hari berturut-turut</item>
+    </plurals>
+    <string name="stats_longest">Rekor terpanjang</string>
+    <string name="stats_by_day">Per hari</string>
+    <string name="stats_by_month">Per bulan</string>
+    <string name="stats_by_year">Per tahun</string>
+    <string name="stats_by_hour">Waktu dalam sehari</string>
+    <string name="stats_by_weekday">Hari dalam seminggu</string>
+    <string name="stats_top_songs">Lagu teratas</string>
+    <string name="stats_top_artists">Artis teratas</string>
+    <string name="stats_top_albums">Album teratas</string>
+    <string name="stats_show_all">Tampilkan semua</string>
+    <string name="stats_show_less">Tampilkan lebih sedikit</string>
+    <string name="stats_insights">Sorotan</string>
+    <string name="stats_note">Pemutaran dihitung setelah Anda mendengarkan setengah lagu atau 4 menit.</string>
+
+    <string name="ins_song_day">Diputar berulang</string>
+    <string name="ins_song_day_body">%1$s, %2$d kali pada %3$s</string>
+    <string name="ins_song_day_row">%1$s, %2$d kali pada %3$s, %4$d kali berturut-turut</string>
+    <string name="ins_comeback">Kembali lagi</string>
+    <string name="ins_comeback_body">%1$s, setelah %2$d hari jeda. %3$d pemutaran sejak itu.</string>
+    <string name="ins_found">Lagu teratas Anda</string>
+    <string name="ins_found_body">Anda pertama kali memutar %1$s pada %2$s. %3$d pemutaran sejak itu.</string>
+    <string name="ins_song_streak">Setiap hari</string>
+    <string name="ins_song_streak_body">%1$s, %2$d hari berturut-turut</string>
+    <string name="ins_love_hate">Sulit memutuskan</string>
+    <string name="ins_love_hate_body">%1$s: dilewati %2$d kali, diputar %3$d kali</string>
+    <string name="ins_finish">Sampai habis</string>
+    <string name="ins_finish_body">Anda menyelesaikan %2$d%% lagu dari %1$s yang Anda mulai</string>
+    <string name="ins_weekends">Akhir pekan</string>
+    <string name="ins_weekends_body">%1$s kali lebih banyak musik dibanding hari kerja</string>
+    <string name="ins_weekdays">Hari kerja</string>
+    <string name="ins_weekdays_body">%1$s kali lebih banyak musik dibanding akhir pekan</string>
+    <string name="ins_big_day">Hari terbanyak</string>
+    <string name="ins_big_day_body">%1$s pada %2$s</string>
+    <string name="ins_session">Sesi terpanjang</string>
+    <string name="ins_session_body">%1$s tanpa jeda panjang pada %2$s</string>
+    <string name="ins_late">Begadang</string>
+    <string name="ins_late_body">Musik lewat tengah malam pada %1$d malam, pernah pukul %2$s</string>
+    <string name="ins_night">Malam hari</string>
+    <string name="ins_night_body">%2$d%% pemutaran %1$s Anda terjadi pada malam hari</string>
+    <string name="ins_new">Baru untuk Anda</string>
+    <string name="ins_new_body">%1$d%% waktu Anda dihabiskan untuk lagu yang belum pernah diputar sebelumnya</string>
+    <plurals name="ins_new_artists">
+        <item quantity="other">Ditambah %1$d artis baru</item>
+    </plurals>
+    <string name="ins_find">Temuan terbaik</string>
+    <string name="ins_find_body">%1$s, pertama diputar pada %2$s. %3$d pemutaran sejak itu.</string>
+
+    <!-- The year recap -->
+    <string name="recap_title">Tahun %1$d Anda</string>
+    <string name="recap_open">Rekap %1$d Anda</string>
+    <string name="recap_open_detail">Rangkuman lagu, artis, dan album tahun ini</string>
+    <plurals name="recap_minutes">
+        <item quantity="other">menit musik</item>
+    </plurals>
+    <string name="recap_top_artist">Artis tahun ini</string>
+    <string name="recap_top_song">Lagu tahun ini</string>
+    <string name="recap_save">Simpan sebagai playlist</string>
+    <string name="recap_playlist">Lagu teratas Anda %1$d</string>
+    <string name="recap_not_yet">Data belum cukup untuk membuat rekap %1$d.</string>
+</resources>

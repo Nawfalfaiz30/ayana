@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What Search opens with, above Moods and genres. -->
+    <string name="opened_lately">Baru dibuka</string>
+    <string name="your_artists">Artis Anda</string>
+    <string name="remove_from_opened">Hapus dari Baru dibuka</string>
+    <string name="remove_from_your_artists">Hapus dari Artis Anda</string>
+    <string name="toast_removed_name">“%1$s” dihapus</string>
+    <string name="toast_recent_cleared">Riwayat pencarian dibersihkan</string>
+
+    <!-- A search that found nothing. -->
+    <string name="no_results_for">Tidak ada hasil untuk “%1$s”</string>
+    <string name="did_you_mean">Mungkin maksud Anda</string>
+    <!-- Over the other places to look, after "Did you mean"; look_in when there is none. -->
+    <string name="or_look_in">Atau cari di</string>
+    <string name="look_in">Cari di</string>
+    <!-- All kinds of results rather than one. -->
+    <string name="look_everywhere">Semua</string>
+    <string name="your_library">Pustaka Anda</string>
+
+    <!-- The results: the words they are for, "Show all" said with its heading, and listeners' playlists. -->
+    <string name="showing_results_for">Menampilkan hasil untuk “%1$s”</string>
+    <string name="did_you_mean_words">Mungkin maksud Anda “%1$s”?</string>
+    <string name="show_all_of">Tampilkan semua: %1$s</string>
+    <string name="community_playlists">Playlist komunitas</string>
+
+    <!-- Where a search looks (Library and Uploads beside it), a search there that found nothing, and past searches among the suggestions. -->
+    <string name="search_tab_music">YT Music</string>
+    <string name="no_results_in_library">Tidak ada hasil untuk “%1$s” di pustaka Anda</string>
+    <string name="no_results_in_uploads">Tidak ada hasil untuk “%1$s” di unggahan Anda</string>
+    <string name="remove_past_search">Hapus “%1$s” dari riwayat pencarian</string>
+    <string name="past_search_not_removed">Tidak dapat menghapusnya dari riwayat pencarian</string>
+</resources>

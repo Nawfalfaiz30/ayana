@@ -151,6 +151,25 @@ class DownloadFiles internal constructor(context: Context, private val services:
 
     private fun keep(ids: List<String>) = prefs.edit(commit = true) { putString(WAITING, ids.joinToString("\n")) }
 
+    /** Saves a matching `.lrc` sidecar file into the chosen downloads folder when saving as files is active. */
+    fun writeSidecarLrc(track: Track, lrcText: String) {
+        if (lrcText.isBlank()) return
+        val tree = synchronized(lock) { if (prefs.getBoolean(ON, false)) folder(app) else null } ?: return
+        val bytes = lrcText.toByteArray(Charsets.UTF_8)
+        scope.launch {
+            turns.getOrPut(tree) { Mutex() }.withLock {
+                try {
+                    val name = DownloadNames.of(track, "lrc")
+                    BackupFolder(app, Uri.parse(tree)).save(name, bytes.size.toLong(), null) { out ->
+                        out.write(bytes)
+                    }
+                } catch (e: Throwable) {
+                    Log.w(TAG, "a sidecar .lrc could not be saved: ${(e.cause ?: e).javaClass.simpleName}")
+                }
+            }
+        }
+    }
+
     /** Stops, and leaves nothing behind, once the song is not [wanted] there any more. */
     private fun write(d: Downloaded, folder: BackupFolder, wanted: () -> Boolean) {
         // What is heard: a music video kept as its song is that song.

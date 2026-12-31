@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -252,6 +253,9 @@ internal fun Modifier.coverSwipe(ui: Ui, queue: QueueView, geo: PlayerGeometry, 
     val queueNow by rememberUpdatedState(queue)
     val motion by rememberUpdatedState(LocalMotion.current)
     val haptics = LocalHapticFeedback.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val doubleTapSec by io.github.grapedjuice.ytmrs.player.YtmServices.get(context).playbackPrefs.doubleTapSeekSec.collectAsState()
+    val seekSecNow by rememberUpdatedState(doubleTapSec)
     // A full-screen cover's swipe bulges where the finger is.
     var top by remember { mutableFloatStateOf(0f) }
     val followed = if (swipe.full == null) {
@@ -267,7 +271,33 @@ internal fun Modifier.coverSwipe(ui: Ui, queue: QueueView, geo: PlayerGeometry, 
         }
     }
     return followed.pointerInput(ui, geo, swipe) {
+        var lastTapAt = 0L
+        var lastTapSide = 0
         axisDrags(
+            // Double-tap left (35%) or right (35%) of cover seeks backward/forward when enabled.
+            onTapAt = { pos ->
+                val sec = seekSecNow
+                if (sec <= 0 || ui.np.value <= 0.97f || ui.lyr.value >= 0.05f || swipe.busy || size.width <= 0) return@axisDrags
+                val rel = pos.x / size.width.toFloat()
+                val side = when {
+                    rel < 0.35f -> -1
+                    rel > 0.65f -> 1
+                    else -> 0
+                }
+                val now = android.os.SystemClock.elapsedRealtime()
+                if (side != 0 && side == lastTapSide && now - lastTapAt <= 340L) {
+                    val dur = ui.player.state.value.durationMs.takeIf { it > 0L } ?: Long.MAX_VALUE
+                    val target = (ui.player.positionMs() + side * sec * 1000L).coerceIn(0L, dur)
+                    ui.player.seekTo(target)
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    ui.toast(if (side > 0) "+${sec}s" else "-${sec}s")
+                    lastTapAt = 0L
+                    lastTapSide = 0
+                } else {
+                    lastTapAt = now
+                    lastTapSide = side
+                }
+            },
             // Up and down is the whole player's.
             accept = { it == Axis.X && ui.np.value > 0.97f && !swipe.busy && ui.lyr.value < 0.05f },
             onDrag = { _, d -> swipe.drag(d.x, geo.screen.width.toFloat().coerceAtLeast(1f), queueNow, motion) },

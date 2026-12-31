@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Podcasts: a show is a list of episodes. Only there while "Show podcasts" is on. -->
+    <string name="podcasts">Podcast</string>
+    <string name="episodes">Episode</string>
+    <string name="kind_podcast">Podcast</string>
+    <string name="kind_episode">Episode</string>
+    <string name="show_podcasts">Tampilkan podcast</string>
+    <string name="show_podcasts_detail">Di Beranda, pencarian, dan acara yang Anda simpan di pustaka</string>
+    <string name="no_podcasts">Podcast yang Anda simpan akan muncul di sini.</string>
+    <string name="go_to_podcast">Buka podcast</string>
+    <string name="remember_podcast">Ingat untuk podcast ini</string>
+    <string name="remember_podcast_detail">Setiap episode “%1$s” memakai kecepatan, nada, reverb, dan equalizer ini</string>
+    <plurals name="episodes_count">
+        <item quantity="other">%d episode</item>
+    </plurals>
+</resources>

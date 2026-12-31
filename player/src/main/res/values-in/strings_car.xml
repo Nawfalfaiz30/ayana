@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What Android Auto lists: the four tabs, then the lists in the Library. -->
+    <string name="car_home">Beranda</string>
+    <string name="car_library">Pustaka</string>
+    <string name="car_liked">Lagu disukai</string>
+    <string name="car_downloads">Unduhan</string>
+    <string name="car_recent">Baru diputar</string>
+    <string name="car_playlists">Playlist</string>
+    <string name="car_albums">Album</string>
+    <string name="car_artists">Artis</string>
+
+    <!-- Above the songs of an artist or a search. -->
+    <string name="car_songs">Lagu</string>
+
+    <!-- The first row of a list of songs: plays them mixed. -->
+    <string name="car_shuffle">Shuffle semua</string>
+</resources>

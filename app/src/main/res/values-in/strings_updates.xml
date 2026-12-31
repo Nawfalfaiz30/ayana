@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings > Updates (more of its text is in strings.xml). -->
+    <string name="update_wifi_only">Unduh hanya lewat Wi-Fi</string>
+    <string name="update_wifi_only_detail">Unduhan otomatis menunggu Wi-Fi. Perbarui sekarang memakai koneksi apa pun.</string>
+    <string name="update_channel">Kanal pembaruan</string>
+    <string name="update_channel_detail">Nightly menerima setiap build alfa baru. Stabil belum tersedia.</string>
+    <string name="update_channel_stable">Stabil</string>
+    <string name="update_channel_nightly">Nightly</string>
+    <!-- A newer version as a row's title, with one of the lines below under it. -->
+    <string name="update_name">Ayana %1$s</string>
+    <string name="update_out">Versi baru telah tersedia.</string>
+    <string name="update_to_download">Versi baru telah tersedia (%1$s).</string>
+    <!-- How much is here, of how much. -->
+    <string name="update_downloading">Mengunduh, %1$s dari %2$s</string>
+    <string name="update_downloading_unknown">Mengunduh, %1$s sejauh ini</string>
+    <string name="update_progress">Unduhan pembaruan</string>
+    <string name="update_ready">Siap dipasang. Aplikasi akan tertutup selama pemasangan.</string>
+    <string name="update_ready_named">Versi %1$s siap dipasang.</string>
+    <string name="update_installing">Memasang…</string>
+    <string name="update_confirm">Konfirmasi di jendela Android untuk melanjutkan.</string>
+    <string name="update_now">Perbarui sekarang</string>
+    <string name="update_install">Pasang</string>
+    <string name="update_install_title">Pasang sekarang?</string>
+    <string name="update_install_body">Musik akan berhenti dan aplikasi tertutup selama pembaruan dipasang.</string>
+    <string name="whats_new">Yang baru</string>
+    <string name="whats_new_in">Yang baru di %1$s</string>
+    <string name="skip_version">Lewati versi ini</string>
+    <string name="toast_version_skipped">Versi %1$s dilewati</string>
+
+    <!-- Why an update did not go through. -->
+    <string name="update_problem_offline">Unduhan terhenti. Periksa koneksi Anda lalu coba lagi.</string>
+    <string name="update_problem_download">Unduhan tidak selesai. Coba lagi.</string>
+    <string name="update_problem_gone">Rilis ini sudah tidak ada di GitHub.</string>
+    <string name="update_problem_elsewhere">Unduhan dialihkan ke luar GitHub sehingga dihentikan.</string>
+    <string name="update_problem_space">Ruang penyimpanan tidak cukup untuk pembaruan ini.</string>
+    <string name="update_problem_no_checksum">Rilis ini tidak memiliki checksum sehingga aplikasi tidak dapat memverifikasinya dan tidak akan memasangnya.</string>
+    <string name="update_problem_checksum">Berkas unduhan tidak cocok dengan checksum rilis sehingga tidak akan dipasang. Coba lagi.</string>
+    <string name="update_problem_damaged">Android tidak dapat membaca paket pembaruan ini.</string>
+    <string name="update_problem_other_app">Pembaruan ini untuk aplikasi lain sehingga tidak akan dipasang.</string>
+    <string name="update_problem_other_key">Pembaruan ini ditandatangani dengan kunci berbeda sehingga Android tidak dapat memasangnya di atas aplikasi ini.</string>
+    <string name="update_problem_not_newer">Pembaruan ini tidak lebih baru dari versi yang terpasang.</string>
+    <string name="update_problem_incompatible">Pembaruan ini tidak kompatibel dengan ponsel ini.</string>
+    <string name="update_problem_blocked">Ponsel ini tidak mengizinkan pemasangan pembaruan.</string>
+    <string name="update_problem_install">Android tidak dapat memasang pembaruan. Coba lagi.</string>
+</resources>

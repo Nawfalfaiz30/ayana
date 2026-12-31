@@ -17,6 +17,7 @@ import io.github.grapedjuice.ytmrs.innertube.scrobble.Stored
 import io.github.grapedjuice.ytmrs.player.elsewhere.Elsewhere
 import io.github.grapedjuice.ytmrs.player.link.LinkSession
 import io.github.grapedjuice.ytmrs.player.link.linkKinds
+import io.github.grapedjuice.ytmrs.player.local.LocalAudioStore
 import io.github.grapedjuice.ytmrs.player.releases.Releases
 import io.github.grapedjuice.ytmrs.player.sources.Sources
 import io.github.grapedjuice.ytmrs.player.transfer.SpotifySignIn
@@ -38,6 +39,8 @@ import java.util.concurrent.ConcurrentHashMap
  * playback service so both use one connection pool and one visitor ID.
  */
 class YtmServices private constructor(context: Context) {
+    internal val appContext: Context = context.applicationContext
+    val localAudio: LocalAudioStore by lazy { LocalAudioStore(appContext) }
     val http: OkHttpClient = defaultHttpClient()
     val api: InnerTube = InnerTube(http, FileCache { File(context.filesDir, "ytmapi.json") })
 
@@ -454,6 +457,8 @@ class YtmServices private constructor(context: Context) {
         val version: String = "",
         /** The Last.fm API key and secret this build was given, if any. */
         val lastFm: Pair<String, String>? = null,
+        /** Optional GitHub "owner/repo" for self-updates. Blank disables update checks. */
+        val updateRepo: String = "",
     )
 
     companion object {

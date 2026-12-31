@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A song's comments, from Now Playing. -->
+    <string name="comments">Komentar</string>
+    <string name="comments_top">Teratas</string>
+    <string name="comments_newest">Terbaru</string>
+    <string name="comments_failed">Gagal memuat komentar.</string>
+    <string name="comments_off">YouTube menonaktifkan komentar di sini</string>
+    <string name="comments_none">Belum ada komentar</string>
+    <string name="comments_of_video">Dari video musik lagu ini</string>
+    <string name="comments_read_more">Baca selengkapnya</string>
+    <string name="comments_more_replies">Tampilkan balasan lainnya</string>
+    <string name="comments_replies">Balasan</string>
+    <string name="comments_reply">Balas</string>
+    <!-- Writing one. -->
+    <string name="comments_add">Tambah komentar…</string>
+    <string name="comments_add_reply">Tambah balasan…</string>
+    <string name="comments_replying_to">Membalas %s</string>
+    <string name="comments_reply_cancel">Batalkan balasan</string>
+    <string name="comments_send">Kirim komentar</string>
+    <string name="comments_send_reply">Kirim balasan</string>
+    <string name="comments_sign_in">Masuk untuk berkomentar</string>
+    <string name="comments_cant">Anda tidak dapat berkomentar di sini</string>
+    <string name="comments_again">YouTube gagal memuat ini dengan akun Anda. Coba lagi</string>
+    <string name="comments_posted">Komentar terkirim</string>
+    <string name="comments_reply_posted">Balasan terkirim</string>
+    <string name="comments_held">YouTube menerima komentar Anda, tetapi belum menampilkannya.</string>
+    <string name="comments_post_failed">Gagal mengirim komentar. Teks Anda masih tersimpan di sini.</string>
+    <string name="comments_reply_failed">Gagal mengirim balasan. Teks Anda masih tersimpan di sini.</string>
+    <string name="comments_unsure">YouTube tidak merespons. Periksa apakah sudah terkirim sebelum mengirim lagi.</string>
+    <string name="comments_like">Suka</string>
+    <string name="comments_like_failed">Gagal mengubah tanda suka.</string>
+    <string name="comments_sign_in_like">Masuk untuk menyukai komentar</string>
+    <plurals name="n_replies">
+        <item quantity="other">%s balasan</item>
+    </plurals>
+    <plurals name="comments_likes">
+        <item quantity="other">%s suka</item>
+    </plurals>
+    <string name="comments_hearted">Disukai oleh saluran</string>
+    <string name="comments_by_channel">Saluran</string>
+</resources>

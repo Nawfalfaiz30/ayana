@@ -58,6 +58,7 @@ internal val settingEntries: List<SettingEntry> = listOf(
     // Playback
     SettingEntry(SettingsPage.Playback, R.string.skip_silence, "quiet gaps silent parts trim"),
     SettingEntry(SettingsPage.Playback, R.string.fade_when_pausing, "pause resume soft volume"),
+    SettingEntry(SettingsPage.Playback, R.string.double_tap_seek, "double tap cover seek jump skip forward backward seconds"),
     SettingEntry(SettingsPage.Playback, R.string.between_songs, "crossfade transition mix blend"),
     SettingEntry(SettingsPage.Playback, R.string.fade_length, "seconds duration crossfade fade", under = R.string.grp_between_songs, or = R.string.between_songs),
     SettingEntry(SettingsPage.Playback, R.string.fade_style, "linear smooth curve crossfade fade", under = R.string.grp_between_songs, or = R.string.between_songs),
@@ -95,6 +96,8 @@ internal val settingEntries: List<SettingEntry> = listOf(
     SettingEntry(SettingsPage.Equalizer, R.string.crossfeed, "headphones sound stereo speakers light medium strong"),
     SettingEntry(SettingsPage.Equalizer, R.string.mono_audio, "headphones sound one ear earbud stereo hearing"),
     SettingEntry(SettingsPage.Equalizer, R.string.balance, "headphones sound left right ear hearing"),
+    SettingEntry(SettingsPage.Equalizer, R.string.eq_export_json, "export share save json equalizer eq backup file"),
+    SettingEntry(SettingsPage.Equalizer, R.string.eq_import_json, "import load json equalizer eq restore file"),
 
     // Speed and effects
     SettingEntry(SettingsPage.Speed, R.string.speed_and_effects, "sound nightcore slowed tempo pitch reverb"),
@@ -122,6 +125,7 @@ internal val settingEntries: List<SettingEntry> = listOf(
     SettingEntry(SettingsPage.Lyrics, R.string.lyrics_leave_langs, "translation skip keep original language lyrics"),
     SettingEntry(SettingsPage.Lyrics, R.string.romanization, "romaji pinyin latin letters pronunciation japanese korean chinese lyrics"),
     SettingEntry(SettingsPage.Lyrics, R.string.lyrics_romanized_only, "romanization romaji hide original lyrics"),
+    SettingEntry(SettingsPage.Lyrics, R.string.lyrics_save_lrc, "lrc export file offline downloaded sidecar lyrics"),
     SettingEntry(SettingsPage.LyricsSources, R.string.lyrics_sources, "provider order lrclib netease unison better lyrics", on = SettingsPage.Lyrics),
 
     // Home sections, and what is hidden
@@ -160,6 +164,9 @@ internal val settingEntries: List<SettingEntry> = listOf(
     SettingEntry(SettingsPage.Theme, R.string.player_cover, "cover full screen now playing square art big large"),
     SettingEntry(SettingsPage.Theme, R.string.animated_covers, "cover moving motion video clips album art"),
     SettingEntry(SettingsPage.Theme, R.string.clips_on_wifi, "animated covers clips video wifi mobile data cellular", under = R.string.animated_covers, or = R.string.animated_covers),
+    SettingEntry(SettingsPage.Theme, R.string.theme_custom_hex, "hex color code custom accent fixed"),
+    SettingEntry(SettingsPage.Theme, R.string.theme_export_json, "export share save json theme look backup file"),
+    SettingEntry(SettingsPage.Theme, R.string.theme_import_json, "import load json theme look restore file"),
 
     // Motion
     SettingEntry(SettingsPage.Motion, R.string.animation_speed, "animations faster slower off"),
@@ -218,6 +225,7 @@ internal val settingEntries: List<SettingEntry> = listOf(
     SettingEntry(SettingsPage.Backup, R.string.backup_change_folder, "automatic weekly location place", or = R.string.backup_auto),
 
     // Updates
+    SettingEntry(SettingsPage.Updates, R.string.update_manual_title, "manual updates disabled personal build", shown = { !it.services.updates.enabled }),
     SettingEntry(SettingsPage.Updates, R.string.check_for_updates, "new version upgrade download install what's new skip"),
     SettingEntry(SettingsPage.Updates, R.string.automatic_updates, "new version upgrade download"),
     SettingEntry(SettingsPage.Updates, R.string.update_wifi_only, "wifi updates mobile data cellular"),

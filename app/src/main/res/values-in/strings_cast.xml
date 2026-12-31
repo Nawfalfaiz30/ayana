@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Playing on speakers and TVs, and the sheet that says where the music plays. -->
+<resources>
+    <string name="play_on">Putar di</string>
+    <string name="play_on_bluetooth">Headphone dan Bluetooth</string>
+    <string name="cast_devices">Speaker dan TV</string>
+    <string name="cast_looking">Mencari speaker dan TV di Wi-Fi Anda.</string>
+    <string name="cast_none">Tidak ditemukan speaker atau TV. Pastikan perangkat menyala dan terhubung ke Wi-Fi yang sama dengan ponsel ini.</string>
+    <string name="cast_allow">Izinkan akses jaringan lokal</string>
+    <string name="cast_allow_detail">Android memerlukan izin ini untuk mencari speaker dan TV di Wi-Fi Anda.</string>
+    <string name="cast_connecting">Menghubungkan</string>
+    <string name="cast_volume">Volume speaker</string>
+    <string name="cast_volume_percent">%1$d%%</string>
+    <string name="cast_no_wifi">Hubungkan ke Wi-Fi untuk memutar di speaker atau TV.</string>
+    <string name="cast_in_jam">Dengarkan bersama sedang aktif sehingga musik tetap di ponsel ini. Keluar dari jam untuk memutar di speaker atau TV.</string>
+    <string name="cast_unreachable">%1$s tidak merespons. Pastikan perangkat menyala dan berada di Wi-Fi yang sama dengan ponsel ini.</string>
+    <string name="cast_not_a_receiver">%1$s tidak dapat memutar musik dari ponsel ini.</string>
+    <string name="cast_failed">Gagal terhubung ke %1$s.</string>
+    <string name="cast_lost">Koneksi ke %1$s terputus. Musik dijeda di ponsel ini.</string>
+    <string name="cast_idle">Lama tidak ada yang diputar di %1$s, musik kembali ke ponsel ini.</string>
+    <string name="cast_no_jam">Dengarkan bersama memerlukan musik diputar di ponsel ini. Hentikan pemutaran di speaker atau TV terlebih dahulu.</string>
+</resources>

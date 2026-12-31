@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_strip">Pemutar</string>
+    <string name="widget_strip_detail">Lagu dengan sampul, Putar, dan Berikutnya</string>
+    <string name="widget_card">Pemutar, besar</string>
+    <string name="widget_card_detail">Sampul lebih besar, dengan Suka, Sebelumnya, Putar, dan Berikutnya</string>
+    <string name="widget_nothing">Belum ada yang diputar</string>
+    <string name="widget_nothing_detail">Ketuk untuk membuka Ayana</string>
+    <!-- What the widget picker shows in a song's place. -->
+    <string name="widget_sample_title">Judul lagu</string>
+    <string name="widget_sample_artist">Artis</string>
+    <string name="widget_sample_album">Album</string>
+    <!-- The Quick Settings tile, as screen readers say it. -->
+    <string name="tile_playing">Memutar</string>
+    <string name="tile_paused">Dijeda</string>
+</resources>

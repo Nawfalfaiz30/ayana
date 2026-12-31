@@ -1,5 +1,11 @@
 # Third-party notices
 
+## Ayana Modification Notice (GPL-3.0)
+
+Ayana (`app.ayana.music`) is a modified personal fork of [grapedjuice/aeri-mobile](https://github.com/grapedjuice/aeri-mobile) (basis commit `cf153c7`, December 2026), customized by Nawfal Ulinnuha Faiz under the [GNU General Public License v3.0](LICENSE).
+
+Modifications in Ayana include rebranded identity (`Ayana`, `app.ayana.music`, custom Suzuhara Ayana icon assets, and local release signing), disabling requests to the private `lyrics.aerimusic.app` proxy by default while optimizing direct public lyrics sources (Unison, LRCLib, YouTube Music, NetEase), configurable GitHub release update checks via `BuildConfig.UPDATE_REPO` (disabled by default for private builds), full Indonesian UI localization (`values-in`), Google WebView sign-in cookie hardening, permanent offline lyrics for downloaded songs with optional `.lrc` sidecar export, local device audio playback (`MediaStore.Audio`), Now Playing double-tap seek, EQ and theme JSON export-import, and custom hex accent color selection.
+
 Aeri is licensed under the [GNU General Public License v3.0](LICENSE) and uses the parts below under their own licenses.
 
 It contains code from these projects, changed for Aeri in December 2026:

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The seek bar: what a tap on the time at its right does -->
+    <string name="show_time_left">Tampilkan sisa waktu</string>
+    <string name="show_length">Tampilkan durasi</string>
+
+    <!-- Next and Previous held down: how far it has gone, and what holding does -->
+    <string name="jump_ahead">+%1$d dtk</string>
+    <string name="jump_back">-%1$d dtk</string>
+    <string name="go_ahead_secs">Maju %1$d detik</string>
+    <string name="go_back_secs">Mundur %1$d detik</string>
+
+    <!-- Up next -->
+    <string name="queue_time_left">Sisa %1$s</string>
+    <string name="queue_played">Sudah diputar</string>
+
+    <!-- The sound of the song that plays, from the label under the seek bar -->
+    <string name="sound_details">Detail audio</string>
+    <string name="sound_format">Format</string>
+    <string name="sound_quality">Kualitas</string>
+    <string name="sound_origin">Sumber</string>
+    <string name="sound_loudness">Kenyaringan</string>
+    <string name="sound_place">Diputar di</string>
+    <string name="loudness_off">Normalisasi nonaktif</string>
+    <string name="sound_elsewhere">Format dan kenyaringan hanya diketahui saat diputar di ponsel ini.</string>
+</resources>

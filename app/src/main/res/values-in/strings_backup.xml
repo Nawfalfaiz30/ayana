@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings > Backup -->
+    <string name="grp_backup">Backup</string>
+    <string name="set_backup_detail">Simpan, restore, atau backup tiap minggu</string>
+    <string name="backup_save">Simpan backup</string>
+    <string name="backup_save_detail">Satu file berisi setelan, playlist, lagu disukai, riwayat, dan sumber Anda</string>
+    <string name="backup_restore">Restore backup</string>
+    <string name="backup_restore_detail">Anda dapat melihat isi file sebelum ada yang diubah</string>
+    <string name="backup_undo">Urungkan restore terakhir</string>
+    <string name="backup_undo_detail">Mengembalikan kondisi ponsel ini ke tanggal %1$s. Perubahan setelahnya akan hilang.</string>
+    <string name="backup_undo_title">Urungkan restore?</string>
+    <string name="backup_undo_body">Setelan, playlist, lagu disukai, dan riwayat dikembalikan seperti pada %1$s. Perubahan dan pemutaran setelahnya akan hilang. Aplikasi akan dimulai ulang.</string>
+    <string name="backup_auto">Backup otomatis</string>
+    <string name="backup_auto_detail">Sekali seminggu ke folder pilihan Anda. Lima backup terakhir disimpan. Data masuk tidak pernah disertakan.</string>
+    <string name="backup_folder">Folder backup</string>
+    <string name="backup_change_folder">Ubah folder</string>
+    <string name="backup_now">Backup sekarang</string>
+    <string name="backup_last">Backup terakhir: %1$s</string>
+    <string name="backup_none_yet">Belum ada backup</string>
+    <string name="backup_auto_failed">Backup terakhir gagal. %1$s</string>
+
+    <!-- The sheet before a backup is saved -->
+    <string name="backup_what">Berisi setelan, preset equalizer, playlist dan lagu disukai yang tersimpan di ponsel ini, lagu dan artis tersembunyi, riwayat dengar, serta sumber Anda. Unduhan dan pustaka YouTube Music tidak disertakan.</string>
+    <string name="backup_sign_ins">Sertakan data masuk dan alamat pribadi</string>
+    <string name="backup_sign_ins_detail">Sesi Google, Last.fm, dan ListenBrainz Anda, serta alamat lengkap sumber Anda</string>
+    <string name="backup_sign_ins_warning">Siapa pun yang memiliki file ini dapat memakai akun Anda. File ini tidak terkunci, jadi simpan di tempat yang hanya bisa Anda buka.</string>
+    <string name="backup_choose_place">Pilih lokasi penyimpanan</string>
+
+    <!-- The sheet before a backup is restored -->
+    <string name="restore_title">Restore backup ini?</string>
+    <string name="restore_made">Dibuat %1$s dengan Ayana %2$s</string>
+    <string name="restore_body">Setelan, lagu disukai, dan playlist di ponsel ini akan diganti dengan isi backup. Riwayat dengar akan digabungkan. Aplikasi akan dimulai ulang, dan Anda dapat mengurungkannya selama seminggu.</string>
+    <string name="restore_signs_in">Berisi data masuk: ponsel ini akan memakai akun yang ada di dalamnya.</string>
+    <string name="restore_adds_sources">Menambahkan sumber audio yang dapat memutar lagu: %1$s.</string>
+    <string name="restore_sources">Sumber berikut memerlukan alamatnya kembali karena tidak disertakan dalam backup: %1$s. Anda dapat mengetikkannya di Setelan › Sumber.</string>
+    <string name="restore_do">Restore</string>
+    <plurals name="backup_liked">
+        <item quantity="other">%1$s lagu disukai</item>
+    </plurals>
+    <plurals name="backup_playlists">
+        <item quantity="other">%1$s playlist</item>
+    </plurals>
+
+    <!-- How it went -->
+    <string name="toast_backup_saved">Backup disimpan</string>
+    <string name="toast_restored">Backup di-restore</string>
+    <string name="toast_restored_no_sign_ins">Backup di-restore tanpa data masuk. Masuk lagi di Setelan.</string>
+    <string name="toast_restore_undone">Restore berhasil diurungkan</string>
+    <string name="toast_restore_not_undone">Restore belum bisa diurungkan sekarang sehingga tidak ada yang berubah. Kosongkan sedikit ruang, lalu coba lagi.</string>
+    <string name="toast_restore_half_back">Belum semua data kembali seperti semula. Kosongkan sedikit ruang, lalu urungkan restore lagi.</string>
+    <string name="toast_restore_failed">Backup gagal di-restore. Semua data tetap seperti semula.</string>
+    <string name="backup_not_one">File tersebut bukan backup Ayana.</string>
+    <string name="backup_newer">Backup tersebut berasal dari versi Ayana yang lebih baru. Perbarui aplikasi lalu coba lagi.</string>
+    <string name="backup_damaged">Backup tersebut rusak sehingga tidak ada yang diubah.</string>
+    <string name="backup_too_big">Ukuran file terlalu besar untuk backup.</string>
+    <string name="backup_unreachable">File atau folder tidak dapat diakses. Pastikan masih ada dan ruang penyimpanan cukup.</string>
+    <string name="backup_no_sign_ins">Data masuk gagal dibaca sekarang. Coba lagi, atau kecualikan data masuk.</string>
+    <string name="backup_no_picker">Ponsel ini tidak memiliki aplikasi pemilih file.</string>
+</resources>

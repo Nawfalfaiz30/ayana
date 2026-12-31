@@ -1,0 +1,291 @@
+# Product Requirements Document (PRD): Ayana
+
+> [!IMPORTANT]
+> **Status:** Siap Ditinjau (Draft v1.0)
+> **Pemilik Produk:** Nawfal Ulinnuha Faiz
+> **Tanggal:** 31 Desember 2026
+> **Direktori Proyek:** `C:\Ayana` (branch aktif `ayana`, remote `upstream` ke `grapedjuice/aeri-mobile`)
+> **Basis Kode Upstream:** `grapedjuice/aeri-mobile` branch `main`, commit `cf153c7` (pasca tag `v0.0.3`, GNU GPL v3.0)
+> **Target Perangkat Utama:** Android 8.0+ (`minSdk 26`, `targetSdk 37`), prioritas harian **Poco X7 Pro** (`arm64-v8a`)
+
+---
+
+## 1. Ringkasan Eksekutif
+
+**Ayana** adalah klien pemutar YouTube Music native Android milik pribadi berbasis fork dari `grapedjuice/aeri-mobile` (Kotlin 2.5.0, Jetpack Compose, Media3 1.11.1, QuickJS-ng NDK). Ayana dibuat agar Nawfal Ulinnuha Faiz memiliki kebebasan penuh mengatur identitas visual, bahasa antarmuka, sumber lirik, alur pembaruan, dan penambahan fitur harian (seperti lirik offline permanen, pemutar file audio lokal, serta gesture pemutaran) tanpa harus menulis ulang ~111.000 baris kode pemutar, parser InnerTube, dan challenge solver dari nol.
+
+Seluruh rancangan arsitektur Ayana mengikuti prinsip **Upstream-Safe Fork**: perubahan dikonsentrasikan pada lapisan identitas, konfigurasi, berkas additive, dan modul terisolasi sehingga perbaikan playback/InnerTube/solver dari `grapedjuice/aeri-mobile` tetap bisa ditarik (`git merge upstream/main`) dengan konflik minimal.
+
+### Tujuan Utama
+1. **Identitas mandiri penuh ("Ayana"):** nama aplikasi, ikon vektor adaptif orisinal, `applicationId` terpisah agar dapat terpasang berdampingan dengan Aeri resmi, dan release keystore lokal yang konsisten.
+2. **Mandiri dari server privat upstream:** memutus total pemanggilan ke `lyrics.aerimusic.app` (patuh larangan pembuat asli sekaligus menghilangkan jeda tunggu 2,5 detik sebelum fallback LRCLib) dan menonaktifkan auto-updater ke `grapedjuice/aeri-mobile` secara default.
+3. **Antarmuka Bahasa Indonesia menyeluruh:** terjemahan lengkap 34 berkas `strings*.xml` (1.662 `<string>` + 56 `<plurals>`) dengan validator otomatis agar bebas error format.
+4. **Kenyamanan dan keandalan harian:** memperbaiki potensi macet login Google WebView (issue `#109`), menyimpan lirik lagu unduhan secara permanen tanpa batas 28 hari, menambahkan pemutar musik lokal (`MediaStore.Audio`) yang menyatu dengan pipeline Media3/EQ, serta gesture double-tap seek di Now Playing.
+
+### Non-Tujuan (Out of Scope)
+- **Bukan rilis Google Play Store atau produk komersial closed-source:** klien YouTube Music unofficial bergantung pada API InnerTube; tetap digunakan untuk pemakaian pribadi (dan tetap patuh GPL-3.0 apabila suatu saat dibagikan ke teman).
+- **Tidak menulis ulang dari nol:** mesin Media3, DSP/equalizer 10-band + AutoEq, SponsorBlock, Chromecast/DLNA/FCast, Android Auto, QuickJS solver, dan widget bawaan dipertahankan.
+- **Tidak menyalin atau memanfaatkan infrastruktur privat Aeri:** dilarang mengekstrak `LYRICS_PROXY_KEY` atau membebani `lyrics.aerimusic.app` maupun `files.aerimusic.app`.
+- **Fitur berisiko konflik tinggi ditahan dulu:** floating lyrics overlay, pemutar Video Musik + Picture-in-Picture (PiP), cloud backup Google Drive, dan perombakan layout landscape/tablet tidak masuk Fase 1 maupun Fase 2 selama upstream masih bergerak cepat di fase alpha.
+
+---
+
+## 2. Kepatuhan Lisensi (GPL-3.0) dan Tata Kelola Fork
+
+1. **Pemakaian pribadi:** GNU GPL v3.0 mengizinkan modifikasi penuh terhadap nama, ikon, paket, dan fitur untuk penggunaan pribadi tanpa kewajiban merilis source code.
+2. **Kesiapan distribusi terbatas (jika sewaktu-waktu dibagikan ke teman):**
+   - Mempertahankan berkas `LICENSE`, `THIRD_PARTY_NOTICES.md`, dan halaman Licenses di dalam aplikasi (`LicenseAssets` Gradle task).
+   - Menambahkan bagian keterangan modifikasi yang jelas di bagian atas `THIRD_PARTY_NOTICES.md` dan halaman About bahwa **Ayana** adalah versi modifikasi dari `grapedjuice/aeri-mobile` (GPL-3.0) oleh Nawfal Ulinnuha Faiz.
+   - Menyediakan akses ke source code lengkap versi ubahan di bawah GPL-3.0 kepada setiap penerima APK.
+3. **Kepatuhan layanan privat:** seluruh request ke `https://lyrics.aerimusic.app` dinonaktifkan secara default di kode sumber, bukan hanya mengosongkan API key.
+
+---
+
+## 3. Arsitektur Sistem dan Keputusan Teknis Tervalidasi
+
+### Peta Modul Saat Ini (Terukur di Disk)
+
+| Modul | Jumlah File (`src/main`) | Baris Kode | Peran | Sentuhan di Ayana |
+| --- | --- | --- | --- | --- |
+| `:app` | 385 | 58.650 | UI Compose, Settings, Theme, Widget, `SignInActivity`, `res/` | Rebrand, ikon, `values-in`, hardening login, About/Updates, Fase 2 UI |
+| `:player` | 201 | 31.137 | Media3 `PlaybackService`, EQ/DSP, Download, Cache, Android Auto, `Updates` | Kontrol `UpdateJob`, Fase 2 pemutar URI `local:`, lirik offline permanen |
+| `:innertube` | 62 | 12.409 | Klien API YouTube Music, parser, `LyricsClient`, `UpdateCheck` | Lepas proxy lirik privat, `UpdateCheck` berbasis `BuildConfig`/config |
+| `:solver` | 21 | 77.370 | QuickJS-ng (C) + JNI bridge challenge solver stream | Tidak diubah (tarik langsung dari `upstream`) |
+| `:cast` | 34 | 5.684 | Chromecast, DLNA, FCast | Tidak diubah |
+| `:jam` | 6 | 1.298 | Listen together | Tidak diubah |
+| `:link` | 7 | 1.870 | Pairing ke Aeri desktop | Tidak diubah |
+| **Total** | **716** | **188.418** | **111.048 baris non-QuickJS** | **Mayoritas perubahan terisolasi di `:app`, `:innertube`, `:player`** |
+
+### Alur Git dan Isolasi Upstream
+
+```mermaid
+flowchart LR
+    U["upstream/main (grapedjuice/aeri-mobile)"] -->|"git fetch upstream"| M["main (mirror bersih upstream)"]
+    M -->|"git merge main (tarik fix playback/solver)"| A["ayana (branch kerja pribadi)"]
+    A -->|"scripts/build-ayana.ps1"| R["rilis/ayana-x.y.z-arm64-v8a.apk (Release Signed)"]
+```
+
+### Keputusan Arsitektur Inti (Tervalidasi 3 Ronde dengan Jev `jev-1.13-free`)
+
+1. **Identitas Paket (`applicationId` saja, bukan rename package Kotlin):**
+   - *Hasil Jev R3:* `appid_only` (confidence `0,98`, probabilitas `0,99`).
+   - *Implementasi:* ubah `applicationId` menjadi `app.ayana.music` (dapat diganti sebelum rilis pertama jika diinginkan) dan authority `${applicationId}.covers` serta `${applicationId}.files`. Pertahankan package Kotlin internal `io.github.grapedjuice.ytmrs` agar `git merge upstream/main` tidak memicu konflik di 695 file.
+2. **Strategi Lokalisasi Bahasa Indonesia:**
+   - *Hasil Jev R2 & R3:* `fase_1_fondasi` (confidence `0,96`, skor `2,89/3`), pendekatan `all_with_validator` (probabilitas `0,62`).
+   - *Implementasi:* terjemahkan seluruh 34 file `app/src/main/res/values-in/strings*.xml` (file additive terpisah sehingga nol konflik dengan `values/strings*.xml` upstream), dilengkapi skrip validator Python otomatis untuk memastikan 0 kesalahan placeholder (`%1$s`, `%1$d`) dan escape XML.
+3. **Strategi Auto-Updater:**
+   - *Hasil Jev R3:* `configurable_off` (confidence `1,00`, probabilitas `1,00`).
+   - *Implementasi:* ganti hardcode `grapedjuice/aeri-mobile` dengan nilai konfigurasi `BuildConfig.UPDATE_REPO` (default `""`). Bila kosong, `UpdateJob` tidak dijadwalkan dan halaman Settings › Pembaruan menampilkan status pembaruan manual tanpa request jaringan.
+4. **Strategi Pemutar Musik Lokal (Fase 2):**
+   - *Hasil Jev R3:* `integrated_prefix` (confidence `1,00`, probabilitas `1,00`).
+   - *Implementasi:* tambah modul file terisolasi (`LocalAudioStore.kt`, `LibChip.LocalFiles`) yang memetakan `content://media/external/audio/media/<id>` menjadi `Track` berawalan ID `local:` sehingga langsung diputar melalui `PlaybackService` Media3 yang sudah ada (otomatis mendapat 10-band EQ, AutoEq, crossfade, speed/pitch, widget, dan Android Auto).
+5. **Strategi Rebrand Visual:**
+   - *Hasil Jev R3:* `full_vector_rebrand` (confidence `0,62`, probabilitas `0,81`).
+   - *Implementasi:* buat adaptive launcher icon vektor XML orisinal Ayana (monogram geometris modern dan minimalis, mendukung monochrome themed icon Android 13+), ganti ilustrasi ghost di halaman About, dan ganti nama tema default `look_aeri` menjadi `Ayana`.
+
+---
+
+## 4. Identitas Visual dan Sistem Branding Ayana
+
+- **Nama Tampilan (`app_name`):** `Ayana`
+- **Application ID (Default PRD):** `app.ayana.music` (terpisah dari `app.aerimusic.android`, sehingga tidak bentrok jika Aeri resmi terpasang di perangkat yang sama)
+- **Skema Versi:** `1.0.0-ayana` (`versionCode` mulai `10000`, naik `+1` per rilis agar selalu valid untuk upgrade di atas build sebelumnya)
+- **Deep Link Scheme:** `ayana://jam` (menggantikan `aeri://jam` di `AndroidManifest.xml`)
+- **Ikon Aplikasi (Terpasang - Variasi B2 Suzuhara Ayana):**
+  - Master aset disimpan di `docs/branding/ayana_icon_b2_master.png` (potret anime Suzuhara Ayana bermata ungu-amethyst terbuka lembut, rambut perak-putih, jepit emas `XII`, anting mutiara, blazer gelap + pita, headphone putih-perak di langit malam sakura).
+  - Launcher adaptive icon (`mipmap-anydpi/ic_launcher.xml`): foreground penuh 108dp `drawable-xxxhdpi/ayana_launcher_fg.webp` lewat `drawable/ic_launcher_foreground.xml`, latar `icon_background` `#FF0D1126` di `values/colors.xml`, serta ikon monokrom Material You `drawable/ghost_themed.xml` (headphone + kilau berlian amethyst).
+  - Logo in-app (`HomeHeader` 32dp & `AboutPage` 44dp): `drawable-xxxhdpi/ghost.webp` berbentuk badge bulat halus Suzuhara Ayana dengan garis tepi lavender tipis.
+  - Watermark kartu share lirik (`drawable/ghost_mono.xml`) dan ikon status bar/Quick Settings Tile 24dp (`player/src/main/res/drawable/ic_playback.xml`) memakai siluet vektor putih bersih.
+- **Tema Default:** mengubah label `look_aeri` menjadi `Ayana` (pure black dengan aksen dinamis sampul album), sambil tetap mempertahankan pilihan Material You dan Liquid Glass.
+
+---
+
+## 5. Spesifikasi Fungsional Rinci
+
+### Fase 1: Fondasi Ayana, Kepatuhan Fork, Lirik Mandiri, Bahasa Indonesia, dan Stabilitas Login (`v1.0.0-ayana`)
+
+#### FR-1.1 Rebrand Menyeluruh dan Catatan GPL
+- **Target Berkas:**
+  - `app/build.gradle.kts` (`applicationId`, `appVersion`, `appVersionCode`, `UPDATE_REPO`)
+  - `app/src/main/AndroidManifest.xml` (scheme `ayana`, label)
+  - 11 berkas `app/src/main/res/values/strings*.xml` yang memuat 32 referensi merek Aeri (`strings.xml`, `strings_backup.xml`, `strings_history.xml`, `strings_link.xml`, `strings_look.xml`, `strings_recognize.xml`, `strings_releases.xml`, `strings_settings_tip.xml`, `strings_sources.xml`, `strings_updates.xml`, `strings_widget.xml`)
+  - Catatan khusus `strings_link.xml`: referensi perangkat komputer ("Aeri on your computer" / "Aeri Link") tetap diberi keterangan jelas karena fitur pairing memang terhubung ke aplikasi desktop Aeri.
+  - `app/src/main/kotlin/io/github/grapedjuice/ytmrs/ui/settings/AboutPage.kt` (tampilkan info Ayana, basis upstream `grapedjuice/aeri-mobile`, link lisensi GPL-3.0, sembunyikan `DownloadCounter` ketika `UPDATE_REPO` kosong).
+  - `THIRD_PARTY_NOTICES.md` (tambahkan blok deklarasi modifikasi Ayana oleh Nawfal Ulinnuha Faiz + tanggal + tautan upstream).
+- **Kriteria Terima:**
+  - Tidak ada teks "Aeri" yang keliru merujuk ke nama aplikasi Android ini di launcher, notifikasi, widget, halaman About, atau pengaturan umum (kecuali konteks pairing "Aeri Link" desktop dan atribusi lisensi).
+  - `aapt2 dump badging` menampilkan `package: name='app.ayana.music'` dan `application-label:'Ayana'`.
+
+#### FR-1.2 Release Keystore Lokal dan Skrip Build Terverifikasi
+- **Target Berkas:**
+  - Keystore lokal di luar git (misalnya `C:\Ayana\signing\ayana-release.jks` atau `%LOCALAPPDATA%\Ayana\ayana-release.jks`) + `C:\Ayana\keystore.properties` (sudah ter-gitignore di `.gitignore`).
+  - `scripts/build-ayana.ps1`: skrip build satu perintah untuk menjalankan `.\gradlew.bat assembleRelease --no-daemon`, menyalin output ke `rilis/ayana-<version>-arm64-v8a.apk`, menjalankan `aapt2 dump badging`, `apksigner verify --verbose --print-certs`, dan menulis file `.sha256`.
+- **Kriteria Terima:**
+  - `apksigner verify` lulus dengan `CN=Ayana` / identitas release keystore milik Nawfal Ulinnuha Faiz (bukan `CN=Android Debug`).
+  - `git status` memastikan tidak ada file `.jks` atau `keystore.properties` yang masuk ke indeks git.
+
+#### FR-1.3 Pemutusan Proxy Lirik Privat dan Optimasi Sumber Lirik Langsung
+- **Akar Masalah:** `LyricsClient.kt` dan `LyricsAccess.kt` menembak `https://lyrics.aerimusic.app/v2/lyrics` dan menahan permintaan `lrclib.net` selama `streamWaitMs = 2500` ms menunggu respons proxy.
+- **Target Berkas:**
+  - `innertube/src/main/kotlin/io/github/grapedjuice/ytmrs/innertube/LyricsClient.kt`
+  - `innertube/src/main/kotlin/io/github/grapedjuice/ytmrs/innertube/LyricsAccess.kt`
+  - `innertube/src/main/kotlin/io/github/grapedjuice/ytmrs/innertube/LyricsSources.kt`
+  - `app/src/main/kotlin/io/github/grapedjuice/ytmrs/ui/LyricsModel.kt` & `LyricsSourcesPage.kt`
+- **Spesifikasi Perubahan:**
+  - Tambahkan sakelar/guard `proxyEnabled: Boolean = false` (aktif hanya jika `LYRICS_PROXY_KEY` non-kosong dan ditujukan untuk proxy sendiri).
+  - Saat `proxyEnabled == false`: lewati panggilan `proxy.fetch(q)` sepenuhnya dan langsung luncurkan `lrclib(...)`, `unison(...)`, `youtube(...)`, dan `netease(...)` secara paralel tanpa jeda `streamWaitMs = 2500` ms.
+  - Jadikan NetEase Cloud Music aktif secara default (tetap bisa dimatikan user di Settings › Lirik › Sumber Lirik) agar ketersediaan lirik word-synced/line-synced tetap luas meski tanpa proxy privat.
+  - Sembunyikan entri provider yang eksklusif berasal dari proxy privat (Better Lyrics proxy, BiniLyrics, QQ Music, KuGou proxy) dari daftar urutan sumber jika proxy nonaktif agar UI bersih.
+- **Kriteria Terima:**
+  - Unit test di `:innertube:test` membuktikan nol HTTP request ke `lyrics.aerimusic.app` saat `access == null`.
+  - Waktu tunggu `lrclib` turun menjadi 0 ms (tanpa jeda 2.500 ms).
+
+#### FR-1.4 Kontrol Auto-Updater (`BuildConfig.UPDATE_REPO`)
+- **Target Berkas:**
+  - `app/build.gradle.kts` (tambah `buildConfigField("String", "UPDATE_REPO", ...)` dari property/env `AYANA_UPDATE_REPO`, default `""`)
+  - `innertube/src/main/kotlin/io/github/grapedjuice/ytmrs/innertube/update/UpdateCheck.kt`
+  - `player/src/main/kotlin/io/github/grapedjuice/ytmrs/player/Updates.kt` & `UpdateJob.kt`
+  - `app/src/main/kotlin/io/github/grapedjuice/ytmrs/ui/settings/UpdatesGroup.kt`
+- **Spesifikasi Perubahan:**
+  - Jika `UPDATE_REPO` kosong: `UpdateJob` tidak dijadwalkan saat boot maupun startup, `updates.check()` langsung no-op aman, dan halaman Settings › Pembaruan menampilkan informasi versi Ayana saat ini dengan status pembaruan dikelola manual.
+  - Jika suatu saat diisi repo pribadi (misal `NawfalFaiz30/ayana`), mekanisme cek rilis GitHub otomatis berjalan menargetkan repo tersebut dengan pola aset `ayana-<version>-<abi>.apk`.
+- **Kriteria Terima:**
+  - Saat `UPDATE_REPO` kosong, tidak ada request ke `api.github.com/repos/grapedjuice/aeri-mobile/releases` dan tidak ada notifikasi update palsu.
+
+#### FR-1.5 Lokalisasi UI Bahasa Indonesia Penuh
+- **Target Berkas:**
+  - `app/build.gradle.kts`: ubah `localeFilters += "en"` menjadi `localeFilters += listOf("en", "in")` (juga verifikasi dukungan tag bahasa `id`/`in` pada Android 8-17).
+  - Buat seluruh 34 berkas di `app/src/main/res/values-in/strings*.xml` (mencakup 1.662 `<string>` dan 56 `<plurals>`).
+  - `scripts/validate_strings.py`: validator otomatis yang membandingkan `values/strings*.xml` vs `values-in/strings*.xml` (kelengkapan key, urutan dan tipe format specifier `%s`, `%d`, `%1$s`, `%1$d`, `%%`, escape `\'`, dan validitas XML).
+- **Pedoman Bahasa:**
+  - Bahasa Indonesia alami, ringkas, sesuai EYD V, cocok untuk label tombol/menu pendek agar tidak terpotong di layar 360-412 dp.
+  - Istilah audio/teknis universal tetap memakai istilah yang familiar (Equalizer, Crossfade, AutoEq, Chromecast, DLNA, Playlist, Shuffle, Sleep Timer, Widget, Backup).
+- **Kriteria Terima:**
+  - `python scripts/validate_strings.py` lulus dengan 0 error dan 0 key hilang.
+  - `.\gradlew.bat lintDebug` tidak melaporkan error `StringFormatInvalid` atau `MissingQuantity`.
+  - Saat bahasa sistem HP disetel ke Bahasa Indonesia, antarmuka Ayana tampil dalam Bahasa Indonesia; saat bahasa sistem Inggris, kembali ke Bahasa Inggris.
+
+#### FR-1.6 Hardening Login Google WebView (`SignInActivity.kt`)
+- **Akar Masalah (Issue `#109`):** `SignInActivity.kt` hanya memeriksa `SAPISID=` pada `onPageFinished` ketika URL persis diawali `https://music.youtube.com/`, dan tidak memanggil `cookies.flush()`, sehingga redirect SPA atau domain `m.youtube.com`/`www.youtube.com` kadang gagal menutup WebView.
+- **Target Berkas:** `app/src/main/kotlin/io/github/grapedjuice/ytmrs/SignInActivity.kt`
+- **Spesifikasi Perubahan:**
+  - Buat helper `tryCaptureYouTubeSession(cookies)` yang memanggil `cookies.flush()`, memeriksa cookie dari `https://music.youtube.com/` dan `https://www.youtube.com/`, dan mengakui sesi valid apabila memuat `SAPISID=` atau `__Secure-3PAPISID=`.
+  - Panggil pengecekan tersebut pada `onPageStarted`, `onPageCommitVisible`, `doUpdateVisitedHistory`, dan `onPageFinished` setiap kali host berada di `music.youtube.com` (atau pasca login selesai).
+  - Tambahkan tombol aksi **"Selesai"** di top bar `SignInActivity` (muncul saat halaman sudah memuat domain `youtube.com`) untuk memicu pengecekan cookie manual dan memberi pesan jelas jika sesi belum terbentuk.
+- **Kriteria Terima:**
+  - Login akun Google pada WebView langsung menutup jendela dan mengaktifkan perpustakaan akun begitu cookie sesi muncul, tanpa terjebak di tampilan web YouTube Music.
+
+#### FR-1.7 Kerapian Pengaturan Layanan Tanpa Credential
+- **Target Berkas:** `app/src/main/kotlin/io/github/grapedjuice/ytmrs/ui/settings/ConnectionsPage.kt`, `DiscordPage.kt`
+- **Spesifikasi:**
+  - Jika `BuildConfig.DISCORD_APP_ID == 0L`, sembunyikan baris Discord RPC dari daftar Settings › Koneksi agar tidak membingungkan dan mencegah unduhan dari `files.aerimusic.app`.
+  - Jika Last.fm API key kosong, biarkan ListenBrainz tampil penuh dan sembunyikan (atau tandai ringkas) opsi Last.fm.
+
+---
+
+### Fase 2: Upgrade Harian (`v1.1.0-ayana`)
+
+#### FR-2.1 Lirik Offline Permanen untuk Lagu Hasil Download
+- **Akar Masalah:** `Lyrics.kt` / `DiskLyricsCache` menetapkan kedaluwarsa 28 hari (`KeptLyrics.young`), sehingga lagu yang diunduh offline bisa kehilangan liriknya setelah 4 minggu tanpa internet.
+- **Target Berkas:** `app/src/main/kotlin/io/github/grapedjuice/ytmrs/ui/LyricsCacheFiles.kt`, `LyricsModel.kt`, `LyricsForDownloads.kt`, `player/.../DownloadFiles.kt`
+- **Spesifikasi:**
+  - Buat `DownloadedLyricsStore` (memakai mekanisme folder permanen seperti `OwnLyrics`, terpisah dari folder cache LRU 20 MB).
+  - Saat `LyricsForDownloads` berhasil mengunduh lirik untuk lagu dengan `DownloadStatus.Done`, simpan salinannya ke `DownloadedLyricsStore` tanpa batas kedaluwarsa; hapus otomatis hanya ketika lagu tersebut dihapus dari daftar unduhan.
+  - Prioritas pembacaan lirik: `OwnLyrics` (pilihan manual) -> `DownloadedLyricsStore` -> `DiskLyricsCache` -> jaringan.
+  - Opsional: ketika pengaturan "Simpan unduhan sebagai file" aktif, sertakan toggle untuk ikut menuliskan berkas `.lrc` berdampingan dengan file audio.
+- **Kriteria Terima:**
+  - Lagu yang sudah diunduh tetap menampilkan lirik sinkron dalam mode pesawat bahkan setelah tanggal sistem dimajukan lebih dari 30 hari (terverifikasi lewat unit test `now` clock injection).
+
+#### FR-2.2 Pemutar Musik Lokal (`MediaStore.Audio`)
+- **Target Berkas Baru (Terisolasi):**
+  - `player/src/main/kotlin/io/github/grapedjuice/ytmrs/player/local/LocalAudioStore.kt`
+  - `player/src/main/kotlin/io/github/grapedjuice/ytmrs/player/local/LocalAudioScanner.kt`
+  - `app/src/main/kotlin/io/github/grapedjuice/ytmrs/ui/LocalFilesScreen.kt`
+- **Titik Integrasi Minimal di Kode Existing:**
+  - `app/src/main/AndroidManifest.xml`: izin `READ_MEDIA_AUDIO` (API 33+) dan `READ_EXTERNAL_STORAGE` (`maxSdkVersion="32"`), diminta on-demand hanya saat pengguna membuka tab Musik Lokal.
+  - `app/src/main/kotlin/io/github/grapedjuice/ytmrs/ui/LibraryScreen.kt`: tambah `LibChip.LocalFiles` (`needsAccount = false`).
+  - `player/src/main/kotlin/io/github/grapedjuice/ytmrs/player/AudioProvider.kt` / `PlaybackService.kt`: deteksi `track.id.startsWith("local:")` untuk langsung memutar URI `content://media/external/audio/media/<id>` lewat Media3 tanpa meminta stream ke InnerTube.
+- **Spesifikasi:**
+  - Memindai audio lokal (MP3, FLAC, M4A, OGG, WAV, OPUS) berdurasi >= 10 detik (menyaring nada dering/notifikasi pendek secara default, bisa diubah).
+  - Menyediakan filter folder (pilih folder musik yang ingin ditampilkan / sembunyikan folder WhatsApp Audio dsb.) dan pencarian judul/artis/album lokal.
+  - Mendukung lirik file `.lrc` dengan nama sama di folder yang sama (atau fallback pencarian LRCLib berdasarkan metadata judul + artis).
+  - Lagu lokal bisa masuk ke queue bersama lagu YouTube Music, memakai 10-band EQ, AutoEq, crossfade, speed/pitch, sleep timer, widget, dan notifikasi media.
+- **Kriteria Terima:**
+  - File MP3/FLAC di memori internal Poco X7 Pro terbaca, bisa diputar penuh offline, melewati DSP equalizer, dan dapat di-seek tanpa crash.
+
+#### FR-2.3 Double-Tap Seek pada Sampul Now Playing
+- **Target Berkas:** `app/src/main/kotlin/io/github/grapedjuice/ytmrs/ui/np/NowPlayingLayer.kt`, `FullCover.kt`, `PlaybackPage.kt`
+- **Spesifikasi:**
+  - Ketuk dua kali area 35% kiri sampul album -> mundur `N` detik; area 35% kanan -> maju `N` detik (tengah 30% dibiarkan netral agar tidak mengganggu interaksi lain).
+  - Opsi pengaturan di Settings › Pemutaran: Mati / 5 detik / 10 detik (default) / 15 detik.
+  - Tampilkan indikator singkat animasi `-10 dtk` / `+10 dtk` di sisi yang diketuk; tetap menjaga gesture swipe horizontal ganti lagu dan single tap berfungsi normal tanpa jeda yang mengganggu.
+- **Kriteria Terima:**
+  - Double-tap kiri/kanan menggeser posisi player akurat sesuai durasi terpilih, clamping aman di `0` dan `durationMs`, tidak memicu skip lagu secara tidak sengaja.
+
+---
+
+### Fase 3: Kustomisasi Lanjutan Opsional (`v1.2.0-ayana`, Kerjakan Jika Dibutuhkan)
+
+- **FR-3.1 Ekspor/Impor Preset EQ & Tema JSON Ringkas:** berbagi preset equalizer atau palet tema dalam 1 file `.json` kecil (<5 KB) terpisah dari full backup.
+- **FR-3.2 Pemilih Warna Aksen Hex Bebas:** input kode warna hex / slider hue kustom di halaman Tema di luar 6 warna tetap bawaan.
+
+---
+
+## 6. Kebutuhan Non-Fungsional
+
+- **Ukuran APK:** APK release `arm64-v8a` maksimal **7,5 MB** (basis saat ini 5,80 MB; penambahan `values-in`, ikon vektor, dan modul lokal diperkirakan menambah <0,6 MB).
+- **Performa Lirik:** menghilangkan timeout proxy 2,5 detik sehingga lirik dari Unison/LRCLib tampil lebih cepat pada lagu yang belum di-cache.
+- **Privasi dan Jaringan:**
+  - 0 telemetry/analytics/crash reporting.
+  - 0 panggilan keluar ke `lyrics.aerimusic.app`, `files.aerimusic.app`, atau `api.github.com/repos/grapedjuice/aeri-mobile` pada konfigurasi default Ayana.
+- **Kompatibilitas dan Keamanan:**
+  - Tetap lolos pemeriksaan API level `animalsnifferMain` (`minSdk 26`).
+  - Tidak ada credential atau keystore di repository git.
+  - Tetap memakai R8 minification dan resource shrinking pada build release.
+
+---
+
+## 7. Strategi Pengujian dan Kriteria Lulus Rilis (Definition of Done)
+
+Setiap rilis Ayana wajib melewati seluruh gerbang verifikasi berikut sebelum diserahkan/dipasang:
+
+1. **Validasi String dan Lokalisasi:**
+   ```powershell
+   python scripts/validate_strings.py
+   ```
+   Harus keluar `0` error (seluruh 34 file `values-in/strings*.xml` cocok key & format specifier terhadap `values/strings*.xml`).
+2. **Unit Test dan Cek API Android 8:**
+   ```powershell
+   .\gradlew.bat :innertube:test :jam:test :link:test :cast:test testDebugUnitTest animalsnifferMain --no-daemon
+   ```
+   Harus 100% lulus, termasuk unit test baru untuk pemutusan proxy lirik, `UpdateCheck` kosong, dan (di Fase 2) `DownloadedLyricsStore` + `LocalAudioStore`.
+3. **Build Release dan Verifikasi Artefak APK:**
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-ayana.ps1
+   ```
+   Verifikasi wajib pada `rilis/ayana-<ver>-arm64-v8a.apk`:
+   - `aapt2 dump badging`: `package='app.ayana.music'`, `application-label='Ayana'`, `native-code='arm64-v8a'`, `versionCode`/`versionName` sesuai.
+   - `apksigner verify --verbose --print-certs`: lulus verifikasi v2+ dan memakai sertifikat release Ayana (bukan `CN=Android Debug`).
+   - Checksum `.sha256` tercatat.
+4. **Uji Asap di Perangkat Nyata (Poco X7 Pro):**
+   - Instalasi berhasil berdampingan (atau bersih) dengan ikon dan nama "Ayana".
+   - Antarmuka tampil Bahasa Indonesia penuh tanpa teks terpotong parah atau crash format.
+   - Login Google berhasil menangkap sesi tanpa terjebak di WebView.
+   - Pemutaran lagu, equalizer, lirik sinkron, download offline + uji mode pesawat, serta notifikasi media berjalan normal.
+
+---
+
+## 8. Rencana Pelaksanaan dan Hal yang Perlu Dikonfirmasi
+
+### Urutan Kerja Fase 1 (`v1.0.0-ayana`)
+1. Konfigurasi `app/build.gradle.kts`, `AndroidManifest.xml`, keystore release lokal, dan `scripts/build-ayana.ps1`.
+2. Desain dan pemasangan ikon vektor adaptif Ayana + pembaruan 32 referensi merek + `AboutPage.kt` + `THIRD_PARTY_NOTICES.md`.
+3. Pemutusan proxy lirik privat (`LyricsClient.kt`, `LyricsAccess.kt`, `LyricsSources.kt`) + unit test + pengaturan `BuildConfig.UPDATE_REPO`.
+4. Pembuatan 34 berkas `values-in/strings*.xml` + `scripts/validate_strings.py` + `localeFilters`.
+5. Hardening `SignInActivity.kt` + perapian Settings untuk layanan tanpa key.
+6. Pengujian penuh (`test`, `animalsnifferMain`, `lintDebug`), build APK release tertandatangani, dan verifikasi `aapt2`/`apksigner`.
+
+### Keputusan Cepat Sebelum Eksekusi Fase 1
+1. **`applicationId`:** pakai `app.ayana.music` (disarankan, netral jika suatu saat dibagikan ke teman) atau `id.nawfal.ayana`?
+2. **Ikon Ayana:** sudah dipilih dan terpasang (**Suzuhara Ayana Variasi B2**).
+3. **Scope eksekusi awal:** kerjakan **Fase 1 penuh (`v1.0.0-ayana`)** dulu, atau langsung gabung **Fase 1 + Fase 2** sekaligus?

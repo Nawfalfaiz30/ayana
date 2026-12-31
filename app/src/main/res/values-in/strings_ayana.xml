@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ayana custom strings (Fase 1, Fase 2, Fase 3) -->
+    <string name="ayana_fork_credit">Build pribadi oleh Nawfal Ulinnuha Faiz · Berbasis Aeri (GPL-3.0)</string>
+
+    <!-- Updater manual mode -->
+    <string name="update_manual_title">Pembaruan manual</string>
+    <string name="update_manual_detail">Pemeriksaan pembaruan otomatis dinonaktifkan pada build pribadi ini (Ayana %1$s).</string>
+
+    <!-- Sign-in hardening -->
+    <string name="sign_in_done">Selesai</string>
+    <string name="sign_in_not_yet">Proses masuk belum selesai. Selesaikan masuk di halaman tersebut, lalu ketuk Selesai.</string>
+
+    <!-- Fase 2: Offline permanent lyrics & LRC export -->
+    <string name="lyrics_save_lrc">Simpan .lrc bersama file unduhan</string>
+    <string name="lyrics_save_lrc_detail">Ikut menulis file .lrc tersinkron saat Simpan unduhan sebagai file aktif. Lagu terunduh selalu menyimpan liriknya secara permanen.</string>
+
+    <!-- Fase 2: Local device music (MediaStore.Audio) -->
+    <string name="lib_local_files">File lokal</string>
+    <string name="local_files_title">Musik di ponsel ini</string>
+    <string name="local_files_permission">Izinkan akses file audio untuk memutar MP3, FLAC, M4A, OGG, dan WAV yang tersimpan di ponsel Anda.</string>
+    <string name="local_files_grant">Izinkan akses audio</string>
+    <string name="local_files_empty">Tidak ditemukan file audio lokal di folder yang dipilih.</string>
+    <string name="local_files_rescan">Pindai ulang</string>
+    <string name="local_files_folders">Folder</string>
+    <string name="local_files_folders_all">Semua folder</string>
+    <string name="local_files_folders_count">%1$d dari %2$d folder</string>
+    <string name="local_files_filter_hint">Filter lagu lokal</string>
+    <string name="local_files_play_all">Putar semua</string>
+    <string name="local_files_shuffle">Shuffle</string>
+    <string name="local_files_unknown_artist">Artis tidak diketahui</string>
+
+    <!-- Fase 2: Double-tap seek on Now Playing cover -->
+    <string name="double_tap_seek">Ketuk dua kali sampul untuk lompat</string>
+    <string name="double_tap_seek_detail">Ketuk dua kali sisi kiri atau kanan sampul di Sedang Diputar untuk mundur atau maju.</string>
+    <string name="double_tap_seek_off">Nonaktif</string>
+    <string name="double_tap_seek_sec">%1$d dtk</string>
+
+    <!-- Fase 3: EQ & Theme JSON export/import and custom hex accent -->
+    <string name="grp_eq_transfer">Bagikan equalizer</string>
+    <string name="eq_export_json">Ekspor JSON equalizer</string>
+    <string name="eq_export_json_detail">Simpan pita dan preset equalizer saat ini sebagai file JSON ringkas</string>
+    <string name="eq_import_json">Impor JSON equalizer</string>
+    <string name="eq_import_json_detail">Muat setelan equalizer dari file JSON</string>
+    <string name="toast_eq_exported">Equalizer diekspor</string>
+    <string name="toast_eq_imported">Equalizer diimpor</string>
+    <string name="toast_eq_import_failed">Gagal membaca JSON equalizer</string>
+
+    <string name="grp_theme_custom">Aksen kustom &amp; berbagi</string>
+    <string name="theme_custom_hex">Aksen hex kustom</string>
+    <string name="theme_custom_hex_detail">Ketik kode warna hex 6 digit (misalnya #C084FC) untuk dipakai sebagai aksen tetap.</string>
+    <string name="theme_custom_hex_hint">#C084FC</string>
+    <string name="theme_custom_hex_apply">Terapkan</string>
+    <string name="theme_custom_hex_clear">Reset</string>
+    <string name="theme_custom_hex_invalid">Gunakan 6 karakter hex, seperti #C084FC</string>
+    <string name="theme_export_json">Ekspor JSON tema</string>
+    <string name="theme_export_json_detail">Simpan tampilan, warna, sudut, dan latar belakang sebagai file JSON ringkas</string>
+    <string name="theme_import_json">Impor JSON tema</string>
+    <string name="theme_import_json_detail">Muat preferensi tema dari file JSON</string>
+    <string name="toast_theme_exported">Tema diekspor</string>
+    <string name="toast_theme_imported">Tema diimpor</string>
+    <string name="toast_theme_import_failed">Gagal membaca JSON tema</string>
+</resources>

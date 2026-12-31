@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Over lyrics without times. -->
+    <string name="lyrics_unsynced">Lirik ini tidak disinkronkan</string>
+    <!-- What a screen reader says for a break nobody sings over; its music note is all there is to see. -->
+    <string name="lyrics_break">Jeda instrumental</string>
+    <!-- Under the lyrics: who wrote the song. -->
+    <string name="lyrics_written_by">Ditulis oleh %1$s</string>
+    <!-- %1$s is all the names but the last, with commas between them; %2$s is the last. -->
+    <string name="lyrics_written_by_several">Ditulis oleh %1$s &amp; %2$s</string>
+    <!-- After "Lyrics from Unison": the name of the person who sent them in there. -->
+    <string name="lyrics_submitted_by">dikirim oleh %1$s</string>
+</resources>

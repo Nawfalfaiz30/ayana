@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The media notification's buttons, read aloud by a screen reader: what a press does. -->
+    <string name="ctl_like">Suka</string>
+    <string name="ctl_unlike">Hapus suka</string>
+    <string name="ctl_shuffle_on">Aktifkan shuffle</string>
+    <string name="ctl_shuffle_off">Matikan shuffle</string>
+    <string name="ctl_repeat_all">Ulangi semua</string>
+    <string name="ctl_repeat_one">Ulangi satu</string>
+    <string name="ctl_repeat_off">Matikan pengulangan</string>
+    <string name="ctl_radio">Mulai radio</string>
+    <string name="ctl_close">Tutup</string>
+</resources>

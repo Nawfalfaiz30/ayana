@@ -143,6 +143,7 @@ private fun ThemePage(model: AppModel) {
         Group(stringResource(R.string.grp_themes)) {
             NavRow(PaletteIcon, stringResource(R.string.community_themes), stringResource(R.string.coming_soon)) { ui.go(Route.Settings(SettingsPage.CommunityThemes)) }
         }
+        ThemeCustomGroup(look, prefs, ui)
         AppearanceGroups(model)
     }
 }

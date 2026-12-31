@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Aeri on the computers this phone is paired with. -->
+<resources>
+    <!-- In the "Play on" sheet: the paired computers, and what each plays. -->
+    <string name="link_computers">Komputer</string>
+    <string name="link_connecting">Menghubungkan</string>
+    <string name="link_off">Tidak terhubung</string>
+    <!-- A song and who it is by, or who it is by and the computer it plays on. -->
+    <string name="link_song">%1$s · %2$s</string>
+    <string name="link_paused">Dijeda: %1$s</string>
+    <string name="play_here">Putar di sini</string>
+    <string name="link_leave">Biarkan diputar di sana</string>
+    <!-- Plays the song that is paused on the phone on the computer. -->
+    <string name="link_send">Putar “%1$s” di sana</string>
+    <string name="link_volume_label">Volume di %1$s</string>
+    <!-- After a volume key: the computer, and how loud it is now. -->
+    <string name="link_volume">%1$s: volume %2$d%%</string>
+
+    <!-- In Now Playing, the mini player and Up next while a computer's player is shown. -->
+    <string name="playing_on">Diputar di</string>
+    <string name="playing_on_name">Diputar di %1$s</string>
+    <string name="link_nothing_on">Tidak ada yang diputar di %1$s</string>
+    <string name="link_reconnecting">Menyambung ulang ke %1$s…</string>
+    <string name="link_coming_up">Berikutnya</string>
+
+    <string name="link_unreachable">Tidak dapat menjangkau %1$s. Mungkin sedang mati, di jaringan lain, atau diblokir firewall.</string>
+    <!-- After link_unreachable: a VPN is on, and the addresses that were tried. -->
+    <string name="link_vpn">VPN di ponsel ini mungkin menghalangi koneksi.</string>
+    <string name="link_tried">Mencoba %1$s.</string>
+    <string name="link_unpaired">%1$s tidak lagi mengenali ponsel ini. Pasangkan lagi?</string>
+    <string name="link_not_there">Gagal memutar di %1$s. Tetap diputar di sini.</string>
+    <string name="link_not_here">Gagal memutar di sini. Tetap diputar di %1$s.</string>
+    <string name="link_not_played">Gagal memutar itu di %1$s.</string>
+    <string name="link_in_jam">%1$s sedang dalam jam.</string>
+    <string name="link_lost">Koneksi ke %1$s terputus. Kembali ke ponsel ini.</string>
+    <!-- Audio sources that came from a computer: how many, and its name. -->
+    <plurals name="link_sources_added">
+        <item quantity="other">%1$d sumber ditambahkan dari %2$s. Sumber aktif, tetapi tidak digunakan untuk unduhan.</item>
+    </plurals>
+
+    <!-- Settings › Computer: the row and its page. -->
+    <string name="link_page">Komputer</string>
+    <!-- What the search in Settings calls the switch "Same settings as (computer)". -->
+    <string name="find_share_settings">Setelan sama seperti komputer</string>
+    <!-- What the search in Settings calls the switch "Share my sources with (computer)". -->
+    <string name="find_share_sources">Bagikan sumber saya ke komputer</string>
+    <!-- What the search in Settings calls the switch "Share my listening history with (computer)". -->
+    <string name="find_share_plays">Bagikan riwayat dengar saya ke komputer</string>
+    <string name="link_row">Kendalikan Aeri di komputer dan jaga keduanya tetap sinkron</string>
+    <string name="link_page_note">Kendalikan Aeri di komputer, pindahkan musik antarperangkat, dan jaga keduanya tetap sinkron. Keduanya harus berada di jaringan yang sama.</string>
+    <string name="link_connected">Terhubung</string>
+    <string name="link_try_again">Coba lagi</string>
+    <string name="link_in_sync">Tersinkron</string>
+    <!-- What is in sync, in one line with commas between: lowercase. -->
+    <string name="link_kind_sound">equalizer dan normalisasi</string>
+    <string name="link_kind_hidden">lagu dan artis tersembunyi</string>
+    <string name="link_kind_sources">sumber</string>
+    <string name="link_kind_plays">riwayat dengar</string>
+    <string name="link_kind_settings">setelan pemutaran dan daftar</string>
+    <string name="link_sync_now">Sinkronkan sekarang</string>
+    <string name="link_synced">Semua yang disinkronkan dengan %1$s telah diperiksa</string>
+    <string name="link_syncs_note">Equalizer, normalisasi, serta lagu dan artis tersembunyi dijaga tetap sama selama keduanya terhubung; perubahan terakhir yang dipakai. Riwayat dengar juga ikut sinkron setelah fitur berbaginya aktif di sini dan di komputer.</string>
+    <string name="link_share_settings">Setelan sama seperti %1$s</string>
+    <string name="link_share_settings_detail">Putar otomatis, gapless, crossfade, lewati hening, sembunyikan eksplisit, dan sejenisnya: ubah di salah satu, maka yang lain ikut berubah. Komputer yang mengaktifkannya ikut berbagi lewat ponsel ini.</string>
+    <string name="link_share_settings_off">Saat diaktifkan, ponsel ini mengambil setelan dari %1$s.</string>
+    <string name="link_share_settings_there">Aeri di %1$s terlalu lama untuk fitur ini: silakan perbarui.</string>
+    <string name="link_share_sources">Bagikan sumber saya ke %1$s</string>
+    <string name="link_share_sources_detail">Mengirim alamat sumber Anda, termasuk kunci di dalamnya, ke %1$s melalui koneksi terenkripsi.</string>
+    <string name="link_share_sources_off">Fitur ini nonaktif sampai Anda menyalakannya di sini dan di %1$s karena siapa pun yang punya alamatnya bisa memakai sumber itu.</string>
+    <string name="link_share_sources_there">Aktifkan juga di Aeri pada %1$s.</string>
+    <string name="link_share_plays">Bagikan riwayat dengar saya ke %1$s</string>
+    <string name="link_share_plays_detail">Mengirim pemutaran dari riwayat Anda ke %1$s dan menerima riwayatnya melalui koneksi terenkripsi.</string>
+    <string name="link_share_plays_off">Fitur ini nonaktif sampai Anda menyalakannya di sini dan di %1$s karena riwayat yang sudah digabung sulit dipisahkan lagi.</string>
+    <string name="link_share_plays_there">Aktifkan juga di Aeri pada %1$s.</string>
+    <string name="link_share_plays_keep_off">Simpan riwayat dengar sedang nonaktif sehingga tidak ada catatan baru di sini maupun yang masuk.</string>
+    <plurals name="link_share_sources_left_out">
+        <item quantity="other">%1$d sumber yang hanya ada di ponsel ini tidak disertakan.</item>
+    </plurals>
+    <string name="link_forget">Lupakan</string>
+    <string name="link_not_forgotten">Gagal melupakan %1$s secara permanen, sehingga akan muncul lagi saat Ayana dimulai.</string>
+    <string name="link_forget_ask">Lupakan %1$s?</string>
+    <string name="link_forget_body">Ponsel ini tidak akan terhubung ke %1$s sampai dipasangkan lagi. Data yang sudah tersinkron tetap tersimpan di keduanya. Untuk menghapus ponsel ini dari daftar komputer, pilih Lupakan di sana juga.</string>
+
+    <!-- Pairing with a computer. -->
+    <string name="link_pair">Pasangkan komputer</string>
+    <string name="link_pair_do">Pasangkan</string>
+    <string name="link_pairing">Memasangkan</string>
+    <string name="link_allow_detail">Ayana mencari komputer Anda di jaringan lokal. Android akan meminta izin untuk itu.</string>
+    <string name="link_looking">Mencari komputer</string>
+    <string name="link_none_found">Tidak ada komputer ditemukan. Di Aeri di komputer Anda, aktifkan Setelan › Koneksi › Aeri di ponsel. Jaringan tamu sering memisahkan antarperangkat.</string>
+    <string name="link_no_other_found">Tidak ditemukan komputer lain.</string>
+    <string name="link_address">Atau ketik alamatnya</string>
+    <string name="link_address_wrong">Itu bukan alamat yang valid. Contohnya seperti 192.168.1.20.</string>
+    <string name="link_pair_with">Pasangkan dengan %1$s</string>
+    <string name="link_type_code">Ketik kode yang tampil di %1$s. Untuk mendapatkannya, pilih Tampilkan kode di Setelan › Koneksi.</string>
+    <string name="link_type_code_there">Ketik kode yang tampil di komputer. Untuk mendapatkannya, pilih Tampilkan kode di Setelan › Koneksi.</string>
+    <string name="link_code">Kode</string>
+    <string name="link_paired">Dipasangkan dengan %1$s.</string>
+    <string name="link_wrong_code">Kode tidak cocok.</string>
+    <string name="link_no_code">%1$s tidak menampilkan kode atau kodenya sudah kedaluwarsa. Pilih Tampilkan kode di sana.</string>
+    <string name="link_tries">Terlalu banyak percobaan. Buat kode baru di %1$s.</string>
+    <string name="link_busy">%1$s terlalu banyak koneksi saat ini. Coba lagi sebentar lagi.</string>
+    <string name="link_not_saved">Gagal menyimpan di ponsel ini. Coba lagi.</string>
+    <string name="link_not_paired">Gagal memasangkan dengan %1$s. Coba lagi.</string>
+    <string name="link_no_jam">Dengarkan bersama memerlukan musik di ponsel ini. Keluar dari jam untuk memutar di komputer.</string>
+</resources>

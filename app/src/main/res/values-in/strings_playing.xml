@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings > Playback: songs kept because they were played -->
+    <string name="grp_played_songs">Lagu yang diputar</string>
+    <string name="played_songs">Simpan lagu yang diputar</string>
+    <string name="played_songs_detail">Lagu yang diputar disimpan di ponsel agar tidak diunduh ulang saat diputar lagi. Unduhan tetap diprioritaskan. Tersimpan saat ini: %1$s</string>
+    <string name="played_songs_space">Ruang untuk lagu yang diputar</string>
+    <string name="size_mb">%1$d MB</string>
+    <string name="size_gb">%1$d GB</string>
+
+    <!-- Settings > Playback: how one song runs into the next -->
+    <string name="grp_between_songs">Antarlagu</string>
+    <string name="between_songs">Fade antarlagu</string>
+    <string name="between_off_detail">Lagu diputar sesuai aslinya.</string>
+    <string name="between_fade">Fade</string>
+    <string name="between_fade_detail">Akhir tiap lagu dipelankan, lalu awal lagu berikutnya dinaikkan. Album yang diputar berurutan tetap mengalir seperti aslinya.</string>
+    <string name="between_crossfade">Crossfade</string>
+    <string name="between_crossfade_detail">Akhir tiap lagu menyatu ke awal lagu berikutnya. Album yang diputar berurutan tetap mengalir seperti aslinya. Nonaktif saat mendengarkan bersama.</string>
+    <string name="fade_length">Durasi</string>
+    <string name="fade_secs">%1$d dtk</string>
+    <string name="fade_style">Gaya</string>
+    <string name="fade_style_detail">Halus memulai dan mengakhiri transisi dengan lebih lembut.</string>
+    <string name="fade_linear">Linear</string>
+    <string name="fade_smooth">Halus</string>
+    <string name="crossfade_skips">Crossfade saat melewati lagu</string>
+    <string name="crossfade_skips_detail">Terapkan fade ke lagu berikutnya saat melompat maju. Kembali atau memilih lagu tetap berpindah langsung.</string>
+    <string name="gapless">Pemutaran tanpa jeda</string>
+    <string name="gapless_detail">Putar lagu berurutan tanpa jeda di antaranya, cocok untuk album dan rekaman live yang menyambung.</string>
+
+    <!-- Settings > Playback: parts of music videos that are not music -->
+    <string name="grp_music_videos">Video musik</string>
+    <string name="skip_parts">Lewati bagian nonmusik</string>
+    <string name="skip_parts_detail">Lewati obrolan, sketsa, dan jeda sponsor di video musik yang ditandai komunitas SponsorBlock. Lagu album tidak terpengaruh.</string>
+    <string name="toast_part_skipped">Bagian nonmusik dilewati</string>
+
+    <!-- Settings > Playback: headphones coming and going -->
+    <string name="grp_unplug">Headphone dan speaker</string>
+    <string name="pause_unplugged">Jeda saat dilepas</string>
+    <string name="pause_unplugged_detail">Musik berhenti saat headphone dicabut atau perangkat Bluetooth terputus, alih-alih terus berbunyi lewat speaker.</string>
+    <string name="resume_plugged">Lanjutkan saat tersambung</string>
+    <string name="resume_plugged_detail">Musik yang berhenti karena itu akan berputar lagi jika headphone, speaker, atau audio mobil tersambung kembali dalam setengah jam. Musik yang Anda jeda sendiri tetap terjeda.</string>
+
+    <!-- Song menu > Repeat a part -->
+    <string name="repeat_part">Ulangi bagian</string>
+    <string name="repeat_part_note">Ketuk Mulai di sini pada awal bagian dan Akhir di sini pada akhirnya. Bagian ini diputar berulang sampai dihentikan atau berganti lagu.</string>
+    <string name="repeat_part_from">Dari %1$s. Ketuk Akhir di sini pada akhir bagian.</string>
+    <string name="repeat_part_from_to">Mengulang %1$s hingga %2$s</string>
+    <string name="repeat_part_start">Mulai di sini</string>
+    <string name="repeat_part_end">Akhir di sini</string>
+    <string name="repeat_part_stop">Berhenti</string>
+
+    <!-- A queue with songs the person added was replaced by something else -->
+    <string name="toast_queue_replaced">Antrean Anda telah diganti</string>
+</resources>

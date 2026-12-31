@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Library › Uploads: songs from this phone to the account. The button, and what a screen reader says for it. -->
+    <string name="upload_short">Unggah</string>
+    <string name="upload_songs">Unggah lagu</string>
+    <plurals name="toast_uploading">
+        <item quantity="other">Mengunggah %d lagu</item>
+    </plurals>
+    <string name="upload_metered_title">Unggah lewat data seluler?</string>
+    <!-- How many songs, and their size together ("12 MB"). -->
+    <plurals name="upload_metered_body">
+        <item quantity="other">Total %1$d lagu, %2$s.</item>
+    </plurals>
+
+    <!-- While songs are uploaded: the 2nd of 5. -->
+    <string name="uploading_of">Mengunggah %1$d dari %2$d</string>
+    <string name="upload_progress">Progres unggahan</string>
+    <string name="upload_cancel_all">Batalkan semua</string>
+    <string name="upload_cancel_song">Batalkan unggahan %1$s</string>
+    <plurals name="uploads_more">
+        <item quantity="other">dan %d lainnya</item>
+    </plurals>
+
+    <!-- Songs that couldn't be uploaded, each with one of the reasons under it. -->
+    <string name="uploads_failed">Gagal diunggah</string>
+    <!-- What a screen reader says for Try again. -->
+    <string name="upload_retry_song">Coba unggah %1$s lagi</string>
+    <string name="upload_dismiss_song">Tutup %1$s</string>
+    <string name="upload_error_signed_out">Masuk untuk mengunggah lagu melalui Setelan, di bagian Akun.</string>
+    <string name="upload_error_other_account">Akun lain sedang masuk saat ini</string>
+    <string name="upload_error_already_there">Sudah ada di unggahan Anda</string>
+    <string name="upload_error_type">YouTube Music hanya menerima berkas MP3, M4A, FLAC, OGG, dan WMA</string>
+    <string name="upload_error_too_large">Lebih besar dari 300 MB</string>
+    <string name="upload_error_unreadable">Tidak dapat membaca berkas ini</string>
+    <string name="upload_error_offline">Tidak ada koneksi</string>
+    <string name="upload_error_not_allowed">Akun ini tidak dapat mengunggah lagu. Channel akun merek juga tidak bisa: beralih ke channel pribadi Anda di Setelan, bagian Akun.</string>
+    <string name="upload_error_refused">YouTube Music menolak berkas ini</string>
+    <string name="upload_error_time_limit">Android menghentikan unggahan. Buka aplikasi lalu coba lagi.</string>
+
+    <!-- Uploaded, but not in the list yet. -->
+    <plurals name="uploads_arriving">
+        <item quantity="other">%d lagu diunggah. YouTube Music mungkin memerlukan beberapa menit untuk memprosesnya sebelum muncul di sini.</item>
+    </plurals>
+    <string name="upload_dismiss_note">Tutup</string>
+</resources>

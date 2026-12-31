@@ -39,12 +39,14 @@ import java.net.UnknownHostException
  * notification. Installing always waits for a tap: Android ends the app for it, and the music
  * with it. Kept apart from [YtmServices], so the day's check starts none of the rest.
  */
-class Updates private constructor(context: Context, val version: String) {
+class Updates private constructor(context: Context, val version: String, private val repo: String = YtmServices.build.updateRepo) {
+    /** Whether a GitHub release repository is configured for this build. */
+    val enabled: Boolean get() = repo.isNotBlank()
     private val app = context.applicationContext
     private val prefs by lazy { app.getSharedPreferences("updates", Context.MODE_PRIVATE) }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val http by lazy { YtmServices.running?.http ?: defaultHttpClient() }
-    private val files by lazy { UpdateDownload(http, "Aeri/$version") { File(app.cacheDir, "update") } }
+    private val files by lazy { UpdateDownload(http, "Ayana/$version") { File(app.cacheDir, "update") } }
     private val installer = UpdateInstaller(app)
 
     private val _auto = MutableStateFlow(true)
@@ -89,6 +91,10 @@ class Updates private constructor(context: Context, val version: String) {
         _channel.value = UpdateRules.channel(prefs.getString(CHANNEL, null), STABLE_AVAILABLE)
         // The switch there was before the channels.
         if (prefs.contains(OLD_TEST_BUILDS)) prefs.edit { remove(OLD_TEST_BUILDS) }
+        if (!enabled) {
+            UpdateJob.cancelAll(app)
+            return@launch
+        }
         val kept = kept()
         if (kept != null && UpdateCheck.wanted(kept.version, version)) {
             move(UpdateEvent.Kept(kept, isHere(kept)))
@@ -154,10 +160,10 @@ class Updates private constructor(context: Context, val version: String) {
 
     /** Counts the downloads, once while the app runs; after a failure the next call tries again. */
     fun countDownloads() {
-        if (_downloads.value != null || counting?.isActive == true) return
+        if (!enabled || _downloads.value != null || counting?.isActive == true) return
         counting = scope.launch {
             try {
-                _downloads.value = UpdateCheck.downloads(http, version)
+                _downloads.value = UpdateCheck.downloads(http, version, repo = repo)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -167,10 +173,11 @@ class Updates private constructor(context: Context, val version: String) {
     }
 
     private suspend fun ask(): Update? =
-        UpdateCheck.check(http, version, channel = _channel.value, abis = Build.SUPPORTED_ABIS.toList())
+        if (!enabled) null else UpdateCheck.check(http, version, channel = _channel.value, abis = Build.SUPPORTED_ABIS.toList(), repo = repo)
 
     /** Asks now. */
     fun check() {
+        if (!enabled) return
         if (!move(UpdateEvent.Check)) return
         launch {
             val result = try {
@@ -200,6 +207,7 @@ class Updates private constructor(context: Context, val version: String) {
      * was not skipped, whose download then follows by itself.
      */
     internal suspend fun checkByItself(every: Long = UpdateRules.DAY_MS): Update? {
+        if (!enabled) return null
         val now = System.currentTimeMillis()
         if (!_auto.value || !UpdateRules.due(prefs.getLong(CHECKED_AT, 0L), now, every)) return null
         when (_state.value) {
@@ -422,7 +430,7 @@ class Updates private constructor(context: Context, val version: String) {
         @Volatile private var instance: Updates? = null
 
         fun get(context: Context): Updates = instance ?: synchronized(this) {
-            instance ?: Updates(context, YtmServices.build.version).also { instance = it }
+            instance ?: Updates(context, YtmServices.build.version, YtmServices.build.updateRepo).also { instance = it }
         }
     }
 }

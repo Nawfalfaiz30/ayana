@@ -504,10 +504,16 @@ class AppModel private constructor(context: Context) {
             }
         }
 
-        // A downloaded song's lyrics come along, when and where downloads run.
+        // A downloaded song's lyrics come along permanently, and prune only when downloads are removed.
+        lyrics.onExportLrc = { track, lrc -> services.downloadFiles.writeSidecarLrc(track, lrc) }
         scope.launch {
             val offline = services.offline
             offline.index.loaded()
+            launch {
+                offline.index.entries.collect { list ->
+                    lyrics.pruneDownloadedLyrics(list.mapTo(HashSet()) { (it.song ?: it.track).id })
+                }
+            }
             val allowed = combine(services.online, offline.ready, offline.notMet) { online, ready, notMet -> online && ready && notMet == 0 }
                 .stateIn(this, SharingStarted.Eagerly, false)
             val songs = combine(offline.index.entries, offline.smartHeld, ::mayAskLyrics).stateIn(this, SharingStarted.Eagerly, emptyList())

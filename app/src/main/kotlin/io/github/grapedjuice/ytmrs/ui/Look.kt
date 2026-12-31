@@ -158,6 +158,8 @@ class LookPrefs(context: Context) {
 
     fun setPlayerCover(cover: PlayerCover) = change { it.copy(playerCover = cover) }
 
+    fun applyLook(next: Look) = change { next }
+
     private fun change(to: (Look) -> Look) {
         val before = _look.value ?: return
         val next = to(before)

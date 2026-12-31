@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The daily look for new releases from the artists the account follows. The notification's own words are in the player module. -->
+    <string name="followed_releases">Baru dari artis yang diikuti</string>
+    <string name="tell_releases">Beri tahu rilis baru</string>
+    <string name="tell_releases_detail">Memeriksa artis yang Anda ikuti sekali sehari dan mengirim satu notifikasi</string>
+    <string name="tell_releases_signed_out">Masuk untuk menggunakan fitur ini pada artis yang Anda ikuti</string>
+    <string name="found_lately">Ditemukan baru-baru ini</string>
+    <string name="found_lately_none">Belum ada</string>
+    <plurals name="found_releases">
+        <item quantity="other">%d rilis</item>
+    </plurals>
+    <string name="releases_notices_off">Notifikasi untuk Ayana dimatikan di setelan Android</string>
+    <string name="followed_releases_empty">Album, single, dan EP baru dari artis yang Anda ikuti akan muncul di sini.</string>
+</resources>

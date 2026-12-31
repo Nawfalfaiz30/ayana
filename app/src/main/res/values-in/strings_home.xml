@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The big cards at the top of Home. -->
+    <string name="quick_pick">Pilihan cepat</string>
+    <string name="picked_for_you">Dipilih untuk Anda</string>
+    <!-- Beside "Quick pick": the part of the day it is. -->
+    <string name="for_morning">Untuk pagi ini</string>
+    <string name="for_afternoon">Untuk siang ini</string>
+    <string name="for_evening">Untuk sore ini</string>
+    <string name="for_night">Untuk malam ini</string>
+    <string name="artists_you_follow">Artis yang Anda ikuti</string>
+    <!-- Rows the app makes from the listening history. -->
+    <string name="forgotten_favorites">Favorit lama</string>
+    <string name="forgotten_favorites_detail">Lagu yang sering Anda putar, tetapi tidak dalam sebulan terakhir.</string>
+    <string name="forgotten_favorites_none">Lagu yang dulu sering Anda putar muncul di sini jika belum diputar lagi selama sebulan.</string>
+    <string name="from_your_artists">Lainnya dari artis yang Anda putar</string>
+    <!-- The first three songs of the charts. -->
+    <string name="top_songs_week">Lagu teratas minggu ini</string>
+    <!-- Pinning to the speed dial. -->
+    <string name="pin_dial">Sematkan ke Akses cepat</string>
+    <string name="unpin_dial">Lepas dari Akses cepat</string>
+    <string name="toast_pinned">%s disematkan ke Akses cepat</string>
+    <string name="toast_unpinned">%s dilepas dari Akses cepat</string>
+    <string name="toast_dial_full">Akses cepat penuh. Lepas salah satu terlebih dahulu.</string>
+    <!-- What pulling Home down does, as an action for a screen reader. -->
+    <string name="home_refresh">Muat ulang Beranda</string>
+
+    <!-- Hiding and moving Home's sections. -->
+    <string name="home_sections">Bagian Beranda</string>
+    <string name="home_sections_detail">Sembunyikan bagian atau ubah urutannya</string>
+    <string name="arrange_home">Atur Beranda</string>
+    <string name="arrange_hint">Seret untuk memindahkan. Ketuk tanda minus untuk menyembunyikan.</string>
+    <!-- The round buttons and the grip, as a screen reader says them: "Hide Speed dial", "Speed dial, 2 of 9". -->
+    <string name="arrange_hide">Sembunyikan %s</string>
+    <string name="arrange_show">Tampilkan %s</string>
+    <string name="arrange_place">%1$s, %2$d dari %3$d</string>
+    <string name="move_up">Pindah ke atas</string>
+    <string name="move_down">Pindah ke bawah</string>
+    <string name="sections_hidden">Tersembunyi</string>
+    <string name="sections_none">Beranda belum dimuat.</string>
+    <string name="sections_all_hidden">Semua bagian di Beranda disembunyikan.</string>
+    <string name="sections_note">Anda juga dapat menahan judul bagian di Beranda. Bagian YouTube Music berubah dari hari ke hari; bagian yang disembunyikan tetap tersembunyi saat muncul kembali.</string>
+    <string name="sections_reset">Reset Beranda</string>
+    <string name="sections_reset_detail">Menampilkan semua bagian dalam urutan bawaan. Sematan Anda tetap tersimpan.</string>
+    <string name="toast_sections_reset">Beranda dikembalikan ke semula</string>
+</resources>

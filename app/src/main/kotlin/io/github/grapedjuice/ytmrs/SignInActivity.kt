@@ -57,6 +57,7 @@ import io.github.grapedjuice.ytmrs.ui.IconButton
 import io.github.grapedjuice.ytmrs.ui.Icons
 import io.github.grapedjuice.ytmrs.ui.LocalSpec
 import io.github.grapedjuice.ytmrs.ui.Palette
+import io.github.grapedjuice.ytmrs.ui.SheetButton
 import io.github.grapedjuice.ytmrs.ui.SystemBarIcons
 import io.github.grapedjuice.ytmrs.ui.WithLook
 import io.github.grapedjuice.ytmrs.ui.Ytm
@@ -117,6 +118,14 @@ internal fun spotifyWay(url: String): SpotifyWay {
 internal fun cookieValue(line: String?, name: String): String? =
     line?.split(';')?.map { it.trim() }?.firstOrNull { it.startsWith("$name=") && it.length > name.length + 1 }?.substring(name.length + 1)
 
+internal fun hasYouTubeSessionCookie(cookie: String?): Boolean =
+    cookieValue(cookie, "SAPISID") != null || cookieValue(cookie, "__Secure-3PAPISID") != null
+
+internal fun isYouTubeHost(url: String): Boolean {
+    val host = url.substringAfter("://", "").substringBefore('/').substringBefore('?').substringBefore('#').lowercase(Locale.ROOT)
+    return host == "music.youtube.com" || host == "www.youtube.com" || host == "m.youtube.com" || host == "youtube.com"
+}
+
 /**
  * Google's own sign-in page, in a WebView that exists only while this screen is open. Once
  * it lands on YouTube Music signed in, the cookies it left are handed to the app (which
@@ -130,6 +139,7 @@ class SignInActivity : ComponentActivity() {
     private var web by mutableStateOf<WebView?>(null)
     private var done = false
     private var page by mutableStateOf("")
+    private var manualHint by mutableStateOf(false)
 
     /** Google, Facebook or Apple was picked on Spotify's page: what to do instead is said above it. */
     private var otherAccount by mutableStateOf(false)
@@ -169,6 +179,19 @@ class SignInActivity : ComponentActivity() {
                                 color = Ytm.dim, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )
                         }
+                        if (site == SignInSite.YouTube && isYouTubeHost(page)) {
+                            Spacer(Modifier.width(8.dp))
+                            SheetButton(stringResource(R.string.sign_in_done), filled = true, enabled = true) {
+                                if (!tryCaptureYouTubeSession(CookieManager.getInstance())) manualHint = true
+                            }
+                        }
+                    }
+                    if (manualHint) {
+                        Text(
+                            stringResource(R.string.sign_in_not_yet), color = Ytm.dim, fontSize = 13.sp, lineHeight = 1.35.em,
+                            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 10.dp)
+                                .semantics { liveRegion = LiveRegionMode.Polite },
+                        )
                     }
                     if (otherAccount) {
                         BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -233,6 +256,10 @@ class SignInActivity : ComponentActivity() {
 
             /** The few ways to a page that aren't asked about above (a form sent there) end here. */
             override fun onPageStarted(v: WebView, url: String, favicon: Bitmap?) {
+                page = url
+                if (site == SignInSite.YouTube && url.startsWith(site.done)) {
+                    if (tryCaptureYouTubeSession(cookies)) return
+                }
                 if (site != SignInSite.Spotify || spotifyWay(url) != SpotifyWay.OtherAccount) return
                 otherAccount = true
                 v.stopLoading()
@@ -245,19 +272,31 @@ class SignInActivity : ComponentActivity() {
 
             /** Only for a page that did come, never for one that was stopped on its way. */
             override fun onPageCommitVisible(v: WebView, url: String) {
+                page = url
+                if (site == SignInSite.YouTube && isYouTubeHost(url)) {
+                    if (tryCaptureYouTubeSession(cookies)) return
+                }
                 if (site != SignInSite.Spotify || spotifyWay(url) != SpotifyWay.Here) return
                 if (turning) turning = false else otherAccount = false
+            }
+
+            override fun doUpdateVisitedHistory(v: WebView, url: String, isReload: Boolean) {
+                page = url
+                if (site == SignInSite.YouTube && isYouTubeHost(url)) {
+                    tryCaptureYouTubeSession(cookies)
+                }
             }
 
             override fun onPageFinished(v: WebView, url: String) {
                 // A page that was stopped ends up here too, with its address: Spotify's is still the one that shows.
                 val at = if (site == SignInSite.Spotify) v.url ?: url else url
                 page = at
-                if (!at.startsWith(site.done)) return
-                val cookie = cookies.getCookie(site.done)
                 when (site) {
-                    SignInSite.YouTube -> if (cookie != null && cookie.split(';').any { it.trim().startsWith("SAPISID=") }) finishWith(cookie)
-                    SignInSite.Spotify -> cookieValue(cookie, "sp_dc")?.let { finishWith(it) }
+                    SignInSite.YouTube -> if (isYouTubeHost(at)) tryCaptureYouTubeSession(cookies)
+                    SignInSite.Spotify -> {
+                        if (!at.startsWith(site.done)) return
+                        cookieValue(cookies.getCookie(site.done), "sp_dc")?.let { finishWith(it) }
+                    }
                 }
             }
         }
@@ -271,6 +310,21 @@ class SignInActivity : ComponentActivity() {
         super.onSaveInstanceState(outState)
         // Spotify's page begins again, and what it keeps can hold the email that was typed.
         if (site == SignInSite.YouTube) web?.saveState(outState)
+    }
+
+    private fun tryCaptureYouTubeSession(cookies: CookieManager): Boolean {
+        if (done) return true
+        cookies.flush()
+        val musicCookie = cookies.getCookie("https://music.youtube.com/")
+        val mainCookie = cookies.getCookie("https://www.youtube.com/")
+        val chosen = when {
+            hasYouTubeSessionCookie(musicCookie) -> musicCookie
+            hasYouTubeSessionCookie(mainCookie) -> mainCookie
+            else -> null
+        } ?: return false
+        manualHint = false
+        finishWith(chosen)
+        return true
     }
 
     /** Hands [cookie] over (null: closed without signing in) and closes. Of Spotify's it is the value alone. */

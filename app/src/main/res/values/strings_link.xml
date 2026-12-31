@@ -79,7 +79,7 @@
         <item quantity="other">%1$d sources on this phone itself are left out.</item>
     </plurals>
     <string name="link_forget">Forget</string>
-    <string name="link_not_forgotten">Couldn\'t forget %1$s for good, so it will be back the next time Aeri starts.</string>
+    <string name="link_not_forgotten">Couldn\'t forget %1$s for good, so it will be back the next time Ayana starts.</string>
     <string name="link_forget_ask">Forget %1$s?</string>
     <string name="link_forget_body">This phone won\'t connect to %1$s until you pair them again. What they had in sync stays on both. To take the phone off the computer\'s list, choose Forget there too.</string>
 
@@ -87,7 +87,7 @@
     <string name="link_pair">Pair a computer</string>
     <string name="link_pair_do">Pair</string>
     <string name="link_pairing">Pairing</string>
-    <string name="link_allow_detail">Aeri looks for your computer on your network. Android asks you to allow that.</string>
+    <string name="link_allow_detail">Ayana looks for your computer on your network. Android asks you to allow that.</string>
     <string name="link_looking">Looking for computers</string>
     <string name="link_none_found">No computer found. In Aeri on your computer, turn on Settings › Connections › Aeri on your phone. Guest networks often keep devices apart.</string>
     <string name="link_no_other_found">No other computer found.</string>

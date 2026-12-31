@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Recognizing the song around the phone: the sheet, the button in Search and the Quick Settings tile. -->
+    <string name="recognize">Kenali lagu</string>
+    <string name="recognize_why">Ayana mendengarkan lewat mikrofon hingga 12 detik untuk mengenali lagu yang diputar. Tidak ada yang direkam dan suara tidak pernah keluar dari ponsel Anda. Hanya sidik jari audionya yang dikirim ke Shazam: beberapa kilobita yang tidak dapat diubah kembali menjadi suara.</string>
+    <string name="recognize_allow">Izinkan mikrofon</string>
+    <string name="recognize_hint">Dekatkan ponsel ke sumber musik.</string>
+    <string name="recognize_listen">Dengarkan</string>
+    <string name="recognize_listening">Mendengarkan…</string>
+    <string name="recognize_asking">Mencocokkan di Shazam…</string>
+    <string name="recognize_stop">Berhenti</string>
+    <string name="recognize_found">Lagu ditemukan</string>
+    <string name="recognize_unsure">Tidak ada hasil yang pasti di YouTube Music.</string>
+    <string name="recognize_again">Dengarkan lagi</string>
+    <string name="recognize_no_match">Shazam tidak mengenali lagu ini.</string>
+    <string name="recognize_no_microphone">Tidak dapat memakai mikrofon. Mungkin sedang digunakan aplikasi lain.</string>
+    <string name="recognize_silent">Mikrofon tidak menangkap suara. Pastikan mikrofon aktif di Setelan Cepat dan tidak sedang digunakan panggilan.</string>
+    <string name="recognize_too_quiet">Suara terlalu pelan. Dekatkan ponsel ke sumber musik.</string>
+    <string name="recognize_offline">Tidak dapat terhubung ke Shazam. Periksa koneksi Anda.</string>
+    <string name="recognize_no_answer">Shazam tidak merespons.</string>
+    <string name="recognize_resting">Shazam sedang sibuk, coba sebentar lagi.</string>
+    <string name="recognize_retry_in">Coba lagi dalam %1$d dtk</string>
+    <string name="recognize_before">Pernah dikenali</string>
+</resources>

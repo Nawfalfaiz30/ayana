@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings > Equalizer, and Settings > Speed and effects -->
+    <string name="set_sound">Suara</string>
+    <string name="set_speed_detail">Kecepatan, transposisi, reverb</string>
+    <string name="reverb">Reverb</string>
+    <string name="reverb_detail">Lagu terdengar seolah diputar di ruangan atau aula. Hanya Anda yang mendengarnya: tidak diterapkan ke berkas unduhan.</string>
+    <string name="less_reverb">Kurangi reverb</string>
+    <string name="more_reverb">Tambah reverb</string>
+    <string name="less_bass">Kurangi bass</string>
+    <string name="more_bass">Tambah bass</string>
+    <!-- On that sheet while a computer plays; %1$s is the computer's name -->
+    <string name="computer_effects_detail">Mengubah suara di %1$s. Pengaturan suara ponsel Anda tetap sama.</string>
+    <string name="computer_effects_jam">Kembali normal di %1$s selama sesi jam agar semua orang mendengar lagu yang sama.</string>
+    <string name="room_room">Ruangan</string>
+    <string name="room_hall">Aula</string>
+    <string name="room_big_hall">Aula besar</string>
+    <string name="percent">%1$d%%</string>
+    <string name="grp_headphones">Headphone</string>
+    <string name="crossfeed">Crossfeed headphone</string>
+    <string name="crossfeed_detail">Memungkinkan tiap telinga mendengar sedikit bass dari sisi seberang seperti speaker di depan Anda, sehingga lagu dengan panning ekstrem lebih nyaman di telinga.</string>
+    <string name="crossfeed_light">Ringan</string>
+    <string name="crossfeed_medium">Sedang</string>
+    <string name="crossfeed_strong">Kuat</string>
+    <string name="mono_audio">Audio mono</string>
+    <string name="mono_audio_detail">Putar kedua kanal di tiap telinga: cocok untuk satu earbud atau pendengaran satu sisi.</string>
+    <string name="balance">Keseimbangan</string>
+    <string name="balance_detail">Geser suara ke telinga kiri atau kanan. Volume keseluruhan tetap sama.</string>
+    <string name="balance_center">Tengah</string>
+    <string name="balance_left">Kiri %1$d%%</string>
+    <string name="balance_right">Kanan %1$d%%</string>
+    <string name="more_left">Lebih ke kiri</string>
+    <string name="more_right">Lebih ke kanan</string>
+
+    <!-- Settings > Equalizer > Headphone presets -->
+    <string name="headphone_presets">Preset headphone</string>
+    <string name="headphone_presets_detail">Atur pita frekuensi agar model headphone Anda terdengar seimbang</string>
+    <string name="search_headphones">Cari headphone</string>
+    <string name="headphones_unreachable">Tidak dapat memuat daftar</string>
+    <string name="headphones_unreachable_line">Periksa koneksi Anda lalu coba lagi.</string>
+    <string name="headphones_count">%1$s headphone. Cari model milik Anda.</string>
+    <string name="headphones_none">Tidak ada headphone dengan nama tersebut.</string>
+    <string name="connected_now">Terhubung saat ini</string>
+    <string name="measured_by">Diukur oleh %1$s</string>
+    <string name="headphones_fetching">Mengambil kurva…</string>
+    <string name="headphones_no_curve">Tidak dapat mengambil kurva untuk model itu</string>
+    <string name="headphones_set">Equalizer diatur untuk %1$s</string>
+    <string name="headphones_note">Kurva ini berasal dari AutoEq yang menghitungnya dari hasil pengukuran publik. Satu model dapat muncul lebih dari sekali untuk pengukuran yang berbeda.</string>
+
+    <!-- Settings > Equalizer > Your presets -->
+    <string name="grp_own_presets">Preset Anda</string>
+    <string name="save_preset">Simpan sebagai preset</string>
+    <string name="save_preset_detail">Simpan pengaturan pita saat ini dengan nama tertentu</string>
+    <string name="preset_name">Nama preset</string>
+    <string name="preset_saved">%1$s disimpan</string>
+    <string name="rename_preset">Ganti nama preset</string>
+    <string name="preset_name_taken">Nama tersebut sudah dipakai preset lain</string>
+    <string name="preset_more">Opsi untuk %1$s</string>
+    <string name="copy_as_text">Salin sebagai teks</string>
+    <string name="delete_preset">Hapus</string>
+    <string name="preset_copied">Preset disalin</string>
+    <string name="preset_deleted">%1$s dihapus</string>
+    <string name="paste_preset">Tambah dari papan klip</string>
+    <string name="paste_preset_detail">Preset yang disalin sebagai teks, atau baris GraphicEQ dan filter dari equalizer lain</string>
+    <string name="paste_preset_none">Tidak ditemukan preset pada teks yang Anda salin</string>
+
+    <!-- A song's info: what normalization does to it. %1$s is a number of decibels. -->
+    <string name="turned_up">Dinaikkan %1$s dB</string>
+    <string name="turned_down">Diturunkan %1$s dB</string>
+    <string name="loudness_level">Sudah pada tingkat target</string>
+    <string name="loudness_unknown">Tidak ada data kenyaringan dari YouTube, jadi diputar apa adanya</string>
+
+    <!-- Songs remembered with a sound of their own -->
+    <string name="grp_song_sounds">Lagu</string>
+    <string name="own_sound">Punya pengaturan suara khusus</string>
+    <string name="remember_song">Ingat untuk lagu ini</string>
+    <string name="remember_song_detail">“%1$s” memakai kecepatan, nada, reverb, dan equalizer ini</string>
+    <string name="remembered_songs">Lagu yang diingat</string>
+    <string name="remembered_songs_detail">Lagu dengan pengaturan kecepatan, reverb, atau equalizer khusus</string>
+    <string name="remembered_songs_none">Aktifkan Ingat untuk lagu ini saat lagu diputar, lewat panel kecepatan atau halaman equalizer.</string>
+    <plurals name="songs_remembered">
+        <item quantity="other">%1$d lagu</item>
+    </plurals>
+    <plurals name="song_sounds_forgotten">
+        <item quantity="other">Pengaturan suara khusus untuk %1$d lagu dilupakan</item>
+    </plurals>
+    <string name="forget_song">Lupakan %1$s</string>
+    <string name="forget_all">Lupakan semua</string>
+    <string name="forget_all_ask">Semua lagu yang diingat akan kembali ke pengaturan suara biasa.</string>
+    <string name="reverb_amount">Reverb %1$d%%</string>
+    <string name="sound_plain">Standar</string>
+
+    <!-- One-tap sounds, on the speed sheet -->
+    <string name="slowed_reverb">Slowed + reverb</string>
+    <string name="sped_up">Sped up</string>
+    <string name="night">Malam</string>
+    <string name="night_detail">Bagian keras dipelankan dan bass dikurangi agar nyaman didengarkan tanpa mengganggu orang lain</string>
+
+    <!-- The equalizer kept for an output: the phone's speaker, wired headphones, a Bluetooth device. %1$s is its name. -->
+    <string name="grp_outputs">Speaker dan headphone</string>
+    <string name="output_speaker">Speaker ponsel</string>
+    <string name="output_wired">Headphone kabel</string>
+    <string name="keep_for_output">Simpan untuk output ini</string>
+    <string name="keep_for_output_detail">%1$s: musik selalu diputar dengan equalizer ini</string>
+    <string name="keep_for_output_song">%1$s: semua lagu kecuali lagu ini yang memiliki equalizer khusus</string>
+    <string name="equalizer_off">Equalizer nonaktif</string>
+    <string name="output_forgotten">Equalizer untuk %1$s dilupakan</string>
+
+    <!-- The sleep timer's sheet: how it ends -->
+    <string name="sleep_finish">Selesaikan lagu</string>
+    <string name="sleep_finish_detail">Saat waktu habis, lagu tetap diputar hingga selesai</string>
+    <string name="sleep_fade">Fade out</string>
+    <string name="sleep_fade_detail">Musik dipelankan perlahan selama 20 detik terakhir</string>
+</resources>

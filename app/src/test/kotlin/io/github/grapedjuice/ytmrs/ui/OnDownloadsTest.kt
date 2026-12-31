@@ -37,8 +37,8 @@ class OnDownloadsTest {
     )
     private val empty = OnDownloads(emptyList(), emptyList())
 
-    /** The chips that stand for a part of the account: all but Downloaded. */
-    private val tabs = (LibChip.entries - LibChip.Downloaded).toSet()
+    /** The chips that stand for a part of the account: all but Downloaded and LocalFiles. */
+    private val tabs = (LibChip.entries - LibChip.Downloaded - LibChip.LocalFiles).toSet()
 
     @Test
     fun onlyACompleteRecordWithEverySongMakesAPageWhole() {
@@ -551,6 +551,7 @@ class OnDownloadsTest {
     fun withNothingLoadedOrDownloadedATabHasNothingToShow() {
         for (chip in tabs) assertTrue(chip.name, nothingOn(chip))
         assertFalse(nothingOn(LibChip.Downloaded))
+        assertFalse(nothingOn(LibChip.LocalFiles))
     }
 
     @Test

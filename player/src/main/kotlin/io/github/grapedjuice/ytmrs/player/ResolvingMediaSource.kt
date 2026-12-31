@@ -12,6 +12,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
 import androidx.media3.datasource.BaseDataSource
 import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.TransferListener
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
@@ -26,6 +27,7 @@ import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.upstream.Allocator
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
+import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.Extractor
 import androidx.media3.extractor.ExtractorsFactory
 import androidx.media3.extractor.mkv.MatroskaExtractor
@@ -39,6 +41,7 @@ import io.github.grapedjuice.ytmrs.innertube.Refused
 import io.github.grapedjuice.ytmrs.innertube.Resolved
 import io.github.grapedjuice.ytmrs.innertube.Unavailable
 import io.github.grapedjuice.ytmrs.innertube.Want
+import io.github.grapedjuice.ytmrs.player.local.LocalAudioIds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -95,6 +98,17 @@ class ResolvingMediaSource(
         val videoId = item.mediaId
         val standby = had
         had = null
+        // A local audio file from device storage plays straight through Media3 (100% offline).
+        LocalAudioIds.contentUri(videoId)?.let { uri ->
+            services.loudness.remove(videoId)
+            services.onLoudness?.invoke(videoId)
+            val c = ProgressiveMediaSource.Factory(DefaultDataSource.Factory(services.appContext), DefaultExtractorsFactory())
+                .setLoadErrorHandlingPolicy(loadErrorPolicy)
+                .createMediaSource(item.buildUpon().setUri(uri).build())
+            child = c
+            prepareChildSource(0, c)
+            return
+        }
         // A downloaded song plays from its file: no network, no account.
         services.offline.playable(videoId)?.let { d ->
             if (BuildConfig.DEBUG) Log.d(TAG, "playing $videoId from its download")

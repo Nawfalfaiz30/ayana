@@ -32,6 +32,7 @@ enum class Axis { X, Y }
  */
 suspend fun PointerInputScope.axisDrags(
     onTap: (() -> Unit)? = null,
+    onTapAt: ((Offset) -> Unit)? = null,
     onLongPress: (() -> Unit)? = null,
     caught: () -> Axis? = { null },
     accept: (Axis) -> Boolean = { true },
@@ -79,9 +80,10 @@ suspend fun PointerInputScope.axisDrags(
                 if (!change.pressed) {
                     val a = axis
                     if (a == null) {
-                        if (!change.isConsumed && onTap != null) {
+                        if (!change.isConsumed && (onTap != null || onTapAt != null)) {
                             change.consume()
-                            onTap()
+                            onTap?.invoke()
+                            onTapAt?.invoke(change.position)
                         }
                     } else if (!change.isConsumed) {
                         change.consume()

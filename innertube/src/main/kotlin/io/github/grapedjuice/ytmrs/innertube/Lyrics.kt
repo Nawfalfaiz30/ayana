@@ -52,8 +52,12 @@ enum class LyricsProvider(
     /** Word-timed lyrics that go syllable by syllable. */
     val syllable: Boolean get() = this == BetterRich || this == UnisonRich || this == BiniRich
 
-    /** NetEase is only asked while one of these is on; they start off. */
+    /** NetEase is only asked while one of these is on. */
     val netease: Boolean get() = this == NeteaseWord || this == NeteaseSynced || this == NeteasePlain
+
+    /** Providers that only arrive through the private lyrics proxy. */
+    val proxyOnly: Boolean
+        get() = this == BetterRich || this == BetterSynced || this == BiniRich || this == BiniSynced || this == PortatoRich || this == LegatoSynced
 
     companion object {
         /** Highest priority first. */

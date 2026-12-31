@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings › Filters and language › Lists. -->
+    <string name="grp_lists">Daftar</string>
+    <string name="play_songs">Putar lagu, bukan video musik</string>
+    <string name="play_songs_detail">Video musik diputar sebagai versi rekaman album jika tersedia, tanpa intro atau adegan tambahan.</string>
+    <string name="hide_videos">Sembunyikan video musik</string>
+    <string name="hide_videos_detail">Daftar, pencarian, dan radio hanya menampilkan lagu. Pustaka dan playlist Anda tetap menyertakan videonya.</string>
+    <string name="hide_shorts">Sembunyikan \"Didengar di Shorts\"</string>
+    <string name="hide_shorts_detail">Menghilangkan baris tersebut dari Beranda.</string>
+    <string name="dim_disliked">Redupkan lagu tidak disukai</string>
+    <string name="dim_disliked_detail">Menampilkan lagu yang tidak Anda sukai dengan warna redup.</string>
+    <!-- An album or playlist whose every song is left out by those switches. -->
+    <string name="all_left_out">Setelan › Filter dan bahasa mengecualikan semua lagu di sini.</string>
+</resources>

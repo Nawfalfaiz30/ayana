@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Choosing lyrics by hand -->
+    <string name="lyrics_search">Cari lirik</string>
+    <string name="lyrics_search_title">Judul</string>
+    <string name="lyrics_search_artist">Artis</string>
+    <string name="lyrics_search_album">Album (opsional)</string>
+    <string name="lyrics_search_length">Durasi, 3:45</string>
+    <string name="lyrics_search_go">Cari</string>
+    <string name="lyrics_searching">Mencari…</string>
+    <string name="lyrics_search_none">Lirik tidak ditemukan. Coba ejaan judul atau artis lain, atau buka file.</string>
+    <string name="lyrics_search_failed">Tidak dapat menjangkau sumber lirik. Periksa koneksi lalu coba lagi.</string>
+    <string name="lyrics_use">Gunakan lirik ini</string>
+    <string name="lyrics_saved">Lirik disimpan untuk lagu ini</string>
+    <string name="lyrics_not_saved">Ruang penyimpanan tidak cukup untuk menyimpan lirik ini</string>
+    <string name="lyrics_open_file">Buka file</string>
+    <string name="lyrics_use_sources">Kembali ke sumber lirik</string>
+    <string name="lyrics_back_to_sources">Menggunakan sumber lirik lagi</string>
+    <string name="lyrics_file_unreadable">File tersebut gagal dibuka</string>
+    <string name="lyrics_file_too_large">Ukuran file terlalu besar untuk lirik (lebih dari 2 MB)</string>
+    <string name="lyrics_file_not_text">File tersebut bukan teks sehingga tidak bisa dibaca sebagai lirik</string>
+    <string name="lyrics_file_empty">Tidak ada lirik di dalam file tersebut</string>
+    <string name="lyrics_no_file_picker">Ponsel ini tidak memiliki aplikasi pemilih file</string>
+    <string name="lyrics_offset_reset">Reset waktu</string>
+    <plurals name="lyrics_lines">
+        <item quantity="other">%1$d baris</item>
+    </plurals>
+    <string name="source_netease">NetEase Cloud Music</string>
+    <string name="source_file">Dari file</string>
+    <string name="lyrics_from_file">Lirik dari file di ponsel ini</string>
+
+    <!-- Copying and sharing -->
+    <string name="lyrics_copy">Salin</string>
+    <string name="lyrics_copy_all">Salin semua</string>
+    <string name="lyrics_copied">Lirik disalin</string>
+    <string name="lyrics_pick">Pilih untuk disalin atau dibagikan</string>
+    <string name="lyrics_pick_note">Tahan satu baris di layar Lirik untuk menyalinnya, atau membagikan hingga lima baris sebagai gambar.</string>
+    <string name="lyrics_picked">%1$d dari %2$d baris</string>
+    <string name="lyrics_pick_full">Satu gambar memuat hingga %1$d baris</string>
+    <string name="lyrics_pick_cancel">Selesai memilih baris</string>
+    <string name="lyrics_share_picture">Bagikan sebagai gambar</string>
+    <string name="lyrics_share_failed">Gagal membagikan gambar</string>
+
+    <string name="lyrics_sideways">Layar penuh, mendatar</string>
+    <string name="lyrics_upright">Kembali tegak</string>
+
+    <!-- The look -->
+    <string name="grp_lyrics_look">Tampilan</string>
+    <string name="lyrics_look">Tampilan</string>
+    <string name="align_right">Kanan</string>
+    <string name="lyrics_weight">Ketebalan teks</string>
+    <string name="lyrics_weight_medium">Sedang</string>
+    <string name="lyrics_weight_bold">Tebal</string>
+    <string name="lyrics_weight_heavy">Sangat tebal</string>
+    <string name="lyrics_spacing">Jarak baris</string>
+    <string name="lyrics_spacing_tight">Rapat</string>
+    <string name="lyrics_spacing_normal">Normal</string>
+    <string name="lyrics_spacing_wide">Lebar</string>
+    <string name="lyrics_motion">Gerakan</string>
+    <string name="lyrics_motion_glide">Meluncur</string>
+    <string name="lyrics_motion_fade">Pudar</string>
+    <string name="lyrics_motion_detail">Meluncur menggerakkan huruf dan baris saat dinyanyikan. Pudar hanya menyorotnya.</string>
+    <string name="lyrics_dim_far">Redupkan baris jauh</string>
+    <string name="lyrics_dim_far_detail">Baris yang jauh dari bagian yang dinyanyikan dibuat lebih gelap.</string>
+    <string name="lyrics_hide_controls">Sembunyikan kontrol</string>
+    <string name="lyrics_hide_controls_detail">Kontrol menghilang setelah 8 detik tanpa sentuhan saat lagu diputar. Ketuk layar untuk memunculkannya lagi.</string>
+
+    <string name="lyrics_np_line">Baris di Sedang Diputar</string>
+    <string name="lyrics_np_line_detail">Baris yang sedang dinyanyikan tampil di atas bilah durasi. Ketuk untuk membuka lirik.</string>
+
+    <!-- Translation -->
+    <string name="grp_lyrics_translation">Terjemahan dan romanisasi</string>
+    <string name="lyrics_fallback_lang">Bahasa cadangan</string>
+    <string name="lyrics_fallback_detail">%1$s. Digunakan saat lagu sudah dalam bahasa utama.</string>
+    <string name="lyrics_fallback_none">Tidak ada</string>
+    <string name="lyrics_leave_langs">Jangan terjemahkan</string>
+    <string name="lyrics_leave_none">Tidak ada bahasa</string>
+    <string name="lyrics_leave_note">Lirik dalam bahasa ini dibiarkan apa adanya bila sumbernya mencantumkan bahasanya. Romanisasi tetap berfungsi.</string>
+    <string name="lyrics_romanized_only">Hanya lirik romanisasi</string>
+    <string name="lyrics_romanized_only_detail">Menggantikan tiap baris alih-alih tampil di bawahnya. Baris tanpa romanisasi dibiarkan apa adanya.</string>
+
+    <!-- Settings > Lyrics > Lyrics sources -->
+    <string name="grp_lyrics_from">Asal lirik</string>
+    <string name="lyrics_sources">Sumber lirik</string>
+    <string name="lyrics_sources_detail">Urutan dan sumber yang digunakan</string>
+    <string name="grp_lyrics_order">Dicoba sesuai urutan ini</string>
+    <string name="lyrics_sources_note">Seret sumber untuk mengubah urutannya, atau matikan untuk melewatinya. Opsi lirik dapat memilih sumber berbeda untuk satu lagu saja.</string>
+    <string name="lyrics_netease_note">NetEase mencari lagu berdasarkan judul, artis, dan durasi. Sumber ini kuat untuk lagu berbahasa Mandarin serta sering menyediakan terjemahan dan romanisasi Mandarin. Sumber ini hanya dihubungi saat salah satu opsinya aktif.</string>
+    <string name="lyrics_sources_reset">Kembalikan ke urutan bawaan</string>
+    <string name="lyrics_source_up">Pindah ke atas</string>
+    <string name="lyrics_source_down">Pindah ke bawah</string>
+</resources>

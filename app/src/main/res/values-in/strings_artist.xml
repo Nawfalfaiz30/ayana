@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="artist_latest">Rilis terbaru</string>
+    <string name="artist_and_you">Anda dan artis ini</string>
+    <plurals name="artist_plays">
+        <item quantity="other">pemutaran</item>
+    </plurals>
+    <string name="artist_listened">didengarkan</string>
+    <string name="artist_first_play">pertama diputar</string>
+    <plurals name="artist_most_played">
+        <item quantity="other">Paling sering diputar, %1$s kali</item>
+    </plurals>
+</resources>

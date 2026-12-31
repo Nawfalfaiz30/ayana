@@ -117,6 +117,9 @@ object QualityRules {
 /** What downloads are kept as: AAC (in MP4), or Opus (in WebM) where the song has it. */
 enum class DownloadFormat { Aac, Opus }
 
+/** Allowed jump lengths (seconds) for double-tap cover seek; 0 disables it. */
+val DOUBLE_TAP_SEEK_CHOICES = listOf(0, 5, 10, 15)
+
 /**
  * What a settings file with something in it that syncs with a computer has the number of the last
  * sync's ledger under: a ledger with a later one was saved after what is in the file. Restored
@@ -244,6 +247,10 @@ class PlaybackPrefs(context: Context) {
 
     /** While shuffling, songs like the one playing are mixed in. */
     val smartShuffle: StateFlow<Boolean> = _smartShuffle.asStateFlow()
+    private val _doubleTapSeekSec = MutableStateFlow(10)
+
+    /** Seconds jumped on double-tap left/right of the Now Playing cover (0 disables). */
+    val doubleTapSeekSec: StateFlow<Int> = _doubleTapSeekSec.asStateFlow()
 
     /** The quality to stream in right now: [metered] says whether the phone is on a metered network. */
     fun streamQuality(metered: Boolean): Quality = QualityRules.streaming(quality.value, _mobileQuality.value, metered)
@@ -331,6 +338,7 @@ class PlaybackPrefs(context: Context) {
             _keepPitch.value = savedKeepPitch
             _shuffleUnplayedAlbums.value = prefs.getBoolean(SHUFFLE_UNPLAYED_ALBUMS, false)
             _smartShuffle.value = prefs.getBoolean(SMART_SHUFFLE, false)
+            _doubleTapSeekSec.value = prefs.getInt(DOUBLE_TAP_SEEK_SEC, 10).takeIf { it in DOUBLE_TAP_SEEK_CHOICES } ?: 10
             loaded.complete(Unit)
         }
     }
@@ -424,6 +432,12 @@ class PlaybackPrefs(context: Context) {
     fun setSmartShuffle(on: Boolean) {
         _smartShuffle.value = on
         scope.launch { prefs.edit { putBoolean(SMART_SHUFFLE, on) } }
+    }
+
+    fun setDoubleTapSeekSec(sec: Int) {
+        val clean = sec.takeIf { it in DOUBLE_TAP_SEEK_CHOICES } ?: 0
+        _doubleTapSeekSec.value = clean
+        scope.launch { prefs.edit { putInt(DOUBLE_TAP_SEEK_SEC, clean) } }
     }
 
     fun setMobileQuality(q: Quality?) {
@@ -561,5 +575,6 @@ class PlaybackPrefs(context: Context) {
         private const val KEEP_PITCH = "keepPitch"
         private const val SHUFFLE_UNPLAYED_ALBUMS = "shuffleUnplayedAlbums"
         private const val SMART_SHUFFLE = "smartShuffle"
+        private const val DOUBLE_TAP_SEEK_SEC = "doubleTapSeekSec"
     }
 }

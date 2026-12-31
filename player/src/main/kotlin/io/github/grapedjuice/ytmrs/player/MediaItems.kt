@@ -9,6 +9,7 @@ import io.github.grapedjuice.ytmrs.innertube.Thumb
 import io.github.grapedjuice.ytmrs.innertube.Track
 import io.github.grapedjuice.ytmrs.innertube.coverUrl
 import io.github.grapedjuice.ytmrs.innertube.episode
+import io.github.grapedjuice.ytmrs.player.local.LocalAudioIds
 
 /** Request extra: when this song is played alone, its radio follows it. Never an episode's: that ends by itself. */
 internal const val EXTRA_RADIO = "aeri.radio"
@@ -59,12 +60,14 @@ fun Track.toMediaItem(radio: Boolean = false, origin: Origin = Origin.Context): 
         .setMediaType(if (episode) MediaMetadata.MEDIA_TYPE_PODCAST_EPISODE else MediaMetadata.MEDIA_TYPE_MUSIC)
         .setExtras(extras)
         .build()
+    val isLocal = LocalAudioIds.isLocal(id)
     val request = MediaItem.RequestMetadata.Builder()
-        .setExtras(Bundle().apply { putBoolean(EXTRA_RADIO, radio && !episode) })
+        .setExtras(Bundle().apply { putBoolean(EXTRA_RADIO, radio && !episode && !isLocal) })
         .build()
+    val uri = if (isLocal) LocalAudioIds.contentUri(id) ?: ChunkedDataSource.uriFor(id) else ChunkedDataSource.uriFor(id)
     return MediaItem.Builder()
         .setMediaId(id)
-        .setUri(ChunkedDataSource.uriFor(id))
+        .setUri(uri)
         .setMediaMetadata(meta)
         .setRequestMetadata(request)
         .build()

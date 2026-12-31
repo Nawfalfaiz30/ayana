@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hide song and Hide artist, and Settings › Hidden songs and artists. -->
+    <string name="hide_song">Sembunyikan lagu</string>
+    <string name="unhide_song">Tampilkan lagu</string>
+    <string name="hide_artist">Sembunyikan artis</string>
+    <string name="unhide_artist">Tampilkan artis</string>
+    <string name="unhide">Tampilkan</string>
+    <string name="unhide_name">Tampilkan %1$s</string>
+    <string name="toast_hidden">%1$s disembunyikan</string>
+    <string name="toast_unhidden">%1$s tidak lagi disembunyikan</string>
+    <string name="set_hidden">Lagu dan artis tersembunyi</string>
+    <string name="set_hidden_detail">Tidak ada yang disembunyikan</string>
+    <string name="hidden_artists">Artis tersembunyi</string>
+    <string name="hidden_artists_none">Belum ada artis yang disembunyikan. Untuk menyembunyikan, pilih Sembunyikan artis di halamannya atau dari menu lagu.</string>
+    <string name="hidden_songs">Lagu tersembunyi</string>
+    <string name="hidden_songs_none">Belum ada lagu yang disembunyikan. Untuk menyembunyikan, pilih Sembunyikan lagu dari menunya.</string>
+    <string name="hidden_note">Pemutaran melewati lagu tersembunyi, serta radio dan putar otomatis mengecualikannya. Lagu dari artis tersembunyi juga dikecualikan dari daftar dan pencarian, kecuali di halaman artisnya sendiri. Lagu tersembunyi tetap diputar bila Anda mengetuknya.</string>
+</resources>

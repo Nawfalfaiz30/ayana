@@ -51,7 +51,8 @@ private fun AboutPage(model: AppModel) {
     val ui = LocalUi.current
     val updates = model.services.updates
     val downloads by updates.downloads.collectAsState()
-    LaunchedEffect(updates) { updates.countDownloads() }
+    val hasRepo = BuildConfig.UPDATE_REPO.isNotBlank()
+    LaunchedEffect(updates, hasRepo) { if (hasRepo) updates.countDownloads() }
     Column {
         Group(stringResource(R.string.app_name)) {
             NavRow(Icons.Info, stringResource(R.string.version), BuildConfig.VERSION_NAME, chevron = false) {}
@@ -68,7 +69,24 @@ private fun AboutPage(model: AppModel) {
             }
         }
         Note(stringResource(R.string.about_note))
-        DownloadCounter(downloads)
+        if (hasRepo) {
+            DownloadCounter(downloads)
+        } else {
+            AyanaBadge()
+        }
+    }
+}
+
+@Composable
+private fun AyanaBadge() {
+    Column(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(start = 22.dp, end = 22.dp, top = 16.dp, bottom = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Image(painterResource(R.drawable.ghost), contentDescription = null, modifier = Modifier.size(48.dp))
+        Text(stringResource(R.string.app_name), color = Ytm.text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.ayana_fork_credit), color = Ytm.dim, fontSize = 13.sp, textAlign = TextAlign.Center)
     }
 }
 

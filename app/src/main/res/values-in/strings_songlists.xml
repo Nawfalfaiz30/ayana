@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Over the songs of a playlist, album or Liked songs: finding, sorting, picking several. -->
+    <string name="find_in_playlist">Cari di playlist ini</string>
+    <string name="find_in_album">Cari di album ini</string>
+    <string name="find_in_podcast">Cari di podcast ini</string>
+    <!-- What was typed there matches none of its songs or episodes. -->
+    <string name="no_match_playlist">Tidak ada yang cocok di playlist ini.</string>
+    <string name="no_match_album">Tidak ada yang cocok di album ini.</string>
+    <string name="no_match_podcast">Tidak ada yang cocok di podcast ini.</string>
+    <string name="sort_added">Tanggal ditambahkan</string>
+    <string name="sort_album_order">Urutan album</string>
+    <string name="sort_list_order">Urutan daftar</string>
+    <string name="sort_reversed">Dibalik</string>
+    <string name="sort_title">Judul</string>
+    <string name="sort_artist">Artis</string>
+    <string name="sort_album">Album</string>
+    <string name="sort_length">Durasi</string>
+    <string name="go_to_playing">Ke lagu yang diputar</string>
+    <string name="select_songs">Pilih lagu</string>
+    <string name="select">Pilih</string>
+    <string name="select_all">Semua</string>
+    <string name="select_none">Batal pilih</string>
+    <string name="pick_queue">Antrean</string>
+    <string name="stop_selecting">Selesai memilih</string>
+    <plurals name="n_selected">
+        <item quantity="other">%1$d dipilih</item>
+    </plurals>
+    <plurals name="toast_n_removed">
+        <item quantity="other">%1$d lagu dihapus dari %2$s</item>
+    </plurals>
+    <plurals name="remove_n_downloads_body">
+        <item quantity="other">%1$d lagu dihapus dari ponsel ini, tetapi tetap dapat diputar saat online.</item>
+    </plurals>
+    <plurals name="remove_all_downloads_body">
+        <item quantity="other">Semua unduhan Anda (%1$d lagu) dihapus dari ponsel ini, tetapi tetap dapat diputar saat online.</item>
+    </plurals>
+
+    <!-- Adding songs to playlists. -->
+    <plurals name="add_n_songs_title">
+        <item quantity="other">Tambahkan %1$d lagu ke playlist</item>
+    </plurals>
+    <plurals name="add_to_n_playlists">
+        <item quantity="other">Tambahkan ke %1$d playlist</item>
+    </plurals>
+    <string name="pick_playlist">Pilih %1$s juga</string>
+    <plurals name="toast_n_added">
+        <item quantity="other">%1$d lagu ditambahkan ke %2$s</item>
+    </plurals>
+    <plurals name="toast_added_to_playlists">
+        <item quantity="other">Ditambahkan ke %1$d playlist</item>
+    </plurals>
+    <string name="toast_all_in_playlists">Sudah ada di playlist tersebut</string>
+    <string name="save_queue">Simpan sebagai playlist</string>
+    <string name="save_queue_title">Simpan antrean sebagai playlist</string>
+</resources>

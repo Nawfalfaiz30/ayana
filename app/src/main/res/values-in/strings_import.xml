@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Bringing playlists in from other services: Settings > Import playlists -->
+    <string name="import_playlists">Impor playlist</string>
+    <!-- On the Library's button for it -->
+    <string name="import_short">Impor</string>
+    <string name="import_detail">Dari akun Spotify Anda, tautan Spotify, atau file</string>
+    <!-- A service's name, over what can be done with it -->
+    <string name="import_spotify">Spotify</string>
+    <!-- Also the title of the page it opens -->
+    <string name="import_spotify_sign_in">Masuk ke Spotify</string>
+    <string name="import_spotify_sign_in_detail">Playlist dan Lagu Disukai milik Anda</string>
+    <string name="import_spotify_yours">Playlist Spotify Anda</string>
+    <string name="import_spotify_yours_detail">Termasuk playlist pribadi dan Lagu Disukai</string>
+    <string name="import_spotify_sign_out">Keluar dari Spotify</string>
+    <!-- Over Spotify's sign-in page, once one of the three was tapped there -->
+    <string name="import_spotify_use_email">Masuk lewat Google, Facebook, atau Apple tidak berfungsi di sini. Masukkan email akun Spotify Anda, lalu Spotify akan mengirim kode.</string>
+    <string name="import_files">File</string>
+    <string name="import_from_file">Pilih file</string>
+    <string name="import_from_file_detail">CSV, M3U, arsip zip-nya, atau pustaka Apple Music berformat XML</string>
+    <string name="import_from_spotify">Tempel tautan Spotify</string>
+    <string name="import_from_spotify_detail">Playlist publik mana pun, tanpa perlu masuk</string>
+    <string name="import_files_note">Exportify, TuneMyMusic, dan Soundiiz menyimpan playlist dari layanan lain sebagai file CSV. File ekspor dari aplikasi ini dan YouTube juga didukung.</string>
+    <string name="import_link_title">Playlist Spotify</string>
+    <string name="import_link_hint">Tautan ke playlist</string>
+    <string name="import_link_read">Lanjutkan</string>
+
+    <string name="import_reading">Membaca playlist…</string>
+    <string name="import_reading_spotify">Membaca playlist Spotify Anda</string>
+
+    <!-- Which of the playlists on Spotify to read -->
+    <string name="import_pick">Pilih playlist Anda</string>
+    <!-- %1$s is a name -->
+    <string name="import_spotify_as">Masuk ke Spotify sebagai %1$s</string>
+    <string name="import_pick_all">Pilih semua</string>
+    <string name="import_pick_none">Batalkan semua</string>
+    <string name="import_pick_empty">Tidak ada playlist pada akun Spotify ini.</string>
+    <string name="import_spotify_sign_in_again">Masuk lagi</string>
+
+    <!-- What to import, and where to -->
+    <string name="import_choose">Playlist untuk diimpor</string>
+    <string name="import_whole">Semua lagu di pustaka · %1$s</string>
+    <string name="import_to">Simpan ke</string>
+    <string name="import_to_account">YouTube Music</string>
+    <string name="import_to_account_detail">Playlist pribadi di akun Anda</string>
+    <string name="import_to_phone_detail">Hanya di aplikasi ini</string>
+    <string name="import_signed_out">Anda belum masuk ke YouTube Music, jadi playlist disimpan di ponsel ini.</string>
+    <string name="import_find">Cari lagu</string>
+    <!-- %1$s is "120 songs", %2$d is minutes -->
+    <string name="import_time">%1$s akan dicari. Proses ini membutuhkan sekitar %2$d mnt dan tetap berjalan selama aplikasi terbuka atau musik diputar.</string>
+    <string name="import_unread_some">Spotify tidak memberikan %1$s, sehingga tidak ikut dimuat di sini.</string>
+    <string name="import_unread">Spotify hanya memberikan 100 lagu pertama dari playlist ini. Untuk mendapatkan semuanya, simpan playlist sebagai file CSV lalu impor file tersebut.</string>
+    <plurals name="import_missed">
+        <item quantity="other">Spotify tidak memberikan %1$s playlist.</item>
+    </plurals>
+    <plurals name="import_others">
+        <item quantity="other">%1$s episode podcast atau file milik Anda dilewati.</item>
+    </plurals>
+    <plurals name="import_skipped">
+        <item quantity="other">%1$s baris tidak berisi lagu.</item>
+    </plurals>
+
+    <!-- At work -->
+    <string name="import_searching">Mencari lagu di YouTube Music</string>
+    <string name="import_checking">Memeriksa hasil yang belum pasti</string>
+    <string name="import_saving">Menyimpan playlist Anda</string>
+    <string name="import_done_of">%1$s dari %2$s</string>
+    <string name="import_stop">Hentikan</string>
+    <string name="import_go_on">Lanjutkan</string>
+    <string name="import_stopped">Dihentikan. Hasil yang sudah ditemukan tetap disimpan.</string>
+    <string name="import_drop_title">Buang impor ini?</string>
+    <string name="import_drop_body">Hasil yang sudah ditemukan akan hilang. Playlist yang telanjur tersimpan tetap ada.</string>
+    <string name="import_drop">Buang</string>
+
+    <!-- The songs that aren't certain -->
+    <plurals name="import_to_check">
+        <item quantity="other">%1$s lagu perlu diperiksa</item>
+    </plurals>
+    <string name="import_check_detail">Lagu ini mungkin tidak sama persis. Ketuk untuk memilih lagu lain. Yang tidak dipilih akan dilewati.</string>
+    <string name="import_use_all">Gunakan semua saran</string>
+    <string name="import_maybe">Mungkin: %1$s</string>
+    <string name="import_left_out">Dilewati</string>
+    <string name="import_nothing_close">Tidak ada yang mendekati</string>
+    <string name="import_leave_out">Lewati saja</string>
+    <string name="import_video">Video</string>
+    <plurals name="import_save_songs">
+        <item quantity="other">Simpan %1$s lagu</item>
+    </plurals>
+
+    <!-- Done -->
+    <string name="import_done">Impor selesai</string>
+    <!-- %1$s and %2$s are numbers -->
+    <plurals name="import_found_of">
+        <item quantity="other">%1$s dari %2$s lagu</item>
+    </plurals>
+    <string name="import_none_found">Tidak ada lagunya yang ditemukan</string>
+    <string name="import_not_in">Tidak diimpor</string>
+    <string name="import_another">Impor lainnya</string>
+    <string name="import_unnamed">Playlist impor</string>
+
+    <!-- What went wrong -->
+    <string name="import_error_empty">File tersebut kosong.</string>
+    <string name="import_error_not_text">Aplikasi ini tidak dapat membaca jenis file tersebut. Pilih file CSV, M3U, XML, atau arsip zip-nya.</string>
+    <string name="import_error_no_titles">Tidak ada judul lagu di dalam file tersebut.</string>
+    <string name="import_error_not_songs">File tersebut berisi daftar album atau artis. Pilih file yang berisi lagu.</string>
+    <string name="import_error_no_songs">Tidak ada lagu dalam daftar tersebut.</string>
+    <string name="import_error_backup">Itu adalah file backup. Gunakan Restore backup di Setelan › Backup.</string>
+    <string name="import_error_too_big">Ukuran file terlalu besar.</string>
+    <string name="import_error_unreadable">File tersebut gagal dibuka.</string>
+    <string name="import_error_not_a_link">Itu bukan tautan playlist Spotify.</string>
+    <string name="import_error_not_public">Spotify tidak menampilkan playlist itu ke orang lain. Jika milik Anda, masuk ke Spotify lalu pilih dari daftar playlist Anda, atau ubah jadi publik lalu coba lagi.</string>
+    <string name="import_error_offline">Tidak ada respons. Periksa koneksi Anda lalu coba lagi.</string>
+    <string name="import_error_refused">YouTube Music sedang menolak pencarian untuk sementara. Coba lagi beberapa saat lagi.</string>
+    <string name="import_error_spotify_signed_out">Spotify mengeluarkan sesi Anda. Masuk lagi untuk melanjutkan.</string>
+    <string name="import_error_spotify_refused">Spotify sedang tidak merespons seperti biasa. Coba lagi beberapa saat lagi.</string>
+    <string name="import_error_account">Anda telah keluar dari YouTube Music, atau masuk ke akun berbeda dari akun saat impor dimulai.</string>
+    <string name="import_error_not_saved">YouTube Music gagal menyimpan playlist. Periksa pustaka Anda sebelum melanjutkan karena mungkin sudah tersimpan.</string>
+    <!-- One of the messages above, and a short code to pass on to whoever makes this app, like "library 403": words of its own that stay as they are -->
+    <string name="import_error_code">%1$s (%2$s)</string>
+
+    <!-- Toasts while another page is open -->
+    <plurals name="toast_import_done">
+        <item quantity="other">Impor selesai: %1$s dari %2$s lagu</item>
+    </plurals>
+    <string name="toast_import_stopped">Impor dihentikan. %1$s</string>
+    <plurals name="toast_import_check">
+        <item quantity="other">Impor Anda memiliki %1$s lagu untuk diperiksa di Setelan › Impor playlist</item>
+    </plurals>
+
+    <!-- In the Library of someone who is signed in: a playlist that is not on the account. %1$s is "12 songs" -->
+    <string name="phone_playlist_count">Ponsel ini · %1$s</string>
+</resources>

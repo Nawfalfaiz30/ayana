@@ -53,6 +53,7 @@ class YtmApp : Application(), SingletonImageLoader.Factory {
         YtmServices.build = YtmServices.Build(
             BuildConfig.VERSION_NAME,
             LastFm.unmask(BuildConfig.LASTFM_MASKED.hexToByteArray(), BuildConfig.LASTFM_PAD.hexToByteArray()),
+            BuildConfig.UPDATE_REPO,
         )
         // The backup can have brought another look with it.
         if (Backups.outcome.value != null) Widgets.refresh(this)

@@ -180,6 +180,7 @@ private fun EqualizerPage(model: AppModel) {
         }
         OutputSounds(model)
         OwnPresets(model)
+        EqTransferGroup(model, ui)
         HeadphonesGroup(model)
     }
 }

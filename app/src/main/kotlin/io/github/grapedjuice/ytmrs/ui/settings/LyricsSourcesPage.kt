@@ -43,6 +43,7 @@ import androidx.compose.ui.zIndex
 import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.innertube.LyricsProvider
 import io.github.grapedjuice.ytmrs.innertube.LyricsSources
+import io.github.grapedjuice.ytmrs.lyricsAccess
 import io.github.grapedjuice.ytmrs.ui.AppModel
 import io.github.grapedjuice.ytmrs.ui.Icons
 import io.github.grapedjuice.ytmrs.ui.LocalMotion
@@ -68,9 +69,14 @@ internal val lyricsSourcesSection = SettingsSection(
 @Composable
 private fun LyricsSourcesPage(model: AppModel) {
     val saved by model.lyrics.sources.collectAsState()
+    val hasProxy = remember { lyricsAccess() != null }
+    val defaultSources = remember(hasProxy) { if (hasProxy) LyricsSources.DEFAULT else LyricsSources.AYANA_DEFAULT }
     // The page's own copy, so a row dropped in its new place is there at once.
     var sources by remember { mutableStateOf(saved) }
     LaunchedEffect(saved) { sources = saved }
+    val visible = remember(sources, hasProxy) {
+        if (hasProxy) sources.list else sources.list.filter { !it.first.proxyOnly }
+    }
     fun set(change: (LyricsSources) -> LyricsSources) {
         sources = change(sources)
         val now = sources
@@ -83,11 +89,19 @@ private fun LyricsSourcesPage(model: AppModel) {
     var dy by remember { mutableFloatStateOf(0f) }
     var rowPx by remember { mutableFloatStateOf(0f) }
     val settle = remember { Animatable(0f) }
-    val last by rememberUpdatedState(sources.list.lastIndex)
+    val last by rememberUpdatedState(visible.lastIndex)
     fun target(): Int = if (lifted >= 0 && rowPx > 0f) (lifted + (dy / rowPx).roundToInt()).coerceIn(0, last) else lifted
+    fun moveVisible(fromVis: Int, toVis: Int) {
+        if (fromVis !in visible.indices || toVis !in visible.indices || fromVis == toVis) return
+        val fromProv = visible[fromVis].first
+        val toProv = visible[toVis].first
+        val fromIdx = sources.list.indexOfFirst { it.first == fromProv }
+        val toIdx = sources.list.indexOfFirst { it.first == toProv }
+        if (fromIdx >= 0 && toIdx >= 0) set { it.move(fromIdx, toIdx) }
+    }
     Column {
         Group(stringResource(R.string.grp_lyrics_order)) {
-            sources.list.forEachIndexed { i, (provider, on) ->
+            visible.forEachIndexed { i, (provider, on) ->
                 key(provider) {
                     val to = target()
                     val shift = when {
@@ -119,7 +133,7 @@ private fun LyricsSourcesPage(model: AppModel) {
                                         settle.animateTo((end - from) * rowPx - dy, motion.moveTween(220))
                                         lifted = -1
                                         dy = 0f
-                                        set { it.move(from, end) }
+                                        moveVisible(from, end)
                                         settle.snapTo(0f)
                                     }
                                 },
@@ -129,7 +143,7 @@ private fun LyricsSourcesPage(model: AppModel) {
                                 },
                             )
                         },
-                        onMove = { by -> set { it.move(i, i + by) } },
+                        onMove = { by -> moveVisible(i, i + by) },
                         onChange = { v -> set { it.set(provider, v) } },
                     )
                 }
@@ -137,9 +151,9 @@ private fun LyricsSourcesPage(model: AppModel) {
         }
         Note(stringResource(R.string.lyrics_sources_note))
         Note(stringResource(R.string.lyrics_netease_note))
-        if (sources != LyricsSources.DEFAULT) {
+        if (sources != defaultSources) {
             Box(Modifier.padding(start = 16.dp, bottom = 18.dp)) {
-                PillButton(stringResource(R.string.lyrics_sources_reset), onClick = { set { LyricsSources.DEFAULT } })
+                PillButton(stringResource(R.string.lyrics_sources_reset), onClick = { set { defaultSources } })
             }
         }
     }

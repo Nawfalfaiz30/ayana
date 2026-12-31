@@ -131,7 +131,7 @@ object UpdateCheck {
     fun wanted(tag: String, current: String): Boolean = newer(tag, current)
 
     /** What a release's packages start with. */
-    private const val ASSET_APP = "aeri"
+    private val ASSET_APPS = listOf("ayana", "aeri")
 
     /** The processor types a package's name can carry; one naming none runs on any. */
     private val ABIS = listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
@@ -143,7 +143,7 @@ object UpdateCheck {
     fun apkAsset(release: JsonElement, abis: List<String> = ABIS): JsonElement? {
         val apks = release["assets"].items.filter {
             val name = it["name"].str.orEmpty()
-            name.startsWith(ASSET_APP, ignoreCase = true) && name.endsWith(".apk", ignoreCase = true) &&
+            ASSET_APPS.any { prefix -> name.startsWith(prefix, ignoreCase = true) } && name.endsWith(".apk", ignoreCase = true) &&
                 (it["state"].str ?: "uploaded") == "uploaded" && GitHubFiles.allowed(it["browser_download_url"].str)
         }
         fun abi(asset: JsonElement) = ABIS.firstOrNull { it in asset["name"].str.orEmpty().lowercase() }
@@ -206,8 +206,10 @@ object UpdateCheck {
         channel: UpdateChannel = UpdateChannel.Stable,
         abis: List<String> = ABIS,
         nowSec: Long = System.currentTimeMillis() / 1000,
+        repo: String = REPO,
     ): Update? {
-        val feed = releases(http, current, "per_page=30", nowSec) ?: return null
+        if (repo.isBlank()) return null
+        val feed = releases(http, current, "per_page=30", nowSec, repo) ?: return null
         return update(feed, current, channel, abis)
     }
 
@@ -221,11 +223,17 @@ object UpdateCheck {
     }
 
     /** Asks GitHub for every release and adds up how often their packages were downloaded. */
-    suspend fun downloads(http: OkHttpClient, current: String, nowSec: Long = System.currentTimeMillis() / 1000): Long {
+    suspend fun downloads(
+        http: OkHttpClient,
+        current: String,
+        nowSec: Long = System.currentTimeMillis() / 1000,
+        repo: String = REPO,
+    ): Long {
+        if (repo.isBlank()) return 0L
         var total = 0L
         var page = 1
         while (true) {
-            val feed = releases(http, current, "per_page=$PAGE&page=$page", nowSec) ?: throw IOException("HTTP 404")
+            val feed = releases(http, current, "per_page=$PAGE&page=$page", nowSec, repo) ?: throw IOException("HTTP 404")
             total += downloadCount(feed)
             if (feed.size < PAGE) return total
             page++
@@ -233,10 +241,13 @@ object UpdateCheck {
     }
 
     /** One answer with releases, or null when the repository is not there. */
-    private suspend fun releases(http: OkHttpClient, current: String, query: String, nowSec: Long): JsonArray? {
+    private suspend fun releases(http: OkHttpClient, current: String, query: String, nowSec: Long, repo: String = REPO): JsonArray? {
+        val cleanRepo = repo.trim().trim('/')
+        if (cleanRepo.isEmpty()) return null
+        val apiUrl = "https://api.github.com/repos/$cleanRepo/releases"
         val request = Request.Builder()
-            .url("$RELEASES_API?$query")
-            .header("User-Agent", "Aeri/$current")
+            .url("$apiUrl?$query")
+            .header("User-Agent", "Ayana/$current")
             .header("Accept", "application/vnd.github+json")
             .build()
         http.newCall(request).await(30_000L).use { r ->
