@@ -1,83 +1,213 @@
 <div align="center">
-  <img src="docs/branding/ayana_icon_d3_master.png" alt="Ayana app icon" width="104">
+  <img src="docs/readme/ayana-icon.png" alt="Ayana app icon" width="112">
   <h1>Ayana</h1>
   <p><strong>A personal, Japanese-inspired native Android YouTube Music &amp; local audio player.</strong></p>
-  <p>Built with Kotlin, Jetpack Compose, Media3, and embedded QuickJS-ng. Customized fork of <a href="https://github.com/grapedjuice/aeri-mobile">grapedjuice/aeri-mobile</a> under GPL-3.0.</p>
+  <p>Built in Kotlin with Jetpack Compose, Media3, an in-process PCM DSP chain, and embedded QuickJS-ng.<br>Customized personal fork of <a href="https://github.com/grapedjuice/aeri-mobile">grapedjuice/aeri-mobile</a> under GPL-3.0.</p>
 
   <p>
-    <img src="https://img.shields.io/badge/version-2.1.1-38bdf8?style=flat-square" alt="Version: 2.1.1">
-    <img src="https://img.shields.io/badge/platform-Android%208.0%2B-1e293b?style=flat-square" alt="Platform: Android 8.0 or later">
+    <a href="https://github.com/Nawfalfaiz30/ayana/releases/tag/v2.1.1"><img src="https://img.shields.io/badge/release-v2.1.1-38bdf8?style=flat-square" alt="Release: v2.1.1"></a>
+    <img src="https://img.shields.io/badge/Android-8.0%2B%20(SDK%2026--37)-1e293b?style=flat-square" alt="Platform: Android 8.0 to 17">
     <img src="https://img.shields.io/badge/ABI-arm64--v8a-1e293b?style=flat-square" alt="ABI: arm64-v8a">
+    <img src="https://img.shields.io/badge/APK-~6.05%20MB-0f172a?style=flat-square" alt="APK Size: ~6.05 MB">
     <img src="https://img.shields.io/badge/license-GPL--3.0-1e293b?style=flat-square" alt="License: GPL-3.0">
   </p>
 
   <p>
-    <a href="#overview">Overview</a> ·
-    <a href="#whats-different-in-ayana">What's Different</a> ·
+    <a href="#why-ayana">Overview</a> ·
     <a href="#themes--visual-identity">Themes</a> ·
-    <a href="#audio-dsp--listening-tools">Audio &amp; DSP</a> ·
-    <a href="#building-from-source">Build &amp; Release</a> ·
-    <a href="#modules">Modules</a> ·
+    <a href="#landscape-desk-stand-widgets--recap">Landscape &amp; Desk</a> ·
+    <a href="#audio-dsp--architecture">Audio &amp; DSP</a> ·
+    <a href="#full-feature-set">Features</a> ·
+    <a href="#installation">Installation</a> ·
+    <a href="#usage-guide">Usage</a> ·
+    <a href="#building-from-source">Build</a> ·
+    <a href="#changelog">Changelog</a> ·
     <a href="#attribution--license">License</a>
   </p>
 </div>
 
-## Overview
+<p align="center">
+  <img src="docs/readme/ayana-hero.webp" alt="Ayana v2.1.1 across three screens: Aozora Blue Home with horizontal Obi-Strip hero and unified bottom deck, Now Playing with 26 dp vertical Kanji CD Obi strip and 24-band AGC visualizer, and Shinkai Ocean Sound DSP sheet with 3-layer Japanese lyrics" width="100%">
+</p>
 
-**Ayana** (`app.ayana.music`) is a personal native Android music player forked from [Aeri Mobile](https://github.com/grapedjuice/aeri-mobile) (upstream base commit `cf153c7`) and customized by **Nawfal Ulinnuha Faiz**.
+## Why Ayana
 
-Rather than wrapping a web view, every screen is rendered natively in Jetpack Compose and powered by Media3 with an in-process PCM DSP chain. Ayana removes dependency on upstream private services, adds full Indonesian (`id-ID`) localization alongside English, introduces a cohesive Japanese editorial visual system across portrait, landscape, and desk-stand layouts, and bundles offline audio DSP and library tools built for daily listening.
+**Ayana** (`app.ayana.music`) is a customized personal Android client forked from [Aeri Mobile](https://github.com/grapedjuice/aeri-mobile) (base commit `cf153c7`) and maintained by **Nawfal Ulinnuha Faiz**.
 
-| Spec | Detail |
+It is not a WebView wrapper around the YouTube Music website. Every screen is drawn natively in Jetpack Compose, audio runs directly through Media3 with custom in-process PCM DSP processors, and private upstream services are cleanly decoupled. Ayana builds on Aeri's core engine with a distinct Japanese editorial identity, full Indonesian (`id-ID`) and English localization, landscape and Desk Stand layouts, procedural offline soundscapes, real-time karaoke vocal reduction, per-track timestamp bookmarks, and portable on-device backups.
+
+| Specification | Ayana v2.1.1 |
 | --- | --- |
 | Package ID | `app.ayana.music` |
-| Current Release | `v2.1.1` (`versionCode 20101`) |
-| APK Footprint | ~6.05 MB (`arm64-v8a`, signed release build) |
-| Minimum / Target SDK | Android 8.0 (`minSdk 26`) / Android 17 (`targetSdk 37`) |
-| Stack | Kotlin 2.5, Jetpack Compose, Media3 1.11, QuickJS-ng (NDK 27.3.13750724) |
-| Localization | Indonesian (`values-in`) and English (1,838 validated strings) |
-| Telemetry / Analytics | None |
+| Version | `2.1.1` (`versionCode 20101`) |
+| Signed Release Size | `6.05 MB` (`arm64-v8a`, R8 minified, V2 signed) |
+| Android Support | Android 8.0 (`minSdk 26`) through Android 17 (`targetSdk 37`) |
+| Core Stack | Kotlin 2.5, Jetpack Compose, Media3 1.11, QuickJS-ng (`NDK 27.3.13750724`) |
+| UI Languages | Indonesian (`values-in`) and English (`1,838` validated strings, `62` plurals) |
+| Private Proxy / Telemetry | None (`lyrics.aerimusic.app` disconnected; zero analytics or crash reporting) |
+| License | GNU General Public License v3.0 (`GPL-3.0`) |
 
-## What's Different in Ayana
+## Table of Contents
 
-### Privacy, Independence & Core Hardening
-- **Zero private upstream proxy calls:** Requests to the private `lyrics.aerimusic.app` proxy are disconnected by default; Ayana fetches lyrics directly from public sources (Unison, LRCLib, YouTube Music, and NetEase when enabled).
-- **Private build update control:** Self-update checks are controlled by `BuildConfig.UPDATE_REPO` and disabled by default for private local releases.
-- **Google sign-in hardening:** Hardened WebView cookie capture and session handling in `SignInActivity`.
-- **Full Indonesian UI:** Complete `values-in` translation across 40 resource files validated by `scripts/validate_strings.py`.
+- [Why Ayana](#why-ayana)
+- [Themes & Visual Identity](#themes--visual-identity)
+- [Landscape, Desk Stand, Widgets & Recap](#landscape-desk-stand-widgets--recap)
+- [Audio DSP & Architecture](#audio-dsp--architecture)
+- [Full Feature Set](#full-feature-set)
+- [Installation](#installation)
+- [Usage Guide](#usage-guide)
+- [Privacy & Network Connections](#privacy--network-connections)
+- [Building from Source](#building-from-source)
+- [Changelog](#changelog)
+- [Notes](#notes)
+- [Attribution & License](#attribution--license)
 
-### Themes & Visual Identity
-- **6 Curated Japanese Themes × 3 Brightness Modes (Dark, OLED Black, Light):**
-  - **Aozora Blue (`青空`):** Sky cobalt dark (`#060D1C` / `#38BDF8`) & Aozora Mist light (`#EFF6FC`).
-  - **Shinkai Ocean (`深海`):** Deep sea teal (`#041217` / `#2DD4BF`) & Shinkai Pearl light (`#EEF8F7`).
-  - **Matcha Forest (`抹茶`):** Kyoto emerald matcha (`#07130E` / `#34D399`) & Matcha Washi light (`#F2F7F3`).
-  - **Yozora Hi-Fi (`夜空`):** Midnight indigo & amethyst (`#080B18` / `#B983FF`) & Washi Daylight light (`#F6F3EC`).
-  - **Sakura Glass (`桜`):** Twilight plum & sakura petal (`#120A1A` / `#F472B6`) & Sakura Dawn light (`#FDF6F9`).
-  - **Walkman Disc (`録音`):** Sharp Hi-Fi geometry (`#0E1014` / `#F59E0B`), spinning CD disc artwork, & Walkman Silver light (`#ECEEF2`).
-  - Classic styles (`Ayana`, `Material You`, `Liquid Glass`), custom hex accent picker, and JSON theme/EQ export-import remain available.
-- **Distinct Home, Library & Now Playing Identity:**
-  - Horizontal **Obi-Strip Hero** card (`142 dp`), 2-column compact **Speed Dial** with header shuffle pill, **Obi-Sleeve** mix cards, and a **Unified Bottom Hi-Fi Deck** in portrait mode.
-  - **Vertical 26 dp Japanese CD Obi Strip** with Kanji typography (`再生中` + active theme Kanji + `HI-FI`) and paper shadow directly on Now Playing covers (`Aozora`, `Shinkai`, `Matcha`, `Yozora`).
-  - Balanced **4-pill full-width Quick Strip** (`Sound`, `Bookmark`, `A-B Loop`, `Desk`) with zero clipping and a 1-tap Sleep Timer shortcut inside `SoundSheet`.
-  - **Library Quick Cards** (`Local files` and `Personal tags`) plus subtle Japanese editorial accents in Search and Settings.
-  - **Home Screen Widgets:** Japanese Obi-Strip 4×2 card and 4×1 strip widgets matching the active theme.
+---
 
-### Landscape Mode & Adaptive Desk Stand
-- **Full Landscape Support:** Responsive `AyanaNavRail` (display-cutout safe) and a 2-pane **Split-Screen Now Playing** view (artwork, visualizer, transport, and quick strip on the left; 3-layer lyrics and queue tabs on the right).
-- **Adaptive Desk Stand:** Dedicated ambient display supporting both landscape and portrait orientations with a live large clock, date, audio codec telemetry, Obi artwork, active 3-layer lyrics card, 24-band spectrum bar, and optional `KeepScreenOn`.
+## Themes & Visual Identity
 
-### Audio DSP & Listening Tools
-- **Offline Procedural Ambient Mixer (`AmbientMixer`):** Real-time synthesized background soundscapes (`Off`, `Rain`, `Vinyl`, `Breeze`) mixed at 0-40% directly inside Media3's `SoundChain` with zero external audio assets and full AudioFocus stability.
-- **Real-Time Karaoke Vocal Reduction (`KaraokeFilter`):** Allocation-free Mid-Side Butterworth bandpass filter (`250 Hz - 4 kHz`) with `Soft (40%)`, `Medium (65%)`, and `Strong (85%)` presets accessible from `SoundSheet`, Now Playing, and the lyrics bar.
-- **24-Band PCM Spectrum Visualizer (`AudioSpectrum`):** Reads 256 contiguous PCM frames directly from `SoundAudioProcessor` (preserving full 48 kHz Nyquist, no microphone permission needed) with adaptive AGC peak tracking and musical log scaling.
-- **Atmospheric Theme Particles (`AyanaParticlesOverlay`):** Lightweight per-theme particle layer (Aozora drizzle, Shinkai bubbles, Matcha fireflies, Sakura petals, Yozora stars, Walkman metallic dust) that pauses automatically when playback stops or Reduce Motion is enabled.
-- **Timestamp Bookmarks & 1-Tap A-B Loop:** Save named timestamps per track (`track_bookmarks.json`, automatically included in Backup/Restore), see pins directly on the `SeekBar`, jump with 1 tap, or convert any two bookmarks straight into an A-B loop.
-- **3-Layer Japanese Lyrics & Permanent Offline Lyrics:** Toggle Original/Kanji, Romaji, and Indonesian translation layers; cache lyrics permanently for downloaded songs with optional `.lrc` sidecar export.
-- **Local Device Audio (`MediaStore.Audio`):** Browse and play offline audio files stored on the device alongside YouTube Music streams.
-- **Personal Tags & Batch Tag Download:** Tag any song locally (`ayana_personal_tags`, backed up automatically), play instant tag mixes from Home or Library, and queue an entire tag for offline download in 1 tap.
-- **1080×1350 Mini-Recap Poster:** Generate and save/share listening summary cards (7 days / 30 days / year / all time) directly from Listening Stats.
+<p align="center">
+  <img src="docs/readme/ayana-themes.webp" alt="Ayana v2.1.1 visual system showcasing 6 curated Japanese themes across Dark, OLED Black, and Light modes: Aozora Blue, Shinkai Ocean, Matcha Forest, Yozora Hi-Fi, Sakura Glass, and Walkman Disc" width="100%">
+</p>
 
-Inherited upstream capabilities remain intact: 10-band EQ with AutoEq headphone profiles, per-device EQ profiles, crossfade/gapless playback, skip silence, double-tap seek, SponsorBlock, song recognition, Cast (Chromecast/DLNA/FCast), Listen Together (Jam), playlist import/export, Android Auto, and full local Backup/Restore.
+Ayana replaces the stock upstream layout with an editorial Japanese CD/Hi-Fi aesthetic built to stay legible across Dark, true OLED Black (`#000000`), and Light modes:
+
+| Theme | Kanji | Dark / Accent | Light Variant | Cover & Atmospheric Signature |
+| --- | --- | --- | --- | --- |
+| **Aozora Blue** | `青空` | `#060D1C` / `#38BDF8` | Aozora Mist (`#EFF6FC`) | 26 dp Kanji CD Obi strip + soft rain drizzle |
+| **Shinkai Ocean** | `深海` | `#041217` / `#2DD4BF` | Shinkai Pearl (`#EEF8F7`) | 26 dp Kanji CD Obi strip + deep-sea bubbles |
+| **Matcha Forest** | `抹茶` | `#07130E` / `#34D399` | Matcha Washi (`#F2F7F3`) | 26 dp Kanji CD Obi strip + Kyoto fireflies |
+| **Yozora Hi-Fi** | `夜空` | `#080B18` / `#B983FF` | Washi Daylight (`#F6F3EC`) | 26 dp Kanji CD Obi strip + twilight stars |
+| **Sakura Glass** | `桜` | `#120A1A` / `#F472B6` | Sakura Dawn (`#FDF6F9`) | Frosted glass cover halo + drifting petals |
+| **Walkman Disc** | `録音` | `#0E1014` / `#F59E0B` | Walkman Silver (`#ECEEF2`) | Spinning CD disc artwork + crisp 6 dp corners |
+
+Classic styles (**Ayana**, **Material You**, **Liquid Glass**), a custom hex accent color picker, and JSON theme/EQ export-import are also available inside **Settings > Theme**.
+
+### Distinct Screen Architecture
+- **Home:** Horizontal **Obi-Strip Hero** (`142 dp`) with clean artwork and vertical Kanji spine, compact 2-column **Speed Dial** with a header `Shuffle` pill, **Obi-Sleeve** mix cards, a personal tags mix strip, and a **Unified Bottom Hi-Fi Deck** merging the mini player directly above portrait navigation.
+- **Now Playing:** 26 dp physical vertical Kanji CD Obi strip (`再生中` + active theme Kanji + `HI-FI`) with a 6 dp paper shadow over the cover, lively 22 dp 24-band spectrum bar, bookmark-pinned SeekBar, clear transport spacing, and a balanced 4-pill full-width quick strip (`Sound`, `Bookmark`, `A-B Loop`, `Desk`) with zero right-edge clipping.
+- **Library, Search & Settings:** Top quick-access cards for **Local files** and **Personal tags** in Library, Japanese editorial kicker (`検索 · JELAJAH MUSIK`) in Search, and a tappable active-theme status pill (`青空 · v2.1.1`) in the Settings header.
+
+---
+
+## Landscape, Desk Stand, Widgets & Recap
+
+<p align="center">
+  <img src="docs/readme/ayana-landscape.webp" alt="Ayana Landscape Split-Screen Now Playing with Navigation Rail, Adaptive Desk Stand Mode with live clock and 3-layer lyrics, 4x2 Obi-Strip Home Screen Widget, and 1080x1350 Mini-Recap PNG poster export" width="100%">
+</p>
+
+- **Landscape Split-Screen & Navigation Rail:** Unlocked orientation (`unspecified`) with display-cutout-safe `AyanaNavRail` for Home, Search, Library, Settings, and quick theme switching. Now Playing expands into a 2-pane workspace with artwork, spectrum, transport, and quick strip on the left alongside **3-Layer Lyrics** and **Up Next** tabs on the right.
+- **Adaptive Desk Stand Mode:** One tap from Now Playing launches a distraction-free ambient desk display in either **Landscape** or **Portrait** orientation, featuring a large live clock, date, audio codec telemetry, Obi artwork, active 3-layer synced lyrics card, full-width 24-band spectrum bar, and optional `KeepScreenOn`.
+- **Home Screen Obi-Strip Widgets:** Theme-aware `4x2` card (`widget_card.xml`) and `4x1` compact strip (`widget_strip.xml`) widgets styled after Japanese CD Obi sleeves.
+- **1080x1350 Mini-Recap Poster Export:** Generate on-device listening summary posters (7 days, 30 days, year, or all time) straight from Listening Stats, ready to save to `Pictures/Ayana` or share via Android's share sheet.
+
+---
+
+## Audio DSP & Architecture
+
+<p align="center">
+  <img src="docs/readme/ayana-dsp.webp" alt="Ayana Media3 SoundChain in-process PCM DSP pipeline showing Multi-Source input, AmbientMixer, KaraokeFilter, 10-Band EQ, and 256-frame AudioSpectrum tap alongside direct public lyrics and unified local backup" width="100%">
+</p>
+
+All custom audio processing runs inside `:player`'s Media3 `SoundChain` (`SoundAudioProcessor`) directly on decoded PCM frames, requiring zero microphone permissions and avoiding secondary `AudioTrack` AudioFocus conflicts:
+
+1. **`AmbientMixer` (Offline Procedural Soundscapes):** Real-time synthesized `Rain` (tuned with a warm 420 Hz distant rain bed and softened droplet envelopes), `Vinyl` crackle, and `Breeze` mixed cleanly underneath playback at `0-40%` with zero bundled audio files.
+2. **`KaraokeFilter` (Real-Time Vocal Reduction):** Zero-allocation Mid-Side Butterworth bandpass vocal attenuation (`250 Hz - 4 kHz`) with `Soft (40%)`, `Medium (65%)`, and `Strong (85%)` presets accessible from `SoundSheet`, Now Playing, and `AyanaLyricsBar`.
+3. **10-Band EQ & Audio Shaping:** Built-in presets, custom curves, AutoEq headphone profiles, separate per-device profiles (speaker, wired, each Bluetooth device), crossfeed, mono, balance, volume normalization, night mode, pitch/speed (`0.5x - 2.0x`), transpose, and reverb.
+4. **`AudioSpectrum` (24-Band Live Visualizer):** Captures 256 contiguous PCM frames (`stride = 1`, preserving full 48 kHz Nyquist), runs Goertzel band energy extraction with an adaptive running AGC peak follower (`peakFollow`) and musical log scaling so quiet acoustic and loud rock tracks animate smoothly.
+
+---
+
+## Full Feature Set
+
+**Ayana Additions & Customizations**
+- **Direct Public Lyrics & Permanent Offline Cache:** Disconnected from `lyrics.aerimusic.app` by default; pulls from Unison, LRCLib, YouTube Music, and optional NetEase, caches downloaded song lyrics permanently, and supports optional `.lrc` sidecar export.
+- **3-Layer Japanese Lyrics (`LyricsLayerChips`):** Toggle Original/Kanji, Romaji, and Indonesian translation layers independently in Lyrics view, Landscape split-screen, and Desk Stand.
+- **Per-Track Timestamp Bookmarks (`TrackBookmarkStore`):** Save named timestamps per song in `track_bookmarks.json`, inspect yellow pins directly on the `SeekBar`, jump with 1 tap, or convert any two bookmarks directly into an **A-B Loop** (`AbRepeat.setRange`).
+- **Personal Tags & 1-Tap Batch Download (`PersonalTagStore`):** Organize tracks locally with custom tags (`ayana_personal_tags`), play instant tag mixes from Home or Library, and queue all streaming tracks under a tag for offline download in 1 tap.
+- **Local Device Audio (`MediaStore.Audio`):** Browse and play offline MP3, FLAC, M4A, OGG, and WAV files stored on your phone alongside YouTube Music content.
+- **Atmospheric Theme Particles (`AyanaParticlesOverlay`):** Lightweight canvas particles per theme that automatically pause when music stops or when Android Reduce Motion is enabled, with a dedicated toggle in Theme settings.
+- **Unified Local Backup & Restore (`BackupFile.kt`):** Single local archive backs up settings, listening history, local playlists/likes, personal tags (`ayana_personal_tags`), and track bookmarks (`track_bookmarks.json`).
+- **EQ & Theme JSON Portability:** Export and import custom EQ presets and theme configs as portable JSON files.
+- **Now Playing Controls:** Double-tap left/right seek, 4-pill quick strip, and 1-tap Sleep Timer shortcut with live remaining minutes inside `SoundSheet`.
+
+**Inherited Core Engine Capabilities**
+- **Streaming & Feeds:** Quick picks, mixes, mood filters, charts, search, link opening (YouTube Music, YouTube, Spotify, Apple Music, Shazam, TikTok), official album audio matching, SponsorBlock skipping, and explicit filtering.
+- **Offline Downloads:** Song, album, and playlist downloads in AAC or Opus, smart downloads, keep-playlist-synced downloads, and optional save-as-files export.
+- **Multi-Device & Sharing:** Chromecast, DLNA, and FCast casting, Listen Together (Jam) sessions, Spotify/CSV/M3U/Apple Music XML playlist import and export, Shazam audio fingerprint song recognition, Android Auto support, Last.fm/ListenBrainz scrobbling, and Aeri Link companion support.
+
+---
+
+## Installation
+
+Ayana requires **Android 8.0 or later** (`minSdk 26`) on a 64-bit ARM device (`arm64-v8a`).
+
+<details open>
+<summary><b>Install from Private GitHub Releases</b></summary>
+
+1. Open the [v2.1.1 Release page](https://github.com/Nawfalfaiz30/ayana/releases/tag/v2.1.1) and download `ayana-2.1.1-arm64-v8a.apk` (and optionally `ayana-2.1.1-arm64-v8a.apk.sha256`).
+2. Verify the SHA-256 digest if desired:
+   ```text
+   361b523021a4cec5ddcac8f8787b848905eeba751f891cf12682fe387bfac23a  ayana-2.1.1-arm64-v8a.apk
+   ```
+3. Open the APK on your phone, allow installation from your browser or file manager if prompted, and tap **Install**.
+4. Upgrading from any earlier Ayana release (`v1.0.0`, `v2.0.0`, `v2.1.0`) signed with the same local release keystore installs cleanly **in place** without losing sign-in state, downloads, tags, bookmarks, or settings.
+
+</details>
+
+<details>
+<summary><b>Signing & Package Identity Details</b></summary>
+
+- **Package Name:** `app.ayana.music` (installs side-by-side with stock Aeri `app.aerimusic.android` without conflict)
+- **Signing Scheme:** APK Signature Scheme v2 (`CN=Ayana, O=Nawfal Ulinnuha Faiz, C=ID`, RSA-4096)
+- **Auto-Updates:** Disabled by default (`BuildConfig.UPDATE_REPO = ""`) so private builds never ping upstream release endpoints.
+
+</details>
+
+---
+
+## Usage Guide
+
+<details>
+<summary><b>Quick Reference: Gestures, DSP, Bookmarks, Desk Stand & Backup</b></summary>
+
+| Action | How to Use |
+| --- | --- |
+| **Switch Themes & Modes** | Tap the active theme badge (`青空 · v2.1.1`) in **Settings** (or open **Settings > Theme**) to pick among 6 Japanese themes + Dark / OLED Black / Light + Particle toggle. |
+| **Ambient Mixer, Karaoke & Sleep Timer** | Tap the **Sound** pill on Now Playing's 4-pill quick strip (opens `SoundSheet`) to enable `Rain`/`Vinyl`/`Breeze` (0-40%), Karaoke vocal reduction (`40%`/`65%`/`85%`), or set the Sleep Timer. |
+| **Timestamp Bookmarks & 1-Tap A-B Loop** | Tap **Bookmark** on Now Playing to save the current timestamp, tap any saved chip below the SeekBar to jump, or select two bookmarks to set an instant **A-B Loop**. |
+| **Desk Stand Mode** | Tap **Desk** on Now Playing (works in both Portrait and Landscape). Tap anywhere or press Back to exit. |
+| **3-Layer Japanese Lyrics** | Open **Lyrics** from Now Playing or Landscape split-screen, then toggle `Original`, `Romaji`, and `Translation` chips in the lyrics bar. |
+| **Personal Tags & Batch Download** | Long-press any track > **Personal tags** to assign tags. Open **Library > Personal tags** to shuffle a tag mix or tap **Download tag** to download all streaming tracks in that tag. |
+| **Local Audio Files** | Open **Library > Local files** card to play audio stored directly on the device via `MediaStore.Audio`. |
+| **Export Mini-Recap Poster** | Open **Settings > History & stats** (Stats page), choose 7d / 30d / Year / All time, then save the `1080x1350` PNG card to `Pictures/Ayana` or share it. |
+| **Backup Everything** | Open **Settings > Backup** to archive settings, history, local playlists, personal tags (`ayana_personal_tags`), and track bookmarks (`track_bookmarks.json`). |
+| **Quick Navigation Gestures** | Swipe right on a song to play next, swipe the mini player left/right to skip tracks, double-tap left/right on Now Playing cover to seek. |
+
+</details>
+
+---
+
+## Privacy & Network Connections
+
+<details>
+<summary><b>What Ayana Connects To (and What It Blocks)</b></summary>
+
+Ayana contains **zero analytics, zero telemetry, and zero crash reporters**. Requests to `lyrics.aerimusic.app` are disconnected by default.
+
+| Service | Purpose |
+| --- | --- |
+| **YouTube Music / YouTube / Google** | Browsing, search, artwork, audio streaming, and optional signed-in library/history sync via hardened WebView login. |
+| **Unison, LRCLib, YouTube Music, NetEase (optional)** | Direct public lyrics fetching (word/line synced lyrics, romaji, and translations). |
+| **Google Translate (when translation enabled)** | On-demand lyric translation and script romanization. |
+| **SponsorBlock (when enabled)** | Non-music segment skipping using only the 4-character hash prefix. |
+| **Shazam (on-demand song recognition)** | Short audio fingerprint lookup only when you manually tap Recognize. |
+| **Spotify / Apple / TikTok (on-demand)** | Link resolution and optional user-initiated playlist import. |
+| **Last.fm / ListenBrainz / Discord / Jam / Cast** | Strictly opt-in integrations when explicitly connected or started by the user. |
+
+</details>
+
+---
 
 ## Building from Source
 
@@ -86,21 +216,24 @@ Inherited upstream capabilities remain intact: 10-band EQ with AutoEq headphone 
 - **Android SDK** with Compile SDK **37** (`android-37`) and **NDK 27.3.13750724**
 - **Python 3** (for `scripts/validate_strings.py`)
 
-Point Gradle at the Android SDK via `ANDROID_HOME` or `local.properties` (`sdk.dir=...`, gitignored).
+Configure `ANDROID_HOME` or add `sdk.dir=...` to a gitignored `local.properties` file.
 
-### Validation & Tests
+### Verification & Tests
 
 ```powershell
-# Validate all string resources and format placeholders
+# 1. Validate all 40 string resource files, 1,838 strings, and format placeholders
 python scripts/validate_strings.py
 
-# Run player and app unit tests + Android Lint
+# 2. Run player + app unit tests and Android Lint
 .\gradlew.bat :player:testDebugUnitTest :app:testDebugUnitTest :app:lintDebug --no-daemon
+
+# 3. Verify API-level compatibility across pure Kotlin modules
+.\gradlew.bat :innertube:test :jam:test :link:test :cast:test animalsnifferMain --no-daemon
 ```
 
 ### Signed Local Release Build
 
-Create a gitignored `keystore.properties` in the repository root pointing to your local release keystore (never commit keystores or passwords):
+Create a gitignored `keystore.properties` in the repository root (never commit keystores or credentials):
 
 ```properties
 storeFile=C:\\path\\to\\ayana-release.jks
@@ -109,32 +242,56 @@ keyAlias=ayana
 keyPassword=...
 ```
 
-Then run the release build and verification script:
+Build, sign, and verify the release APK with one command:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-ayana.ps1 -Abi arm64-v8a
 ```
 
-`scripts/build-ayana.ps1` compiles `assembleRelease`, runs `lintVitalRelease`, copies the signed APK to `rilis/ayana-<version>-arm64-v8a.apk`, verifies package metadata via `aapt2 dump badging`, verifies V2 signing via `apksigner verify --verbose --print-certs`, and generates the matching `.sha256` checksum file.
+`scripts/build-ayana.ps1` runs `assembleRelease` and `lintVitalRelease`, copies the signed APK to `rilis/ayana-<version>-arm64-v8a.apk`, verifies manifest metadata via `aapt2 dump badging`, verifies APK Signature Scheme v2 via `apksigner verify --verbose --print-certs`, and generates the matching `.sha256` file.
 
-## Modules
+### Modules
 
 | Module | Responsibility |
 | --- | --- |
-| `app` | Jetpack Compose UI, Ayana themes/layouts, landscape & Desk Stand, widgets, localization, Android entrypoints |
-| `player` | Media3 playback engine, `SoundChain` DSP (`AmbientMixer`, `KaraokeFilter`, `AudioSpectrum`), EQ, bookmarks, tags, downloads, backup |
-| `innertube` | YouTube Music API client, response parsing, direct public lyrics fetchers, scrobbling |
-| `solver` | Embedded QuickJS-ng stream challenge solver (JNI/NDK) |
-| `cast` | Chromecast, DLNA, and FCast playback |
+| `app` | Jetpack Compose UI, 6 Japanese themes, anti-Aeri Home/Library/Now Playing, Landscape & Desk Stand, widgets, Indonesian/English localization |
+| `player` | Media3 playback engine, `SoundChain` (`AmbientMixer`, `KaraokeFilter`, `AudioSpectrum`), EQ, `TrackBookmarkStore`, `PersonalTagStore`, downloads, `BackupFile` |
+| `innertube` | YouTube Music API client, response parser, direct public lyrics sources, scrobbling |
+| `solver` | Embedded QuickJS-ng stream challenge solver (JNI / C++ / NDK) |
+| `cast` | Chromecast, DLNA, and FCast device playback |
 | `jam` | Listen Together real-time relay client |
-| `link` | Encrypted local companion connection |
+| `link` | Encrypted local desktop companion protocol |
 
-Full product and architectural history is tracked in [PRD.md](PRD.md).
+---
+
+## Changelog
+
+<details>
+<summary><b>Release History (v1.0.0 to v2.1.1)</b></summary>
+
+- **`v2.1.1` (31 Dec 2026):** Fixed Play/Pause button overlap on `NowPlayingQuickStrip` on tall screens while preserving small-phone cover budget (`FullCoverScreenTest.onASmallPhone`), replaced 6 scrollable pills with 4 balanced full-width pills (`Sound`, `Bookmark`, `A-B Loop`, `Desk`) + Sleep Timer shortcut inside `SoundSheet`, upgraded Now Playing cover Obi to 26 dp gradient with vertical Kanji typography and 6 dp paper shadow, switched `AudioSpectrum` to 256 contiguous frames with adaptive AGC, tuned warm 420 Hz `AmbientMixer` rain bed, added `track_bookmarks.json` to `BackupParts.FILES`, and polished Search and Settings headers.
+- **`v2.1.0` (31 Dec 2026):** Added 3 cool-spectrum Japanese themes (`Aozora Blue`, `Shinkai Ocean`, `Matcha Forest`), anti-Aeri UI overhaul (Obi-Strip Hero, 2-column Speed Dial, Obi-Sleeve mixes, Unified Bottom Hi-Fi Deck, Library quick cards, portrait-adaptive Desk Stand), and 5 researched features (`AmbientMixer`, `TrackBookmarkStore`, `KaraokeFilter`, `AyanaParticlesOverlay`, `MiniRecapCard` PNG export + 1-tap tag batch download).
+- **`v2.0.0` (31 Dec 2026):** Original D3 Twilight Note icon, initial 3 Japanese Dark/OLED/Light themes (`Yozora Hi-Fi`, `Sakura Glass`, `Walkman Disc`), full Landscape mode with `AyanaNavRail` and split-screen Now Playing, Desk Stand, 3-layer Japanese lyrics, A-B loop, Sleep Timer, 24-band visualizer, Personal Tags, and Obi-Strip widgets.
+- **`v1.0.0` (31 Dec 2026):** Initial Ayana fork setup (`app.ayana.music`), private lyrics proxy disconnection, configurable `UPDATE_REPO`, full Indonesian localization (`values-in`), Google WebView sign-in hardening, permanent offline lyrics + `.lrc` export, local `MediaStore.Audio` playback, double-tap seek, custom hex accents, and EQ/theme JSON import-export.
+
+Full specification and design records are maintained in [PRD.md](PRD.md).
+
+</details>
+
+---
+
+## Notes
+
+- **Background playback stability:** If Android aggressively kills background music, set Ayana's battery policy to **Unrestricted** in system App Info.
+- **AudioFocus-safe Ambient Mixer:** `AmbientMixer` intentionally runs inside Media3's `SoundChain` while playback is active rather than spawning a separate background `AudioTrack` foreground service, ensuring clean AudioFocus handoffs and lock-screen stability.
+- **Stream quality:** 256 kbps Opus/AAC streams and cross-device queue continuity require a signed-in YouTube Premium account.
 
 ## Attribution & License
 
-Ayana is a personal modified fork of [grapedjuice/aeri-mobile](https://github.com/grapedjuice/aeri-mobile) (base commit `cf153c7`).
+Ayana is a personal modified fork of [grapedjuice/aeri-mobile](https://github.com/grapedjuice/aeri-mobile) (upstream base commit `cf153c7`), customized by **Nawfal Ulinnuha Faiz**.
 
-This project is licensed under the **GNU General Public License v3.0 (GPL-3.0)**. See [LICENSE](LICENSE) for the full license text and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for modification notices and all upstream/third-party attributions.
+This repository is licensed under the **GNU General Public License v3.0 (GPL-3.0)**.
+- Full license text: [LICENSE](LICENSE)
+- Ayana modification notice and complete upstream / third-party credits: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 
-Ayana is an unofficial client and is not affiliated with or endorsed by Google, YouTube, or the original Aeri project.
+Ayana is an unofficial personal client and is not affiliated with or endorsed by Google, YouTube, or the original Aeri project.
