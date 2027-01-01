@@ -5,7 +5,7 @@
   <p>Built in Kotlin with Jetpack Compose, Media3, an in-process 32-bit Float PCM DSP chain, and embedded QuickJS-ng.<br>Maintained by <strong>Nawfal Ulinnuha Faiz</strong> under GNU GPL-3.0.</p>
 
   <p>
-    <a href="https://github.com/Nawfalfaiz30/ayana/releases/latest"><img src="https://img.shields.io/badge/Download_APK-v2.6.1_(arm64--v8a)-0284c7?style=for-the-badge&logo=android&logoColor=white" alt="Download Ayana v2.6.1 APK"></a>
+    <a href="https://github.com/Nawfalfaiz30/ayana/releases/latest"><img src="https://img.shields.io/badge/Download_APK-v2.6.2_(arm64--v8a)-0284c7?style=for-the-badge&logo=android&logoColor=white" alt="Download Ayana v2.6.2 APK"></a>
   </p>
 
   <p>

@@ -4,6 +4,10 @@
     <string name="widget_strip_detail">Lagu dengan sampul, Putar, dan Berikutnya</string>
     <string name="widget_card">Pemutar, besar</string>
     <string name="widget_card_detail">Sampul lebih besar, dengan Suka, Sebelumnya, Putar, dan Berikutnya</string>
+    <string name="widget_cover">Sampul</string>
+    <string name="widget_cover_detail">Hanya sampul, dengan tombol Putar di pojok</string>
+    <string name="widget_controls">Kontrol</string>
+    <string name="widget_controls_detail">Hanya tombol: Suka, Sebelumnya, Putar, dan Berikutnya</string>
     <string name="widget_nothing">Belum ada yang diputar</string>
     <string name="widget_nothing_detail">Ketuk untuk membuka Ayana</string>
     <!-- What the widget picker shows in a song's place. -->

@@ -4,6 +4,10 @@
     <string name="widget_strip_detail">The song with its cover, Play and Next</string>
     <string name="widget_card">Player, large</string>
     <string name="widget_card_detail">A larger cover, with Like, Previous, Play and Next</string>
+    <string name="widget_cover">Cover</string>
+    <string name="widget_cover_detail">Just the cover, with Play in the corner</string>
+    <string name="widget_controls">Controls</string>
+    <string name="widget_controls_detail">Only the buttons: Like, Previous, Play and Next</string>
     <string name="widget_nothing">Nothing playing yet</string>
     <string name="widget_nothing_detail">Tap to open Ayana</string>
     <!-- What the widget picker shows in a song's place. -->

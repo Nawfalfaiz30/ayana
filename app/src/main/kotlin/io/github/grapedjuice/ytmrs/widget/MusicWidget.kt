@@ -57,6 +57,12 @@ class StripWidget : MusicWidget()
 /** 4 x 2: a larger cover with the title, artist and album, and Like, Previous, Play and Next. */
 class CardWidget : MusicWidget()
 
+/** 2 x 2: only the cover, with Play in its corner. */
+class CoverWidget : MusicWidget()
+
+/** 4 x 1: only the buttons, Like, Previous, Play and Next. */
+class ControlsWidget : MusicWidget()
+
 /** Draws the widgets on the home screen, and follows the song for them while it plays. */
 internal object Widgets {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -78,7 +84,8 @@ internal object Widgets {
         following?.cancel()
         val job = scope.launch {
             val widgets = placed(app)
-            if (widgets.isNotEmpty()) draw(app, widgets)
+            val extras = placedExtras(app)
+            if (widgets.isNotEmpty() || extras.isNotEmpty()) draw(app, widgets, extras)
             preview(app)
         }
         drawing = job
@@ -95,17 +102,84 @@ internal object Widgets {
             .flatMap { (kind, card) -> manager.getAppWidgetIds(ComponentName(context, kind)).map { it to card } }
     }
 
-    /** Draws [widgets] (each with whether it was picked as the card): at once, then again when the cover had to be loaded. */
-    private suspend fun draw(context: Context, widgets: List<Pair<Int, Boolean>>) {
+    /** The cover and controls widgets on the home screen, each with whether it is the cover one. */
+    private fun placedExtras(context: Context): List<Pair<Int, Boolean>> {
+        val manager = AppWidgetManager.getInstance(context) ?: return emptyList()
+        return listOf(CoverWidget::class.java to true, ControlsWidget::class.java to false)
+            .flatMap { (kind, cover) -> manager.getAppWidgetIds(ComponentName(context, kind)).map { it to cover } }
+    }
+
+    /** Draws [widgets] (each with whether it was picked as the card) and [extras]: at once, then again when the cover had to be loaded. */
+    private suspend fun draw(context: Context, widgets: List<Pair<Int, Boolean>>, extras: List<Pair<Int, Boolean>>) {
         val store = PlayingNowStore.get(context)
         val now = store.read()
         val url = now?.cover
         val ready = WidgetArts.ready(url)
         // The new song's words show at once; the cover before it stays until its own is there.
-        push(context, widgets, now, ready ?: WidgetArts.meanwhile(url))
+        val first = ready ?: WidgetArts.meanwhile(url)
+        push(context, widgets, now, first)
+        pushExtras(context, extras, now, first)
         if (url == null || ready != null) return
         val art = WidgetArts.load(context, url)
         push(context, widgets, store.now.value ?: now, art)
+        pushExtras(context, extras, store.now.value ?: now, art)
+    }
+
+    private fun pushExtras(context: Context, extras: List<Pair<Int, Boolean>>, now: PlayingNow?, art: WidgetArt?) {
+        if (extras.isEmpty()) return
+        val manager = AppWidgetManager.getInstance(context) ?: return
+        val style = savedStyle(context)
+        val material = material(context)
+        for ((id, cover) in extras) manager.updateAppWidget(id, if (now == null) empty(context, material) else extraViews(context, now, art, cover, material, style))
+    }
+
+    /** The cover widget (its cover and Play) or the controls widget (its four buttons), in the same colors as the others. */
+    private fun extraViews(context: Context, now: PlayingNow, art: WidgetArt?, cover: Boolean, material: Boolean, style: LookStyle): RemoteViews {
+        val colors = art?.colors ?: WidgetColors.plain
+        val v = RemoteViews(context.packageName, if (cover) R.layout.widget_cover else R.layout.widget_controls)
+        val ayanaTheme = if (!material && style.isAyana) ayanaWidgetPalette(context, style) else null
+        val wall = material && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+        val bgTint = ayanaTheme?.bg ?: if (style.usesGlass) colors.calm else colors.back
+        val accentTint = ayanaTheme?.accent ?: colors.accent
+        val onAccentTint = ayanaTheme?.onAccent ?: colors.onAccent
+        val fgTint = ayanaTheme?.text ?: Color.WHITE
+
+        v.setOnClickPendingIntent(android.R.id.background, open(context))
+        v.setImageViewResource(R.id.widget_play_icon, if (now.playing) R.drawable.widget_pause else R.drawable.widget_play)
+        v.setContentDescription(R.id.widget_play, context.getString(if (now.playing) R.string.pause else R.string.play))
+        v.setOnClickPendingIntent(R.id.widget_play, WidgetCommands.press(context, WidgetCommand.Toggle))
+        if (wall) {
+            v.setColor(R.id.widget_play_back, "setColorFilter", R.color.widget_material_accent)
+            v.setColor(R.id.widget_play_icon, "setColorFilter", R.color.widget_material_on_accent)
+        } else {
+            v.setInt(R.id.widget_play_back, "setColorFilter", accentTint)
+            v.setInt(R.id.widget_play_icon, "setColorFilter", onAccentTint)
+        }
+
+        if (cover) {
+            if (art != null) v.setImageViewBitmap(R.id.widget_cover, art.card) else v.setImageViewResource(R.id.widget_cover, R.drawable.widget_no_cover)
+            return v
+        }
+
+        if (wall) {
+            v.setInt(android.R.id.background, "setBackgroundResource", R.drawable.widget_shape_material)
+            v.setViewVisibility(R.id.widget_back, View.GONE)
+            for (icon in intArrayOf(R.id.widget_previous_icon, R.id.widget_next_icon)) v.setColor(icon, "setColorFilter", R.color.widget_material_text)
+        } else {
+            v.setInt(R.id.widget_back, "setColorFilter", bgTint)
+            for (icon in intArrayOf(R.id.widget_previous_icon, R.id.widget_next_icon)) v.setInt(icon, "setColorFilter", fgTint)
+        }
+        v.setInt(R.id.widget_next_icon, "setImageAlpha", if (now.hasNext) 255 else 90)
+        v.setContentDescription(R.id.widget_previous, context.getString(R.string.previous))
+        v.setOnClickPendingIntent(R.id.widget_previous, WidgetCommands.press(context, WidgetCommand.Previous))
+        v.setContentDescription(R.id.widget_next, context.getString(R.string.next))
+        v.setOnClickPendingIntent(R.id.widget_next, WidgetCommands.press(context, WidgetCommand.Next))
+        v.setImageViewResource(R.id.widget_like_icon, if (now.liked) PlayerR.drawable.ic_ctl_like_on else PlayerR.drawable.ic_ctl_like)
+        val likeColor = if (now.liked) accentTint else fgTint
+        if (wall) v.setColor(R.id.widget_like_icon, "setColorFilter", if (now.liked) R.color.widget_material_accent else R.color.widget_material_text) else v.setInt(R.id.widget_like_icon, "setColorFilter", likeColor)
+        v.setContentDescription(R.id.widget_like, context.getString(if (now.liked) PlayerR.string.ctl_unlike else PlayerR.string.ctl_like))
+        v.setOnClickPendingIntent(R.id.widget_like, WidgetCommands.press(context, if (now.liked) WidgetCommand.Unlike else WidgetCommand.Like))
+        return v
     }
 
     private fun push(context: Context, widgets: List<Pair<Int, Boolean>>, now: PlayingNow?, art: WidgetArt?) {
