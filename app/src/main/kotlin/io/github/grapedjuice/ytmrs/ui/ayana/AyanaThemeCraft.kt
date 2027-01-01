@@ -1,5 +1,6 @@
 package io.github.grapedjuice.ytmrs.ui.ayana
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.InteractionSource
@@ -21,6 +22,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.ui.LocalSpec
 import io.github.grapedjuice.ytmrs.ui.LookStyle
 import io.github.grapedjuice.ytmrs.ui.LyricsMotion
@@ -118,7 +120,7 @@ internal data class AyanaThemeCraft(
     val monospaceNumbers: Boolean,
     val cardRadiusDp: Int,
     val chipRadiusDp: Int,
-    val headerEyebrow: String,
+    @StringRes val headerEyebrowRes: Int,
 )
 
 /** Returns the curated structural craft identity for [style]. */
@@ -133,7 +135,7 @@ internal fun craftOf(style: LookStyle): AyanaThemeCraft = when (style) {
         monospaceNumbers = false,
         cardRadiusDp = 20,
         chipRadiusDp = 999,
-        headerEyebrow = "青空 · SUMMER EDITION",
+        headerEyebrowRes = R.string.theme_eyebrow_aozora,
     )
     LookStyle.Shinkai -> AyanaThemeCraft(
         coverFrame = CoverFrameStyle.TelemetryHud,
@@ -145,7 +147,7 @@ internal fun craftOf(style: LookStyle): AyanaThemeCraft = when (style) {
         monospaceNumbers = true,
         cardRadiusDp = 12,
         chipRadiusDp = 8,
-        headerEyebrow = "深海 · SONAR TELEMETRY",
+        headerEyebrowRes = R.string.theme_eyebrow_shinkai,
     )
     LookStyle.Matcha -> AyanaThemeCraft(
         coverFrame = CoverFrameStyle.WashiGallery,
@@ -157,7 +159,7 @@ internal fun craftOf(style: LookStyle): AyanaThemeCraft = when (style) {
         monospaceNumbers = false,
         cardRadiusDp = 24,
         chipRadiusDp = 999,
-        headerEyebrow = "抹茶 · KYOTO GALLERY",
+        headerEyebrowRes = R.string.theme_eyebrow_matcha,
     )
     LookStyle.Yozora -> AyanaThemeCraft(
         coverFrame = CoverFrameStyle.ObiVertical,
@@ -169,7 +171,7 @@ internal fun craftOf(style: LookStyle): AyanaThemeCraft = when (style) {
         monospaceNumbers = false,
         cardRadiusDp = 18,
         chipRadiusDp = 999,
-        headerEyebrow = "夜空 · HI-FI DECK",
+        headerEyebrowRes = R.string.theme_eyebrow_yozora,
     )
     LookStyle.Sakura -> AyanaThemeCraft(
         coverFrame = CoverFrameStyle.FrostedHalo,
@@ -181,7 +183,7 @@ internal fun craftOf(style: LookStyle): AyanaThemeCraft = when (style) {
         monospaceNumbers = false,
         cardRadiusDp = 26,
         chipRadiusDp = 999,
-        headerEyebrow = "桜硝 · FROSTED GLASS",
+        headerEyebrowRes = R.string.theme_eyebrow_sakura,
     )
     LookStyle.Walkman -> AyanaThemeCraft(
         coverFrame = CoverFrameStyle.SpinningDisc,
@@ -193,7 +195,7 @@ internal fun craftOf(style: LookStyle): AyanaThemeCraft = when (style) {
         monospaceNumbers = true,
         cardRadiusDp = 8,
         chipRadiusDp = 5,
-        headerEyebrow = "WALKMAN · DISC DECK",
+        headerEyebrowRes = R.string.theme_eyebrow_walkman,
     )
     LookStyle.Glass -> AyanaThemeCraft(
         coverFrame = CoverFrameStyle.FrostedHalo,
@@ -205,7 +207,7 @@ internal fun craftOf(style: LookStyle): AyanaThemeCraft = when (style) {
         monospaceNumbers = false,
         cardRadiusDp = 24,
         chipRadiusDp = 999,
-        headerEyebrow = "AYANA",
+        headerEyebrowRes = R.string.app_name,
     )
     LookStyle.Material -> AyanaThemeCraft(
         coverFrame = CoverFrameStyle.EditorialPoster,
@@ -217,7 +219,7 @@ internal fun craftOf(style: LookStyle): AyanaThemeCraft = when (style) {
         monospaceNumbers = false,
         cardRadiusDp = 20,
         chipRadiusDp = 999,
-        headerEyebrow = "AYANA",
+        headerEyebrowRes = R.string.app_name,
     )
     LookStyle.Aeri -> AyanaThemeCraft(
         coverFrame = CoverFrameStyle.ObiVertical,
@@ -229,7 +231,7 @@ internal fun craftOf(style: LookStyle): AyanaThemeCraft = when (style) {
         monospaceNumbers = false,
         cardRadiusDp = 16,
         chipRadiusDp = 999,
-        headerEyebrow = "AYANA",
+        headerEyebrowRes = R.string.app_name,
     )
 }
 

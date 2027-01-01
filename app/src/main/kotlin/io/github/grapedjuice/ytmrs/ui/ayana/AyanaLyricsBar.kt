@@ -1,5 +1,7 @@
 package io.github.grapedjuice.ytmrs.ui.ayana
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,7 +18,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -61,12 +62,9 @@ internal fun LyricsLayerChips(
     state: PlayerState? = null,
     modifier: Modifier = Modifier,
 ) {
-    val localeLang = LocalConfiguration.current.locales[0].language
-    val defaultLang = if (localeLang == "in" || localeLang == "id") "id" else LyricsOptions.DEFAULT_TARGET
     val originalOn = !(options.romanization && options.romanizedOnly)
     val romajiOn = options.romanization
     val translationOn = options.translation
-    val transCode = (options.translationLang ?: defaultLang).uppercase()
 
     val chipShape = ayanaChipShape()
     val services = YtmServices.get(LocalContext.current)
@@ -90,7 +88,7 @@ internal fun LyricsLayerChips(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         LayerChip(
-            label = "漢字 ${stringResource(R.string.lyrics_layer_original)}",
+            label = stringResource(R.string.lyrics_layer_original),
             active = originalOn,
             shape = chipShape,
         ) {
@@ -115,14 +113,12 @@ internal fun LyricsLayerChips(
             }
         }
         LayerChip(
-            label = "${stringResource(R.string.lyrics_layer_translation)} $transCode",
+            label = stringResource(R.string.lyrics_layer_translation),
             active = translationOn,
             shape = chipShape,
         ) {
             ui.lyrics.setOptions { o ->
-                val next = !o.translation
-                val lang = o.translationLang ?: if (next) defaultLang else null
-                o.copy(translation = next, translationLang = lang)
+                o.copy(translation = !o.translation)
             }
         }
         if (timedLyrics && trackId != null && !jam.guest) {
@@ -214,9 +210,9 @@ private fun LayerChip(
     shape: RoundedCornerShape,
     onClick: () -> Unit,
 ) {
-    val bg = if (active) Ytm.accentSoft else Ytm.npChip
-    val fg = if (active) (if (Ytm.light) Ytm.accentText else PText) else PDim
-    val border = if (active) Ytm.accent.copy(alpha = 0.65f) else Ytm.line
+    val bg by animateColorAsState(if (active) Ytm.accentSoft else Ytm.npChip, tween(180), label = "lyrChipBg")
+    val fg by animateColorAsState(if (active) (if (Ytm.light) Ytm.accentText else PText) else PDim, tween(180), label = "lyrChipFg")
+    val border by animateColorAsState(if (active) Ytm.accent.copy(alpha = 0.65f) else Ytm.line, tween(180), label = "lyrChipBorder")
     Row(
         modifier = Modifier
             .clip(shape)
@@ -238,21 +234,48 @@ internal data class ActiveThreeLayerLine(
     val translation: String?,
 )
 
+/** Contextual lyric snapshot with previous and upcoming lines so Desk Stand portrait stays balanced and readable. */
+internal data class ActiveThreeLayerContext(
+    val lineIndex: Int,
+    val prevOriginal: String?,
+    val current: ActiveThreeLayerLine,
+    val nextOriginal: String?,
+)
+
 /** Finds the active lyric line at [positionMs] (with [SongLyrics.offsetMs] applied) for Desk Stand ambient display. */
-internal fun activeThreeLayerLine(song: SongLyrics?, positionMs: Long): ActiveThreeLayerLine? {
+internal fun activeThreeLayerLine(song: SongLyrics?, positionMs: Long): ActiveThreeLayerLine? =
+    activeThreeLayerContext(song, positionMs)?.current
+
+/** Finds the active 3-layer lyric line along with its immediate previous and next sung lines. */
+internal fun activeThreeLayerContext(song: SongLyrics?, positionMs: Long): ActiveThreeLayerContext? {
     val lyrics: Lyrics = song?.lyrics ?: return null
     val lines = lyrics.lines
     if (lines.isEmpty()) return null
     val shifted = positionMs + song.offsetMs
-    val current: LyricLine = lines.lastOrNull { it.startMs >= 0 && it.startMs <= shifted }
-        ?: lines.firstOrNull { it.text.isNotBlank() }
+    val idx = lines.indexOfLast { it.startMs >= 0 && it.startMs <= shifted && it.text.isNotBlank() }
+        .takeIf { it >= 0 }
+        ?: lines.indexOfFirst { it.text.isNotBlank() }.takeIf { it >= 0 }
         ?: return null
+    val current: LyricLine = lines[idx]
     val opts = song.shown
     val romaji = current.romanization?.takeIf { opts.romanization && it.isNotBlank() && it != current.text }
     val trans = if (opts.translation) translationOf(current, opts.target)?.takeIf { it.isNotBlank() && it != current.text } else null
-    return ActiveThreeLayerLine(
-        original = current.text,
-        romaji = romaji,
-        translation = trans,
+    val prevOriginal = (idx - 1 downTo 0).asSequence()
+        .map { lines[it] }
+        .firstOrNull { !it.instrumental && it.text.isNotBlank() }
+        ?.text
+    val nextOriginal = (idx + 1 until lines.size).asSequence()
+        .map { lines[it] }
+        .firstOrNull { !it.instrumental && it.text.isNotBlank() }
+        ?.text
+    return ActiveThreeLayerContext(
+        lineIndex = idx,
+        prevOriginal = prevOriginal,
+        current = ActiveThreeLayerLine(
+            original = current.text,
+            romaji = romaji,
+            translation = trans,
+        ),
+        nextOriginal = nextOriginal,
     )
 }

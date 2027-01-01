@@ -76,7 +76,7 @@ internal val speedDialSection = HomeSection { feed ->
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(Modifier.weight(1f)) {
-                        HomeHeading(title, Modifier, feed.arrange, size = 22.sp) {
+                        HomeHeading(title, Modifier, feed.arrange, size = 22.sp, showArrow = onShuffle == null) {
                             val shelf = feed.layout?.dialShelf
                             val page = shelf?.takeIf { pins.isEmpty() && it.more != null }?.let(::routeForAll)
                             ui.go(page ?: Route.Cards(title, (pins + shelf?.cards().orEmpty()).distinctBy { it.target.listKey }))

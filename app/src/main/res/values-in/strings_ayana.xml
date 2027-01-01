@@ -27,7 +27,7 @@
     <string name="local_files_folders_count">%1$d dari %2$d folder</string>
     <string name="local_files_filter_hint">Filter lagu lokal</string>
     <string name="local_files_play_all">Putar semua</string>
-    <string name="local_files_shuffle">Shuffle</string>
+    <string name="local_files_shuffle">Acak</string>
     <string name="local_files_unknown_artist">Artis tidak diketahui</string>
 
     <!-- Fase 2: Double-tap seek on Now Playing cover -->
@@ -97,7 +97,7 @@
     <string name="sleep_short">Tidur</string>
 
     <!-- v2.0.0: 3-Layer Japanese Lyrics chips -->
-    <string name="lyrics_layer_original">Kanji / Asli</string>
+    <string name="lyrics_layer_original">Asli</string>
     <string name="lyrics_layer_romaji">Romaji</string>
     <string name="lyrics_layer_translation">Terjemahan</string>
 
@@ -282,4 +282,37 @@
     <string name="lib_vault_liked">Disukai</string>
     <string name="lib_vault_local">Lokal</string>
     <string name="lib_vault_tags">Tag</string>
+
+    <!-- v2.5.0: Localized Craft Eyebrows, Brand Sheet, Bookmarks & Desk Telemetry -->
+    <string name="theme_eyebrow_aozora">青空 · Edisi Musim Panas</string>
+    <string name="theme_eyebrow_shinkai">深海 · Telemetri Sonar</string>
+    <string name="theme_eyebrow_matcha">抹茶 · Galeri Kyoto</string>
+    <string name="theme_eyebrow_yozora">夜空 · Dek Hi-Fi</string>
+    <string name="theme_eyebrow_sakura">桜硝 · Kaca Buram</string>
+    <string name="theme_eyebrow_walkman">Walkman · Dek Cakram</string>
+    <string name="home_obi_disc_index">DISK %1$02d</string>
+    <string name="lib_vault_local_short">Audio</string>
+    <string name="lib_vault_mix_short">Mix</string>
+    <string name="recap_story_banner">RECAP AYANA · %1$s</string>
+    <string name="desk_audio_dsp_short">DSP 32-bit</string>
+
+    <string name="bm_preset_intro">Intro</string>
+    <string name="bm_preset_chorus1">Reff 1</string>
+    <string name="bm_preset_bridge">Bridge</string>
+    <string name="bm_preset_solo">Solo</string>
+    <string name="bm_preset_chorus2">Reff 2</string>
+    <string name="bm_preset_outro">Outro</string>
+
+    <string name="brand_sheet_open_desc">Buka fitur dan tentang Ayana</string>
+    <string name="brand_sheet_subtitle">Studio musik Hi-Fi native pribadi</string>
+    <string name="brand_sheet_features">Fitur utama</string>
+    <string name="brand_sheet_desk_sub">Jam meja, Pomodoro &amp; suara ambien</string>
+    <string name="brand_sheet_recap_sub">Statistik lokal &amp; cerita 5 slide</string>
+    <string name="brand_sheet_themes_sub">Enam tema Jepang berkarakter</string>
+    <string name="brand_sheet_eq_sub">EQ 10-pita, DSP Float 32-bit &amp; Karaoke</string>
+    <string name="brand_sheet_lyrics_sub">Lirik sinkron 3 lapis &amp; Romaji</string>
+    <string name="brand_sheet_settings_sub">Audio, unduhan, akun &amp; cadangan</string>
+    <string name="brand_sheet_about_title">Tentang Ayana</string>
+    <string name="brand_sheet_about_body">Ayana adalah pemutar musik Android native pribadi buatan Nawfal Ulinnuha Faiz dengan DSP Float 32-bit, lirik sinkron 3 lapis, Mode Meja &amp; Fokus, serta Recap 100%% di perangkat.</string>
+    <string name="brand_sheet_open_about">Buka Tentang &amp; Lisensi</string>
 </resources>

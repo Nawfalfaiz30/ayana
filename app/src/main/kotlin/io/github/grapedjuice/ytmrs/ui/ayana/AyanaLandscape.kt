@@ -4,12 +4,31 @@ import android.content.res.Configuration
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -110,9 +129,6 @@ import io.github.grapedjuice.ytmrs.ui.blockPointers
 import io.github.grapedjuice.ytmrs.ui.icon
 import io.github.grapedjuice.ytmrs.ui.lyricsClock
 import io.github.grapedjuice.ytmrs.ui.navItems
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.DisposableEffect
@@ -695,17 +711,55 @@ internal fun DeskStandOverlay(
     ui: Ui,
     state: PlayerState,
     song: SongLyrics?,
+    modifier: Modifier = Modifier,
 ) {
-    if (!ui.deskStand) return
+    val look = LocalLook.current
+    val motion = LocalMotion.current
+    val visible = ui.deskStand
+
+    BackHandler(enabled = visible) { ui.closeDeskStand() }
+    KeepScreenOn(visible && look.deskStandKeepOn)
+    ImmersiveSystemBars(enabled = visible)
+
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier.fillMaxSize(),
+        enter = if (motion.still) {
+            fadeIn(tween(180))
+        } else {
+            fadeIn(tween(260, easing = FastOutSlowInEasing)) +
+                scaleIn(initialScale = 0.94f, animationSpec = spring(dampingRatio = 0.88f, stiffness = 420f)) +
+                slideInVertically(initialOffsetY = { (it * 0.05f).toInt() }, animationSpec = spring(dampingRatio = 0.88f, stiffness = 420f))
+        },
+        exit = if (motion.still) {
+            fadeOut(tween(160))
+        } else {
+            fadeOut(tween(200, easing = FastOutLinearInEasing)) +
+                scaleOut(targetScale = 0.95f, animationSpec = tween(200, easing = FastOutLinearInEasing)) +
+                slideOutVertically(targetOffsetY = { (it * 0.04f).toInt() }, animationSpec = tween(200, easing = FastOutLinearInEasing))
+        },
+    ) {
+        DeskStandOverlayBody(ui = ui, state = state, song = song)
+    }
+}
+
+@Composable
+private fun DeskStandOverlayBody(
+    ui: Ui,
+    state: PlayerState,
+    song: SongLyrics?,
+) {
     val look = LocalLook.current
     val style = LocalSpec.current.style
     val craft = craftOf(style)
+    val motion = LocalMotion.current
     val context = LocalContext.current
     val services = YtmServices.get(context)
     val sounds by services.sound.collectAsState()
     val pipeline by AudioPipelineStatus.info.collectAsState()
     val sound = sounds?.takeIf { state.computer == null && it.videoId == state.mediaId }
-    val quality = remember(sound, pipeline) {
+    val dspShort = stringResource(R.string.desk_audio_dsp_short)
+    val fullQuality = remember(sound, pipeline) {
         val base = sound?.let { s ->
             val much = s.bitDepth?.let { "$it-bit" } ?: s.kbps?.let { "$it kbps" } ?: s.khz?.let { "$it kHz" }
             listOfNotNull(s.codec, much).joinToString(" ").ifEmpty { null }
@@ -713,10 +767,14 @@ internal fun DeskStandOverlay(
         val bits = if (pipeline.sampleRate > 0) pipeline.bitLabel else null
         listOfNotNull(base, bits).joinToString(" · ").ifEmpty { null }
     }
-
-    BackHandler { ui.closeDeskStand() }
-    KeepScreenOn(look.deskStandKeepOn)
-    ImmersiveSystemBars(enabled = true)
+    val compactQuality = remember(sound, pipeline, dspShort) {
+        val base = sound?.let { s ->
+            val much = s.bitDepth?.let { "$it-bit" } ?: s.kbps?.let { "$it kbps" } ?: s.khz?.let { "$it kHz" }
+            listOfNotNull(s.codec, much).joinToString(" ").ifEmpty { null }
+        }
+        val dsp = if (pipeline.sampleRate > 0) dspShort else null
+        listOfNotNull(base, dsp).joinToString(" · ").ifEmpty { null }
+    }
 
     var standMode by rememberSaveable { mutableStateOf(StandMode.Desk) }
     var pomodoro by remember { mutableStateOf(PomodoroState()) }
@@ -760,7 +818,7 @@ internal fun DeskStandOverlay(
             standaloneAmbient.stop()
         }
     }
-    val needStandalone = appForeground && standMode == StandMode.Focus && !state.isPlaying && ambientKind != AmbientKind.Off
+    val needStandalone = ui.deskStand && appForeground && standMode == StandMode.Focus && !state.isPlaying && ambientKind != AmbientKind.Off
     LaunchedEffect(needStandalone) {
         standaloneAmbient.setActive(needStandalone)
     }
@@ -794,16 +852,16 @@ internal fun DeskStandOverlay(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .padding(start = sidePad, end = sidePad, top = 12.dp, bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding().coerceAtLeast(14.dp)),
-            verticalArrangement = Arrangement.spacedBy(if (landscape) 12.dp else 14.dp),
+            verticalArrangement = Arrangement.spacedBy(if (landscape) 12.dp else 12.dp),
         ) {
-            // Top bar: Live clock (landscape) + Desk / Focus mode switcher + Close button
+            // Top bar: Live clock (landscape) + smooth animated Desk / Focus mode switcher + Close button
             Row(
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (landscape) {
-                    DeskLiveClock(quality = quality, compact = true, style = style)
+                    DeskLiveClock(quality = fullQuality, compact = true, style = style)
                 } else {
                     Text(
                         style.kanjiBadge,
@@ -819,7 +877,7 @@ internal fun DeskStandOverlay(
 
                 Spacer(Modifier.weight(1f))
 
-                // Mode switcher pill: Desk vs Focus/Study
+                // Mode switcher pill: Desk vs Focus/Study with smooth color transition
                 Row(
                     Modifier
                         .clip(chipShape)
@@ -834,16 +892,18 @@ internal fun DeskStandOverlay(
                     )
                     for ((m, res) in modes) {
                         val active = standMode == m
+                        val tabBg by animateColorAsState(if (active) Ytm.accent else Color.Transparent, tween(200), label = "standTabBg")
+                        val tabFg by animateColorAsState(if (active) Ytm.onAccent else PDim, tween(200), label = "standTabFg")
                         Box(
                             Modifier
                                 .clip(chipShape)
-                                .background(if (active) Ytm.accent else Color.Transparent)
+                                .background(tabBg)
                                 .clickable { standMode = m }
                                 .padding(horizontal = 12.dp, vertical = 5.dp),
                         ) {
                             Text(
                                 stringResource(res),
-                                color = if (active) Ytm.onAccent else PDim,
+                                color = tabFg,
                                 style = tight(11.5.sp, if (active) FontWeight.ExtraBold else FontWeight.SemiBold),
                                 maxLines = 1,
                             )
@@ -865,182 +925,301 @@ internal fun DeskStandOverlay(
                 }
             }
 
-            if (standMode == StandMode.Focus) {
-                // Focus / Study Workspace: zero-scroll balanced 2-column studio in landscape; clean scrollable stack in portrait
-                if (landscape) {
-                    FocusStandBody(
-                        pomodoro = pomodoro,
-                        onPomodoro = { pomodoro = it },
-                        soundPrefs = services.soundPrefs,
-                        state = state,
-                        ui = ui,
-                        hideLyrics = focusHideLyrics,
-                        onToggleHideLyrics = { focusHideLyrics = !focusHideLyrics },
-                        landscape = true,
-                        lyricsSlot = { mod ->
-                            DeskLyricCard(
-                                ui = ui,
-                                state = state,
-                                song = song,
-                                compact = false,
-                                cardShape = cardShape,
-                                modifier = mod,
+            // Smooth directional transition between Desk Mode and Focus Mode
+            AnimatedContent(
+                targetState = standMode,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                transitionSpec = {
+                    if (motion.still) {
+                        fadeIn(tween(180)) togetherWith fadeOut(tween(140))
+                    } else {
+                        val toFocus = targetState == StandMode.Focus
+                        val dir = if (toFocus) 1 else -1
+                        (slideInHorizontally(spring(dampingRatio = 0.88f, stiffness = 400f)) { (it * 0.08f * dir).toInt() } +
+                            fadeIn(tween(240, easing = FastOutSlowInEasing)) +
+                            scaleIn(initialScale = 0.97f, animationSpec = tween(240, easing = FastOutSlowInEasing)))
+                            .togetherWith(
+                                slideOutHorizontally(tween(190, easing = FastOutLinearInEasing)) { (-it * 0.06f * dir).toInt() } +
+                                    fadeOut(tween(170, easing = FastOutLinearInEasing)) +
+                                    scaleOut(targetScale = 0.97f, animationSpec = tween(170)),
                             )
-                        },
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
-                    )
-                } else {
-                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                        Column(
-                            Modifier
-                                .fillMaxWidth()
-                                .verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            DeskLiveClock(quality = quality, compact = true, style = style)
-                            FocusStandBody(
-                                pomodoro = pomodoro,
-                                onPomodoro = { pomodoro = it },
-                                soundPrefs = services.soundPrefs,
-                                state = state,
-                                ui = ui,
-                                hideLyrics = focusHideLyrics,
-                                onToggleHideLyrics = { focusHideLyrics = !focusHideLyrics },
-                                landscape = false,
-                            )
-                            if (!focusHideLyrics) {
+                    }
+                },
+                label = "deskStandModeSwitch",
+            ) { mode ->
+                if (mode == StandMode.Focus) {
+                    // Focus / Study Workspace: zero-scroll balanced 2-column studio in landscape; smooth animated stack in portrait
+                    if (landscape) {
+                        FocusStandBody(
+                            pomodoro = pomodoro,
+                            onPomodoro = { pomodoro = it },
+                            soundPrefs = services.soundPrefs,
+                            state = state,
+                            ui = ui,
+                            hideLyrics = focusHideLyrics,
+                            onToggleHideLyrics = { focusHideLyrics = !focusHideLyrics },
+                            landscape = true,
+                            lyricsSlot = { mod ->
                                 DeskLyricCard(
                                     ui = ui,
                                     state = state,
                                     song = song,
-                                    compact = true,
+                                    compact = false,
+                                    showContext = true,
                                     cardShape = cardShape,
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = mod,
                                 )
+                            },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                            Column(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .verticalScroll(rememberScrollState()),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                DeskLiveClock(quality = compactQuality, compact = true, style = style)
+                                FocusStandBody(
+                                    pomodoro = pomodoro,
+                                    onPomodoro = { pomodoro = it },
+                                    soundPrefs = services.soundPrefs,
+                                    state = state,
+                                    ui = ui,
+                                    hideLyrics = focusHideLyrics,
+                                    onToggleHideLyrics = { focusHideLyrics = !focusHideLyrics },
+                                    landscape = false,
+                                )
+                                AnimatedVisibility(
+                                    visible = !focusHideLyrics,
+                                    enter = if (motion.still) {
+                                        fadeIn(tween(180))
+                                    } else {
+                                        fadeIn(tween(240, easing = FastOutSlowInEasing)) +
+                                            expandVertically(expandFrom = Alignment.Top, animationSpec = spring(dampingRatio = 0.86f, stiffness = 380f)) +
+                                            scaleIn(initialScale = 0.96f, animationSpec = tween(240))
+                                    },
+                                    exit = if (motion.still) {
+                                        fadeOut(tween(150))
+                                    } else {
+                                        fadeOut(tween(170, easing = FastOutLinearInEasing)) +
+                                            shrinkVertically(shrinkTowards = Alignment.Top, animationSpec = tween(210, easing = FastOutSlowInEasing)) +
+                                            scaleOut(targetScale = 0.96f, animationSpec = tween(170))
+                                    },
+                                ) {
+                                    DeskLyricCard(
+                                        ui = ui,
+                                        state = state,
+                                        song = song,
+                                        compact = true,
+                                        showContext = false,
+                                        cardShape = cardShape,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
                             }
                         }
                     }
-                }
-            } else if (!landscape) {
-                // Portrait Desk Stand (v2.2.0 spacious readable layout — zero cramped overlap)
-                Column(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    DeskLiveClock(quality = quality, compact = false, style = style)
-
-                    // Compact horizontal cover + track info so lyrics get generous breathing room
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .ayanaSurface(shape = cardShape)
-                            .padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        DeskThemeCover(artworkUri = state.artworkUri, playing = state.isPlaying, style = style, size = 76.dp)
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(
-                                state.title ?: stringResource(R.string.nothing_playing),
-                                color = PText,
-                                style = tight(18.sp, FontWeight.ExtraBold),
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                state.artist.orEmpty(),
-                                color = PDim,
-                                style = tight(13.5.sp, FontWeight.Medium),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-
-                    // Large, centered, desk-readable 3-layer lyric stage taking remaining height
-                    DeskLyricCard(
-                        ui = ui,
-                        state = state,
-                        song = song,
-                        compact = false,
-                        cardShape = cardShape,
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
-                    )
-                }
-
-                // Bottom spectrum + auto-hiding transport controls
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    AnimatedVisibility(visible = showControls, enter = fadeIn(), exit = fadeOut()) {
-                        DeskTransportStrip(
-                            ui = ui,
-                            state = state,
-                            style = style,
-                            onInteract = { controlTouchCount++ },
-                        )
-                    }
-                    AyanaSpectrumBar(playing = state.isPlaying, enabled = look.visualizer, height = 24.dp)
-                }
-            } else {
-                // Landscape Desk Stand (v2.2.0 overlap-free weighted stage)
-                Row(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(22.dp),
-                ) {
-                    // Left: crisp square cover matching theme craft (never stretched)
-                    Box(
-                        modifier = Modifier.fillMaxHeight().aspectRatio(1f),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        DeskThemeCover(artworkUri = state.artworkUri, playing = state.isPlaying, style = style, size = null, modifier = Modifier.fillMaxSize())
-                    }
-
-                    // Right: title/artist -> weighted lyric stage (never collides!) -> transport strip
+                } else if (!landscape) {
+                    // Portrait Desk Stand (v2.5.0 balanced centerpiece layout — prominent artwork + contextual 3-line lyric stage, zero empty void)
                     Column(
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                state.title ?: stringResource(R.string.nothing_playing),
-                                color = PText,
-                                style = tight(20.sp, FontWeight.ExtraBold),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                state.artist.orEmpty(),
-                                color = PDim,
-                                style = tight(13.5.sp, FontWeight.Medium),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                        DeskLiveClock(quality = compactQuality, compact = false, style = style)
+
+                        BoxWithConstraints(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                        ) {
+                            val coverSize = (maxHeight * 0.30f).coerceIn(112.dp, 158.dp)
+                            Column(
+                                modifier = Modifier.fillMaxSize(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                // Centerpiece Artwork + Track Info + Live Progress Hairline
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .ayanaSurface(shape = cardShape)
+                                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    DeskThemeCover(
+                                        artworkUri = state.artworkUri,
+                                        playing = state.isPlaying,
+                                        style = style,
+                                        size = coverSize,
+                                    )
+                                    AnimatedContent(
+                                        targetState = state.mediaId to (state.title to state.artist),
+                                        transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(150)) },
+                                        label = "deskTrackMeta",
+                                    ) { (_, meta) ->
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                                        ) {
+                                            Text(
+                                                meta.first ?: stringResource(R.string.nothing_playing),
+                                                color = PText,
+                                                style = tight(18.5.sp, FontWeight.ExtraBold),
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                                textAlign = TextAlign.Center,
+                                            )
+                                            if (!meta.second.isNullOrBlank()) {
+                                                Text(
+                                                    meta.second.orEmpty(),
+                                                    color = PDim,
+                                                    style = tight(13.sp, FontWeight.Medium),
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    textAlign = TextAlign.Center,
+                                                )
+                                            }
+                                        }
+                                    }
+                                    DeskProgressHairline(ui = ui, state = state)
+                                }
+
+                                // Contextual 3-line lyric stage filling the remaining balanced space
+                                DeskLyricCard(
+                                    ui = ui,
+                                    state = state,
+                                    song = song,
+                                    compact = false,
+                                    showContext = true,
+                                    cardShape = cardShape,
+                                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                                )
+                            }
                         }
 
-                        DeskLyricCard(
-                            ui = ui,
-                            state = state,
-                            song = song,
-                            compact = false,
-                            cardShape = cardShape,
+                        // Bottom spectrum + smooth auto-hiding transport controls
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            AnimatedVisibility(
+                                visible = showControls,
+                                enter = fadeIn(tween(220)) + expandVertically(expandFrom = Alignment.Bottom, animationSpec = tween(220, easing = FastOutSlowInEasing)),
+                                exit = fadeOut(tween(180)) + shrinkVertically(shrinkTowards = Alignment.Bottom, animationSpec = tween(180, easing = FastOutLinearInEasing)),
+                            ) {
+                                DeskTransportStrip(
+                                    ui = ui,
+                                    state = state,
+                                    style = style,
+                                    onInteract = { controlTouchCount++ },
+                                )
+                            }
+                            AyanaSpectrumBar(playing = state.isPlaying, enabled = look.visualizer, height = 24.dp)
+                        }
+                    }
+                } else {
+                    // Landscape Desk Stand (overlap-free weighted stage)
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Row(
                             modifier = Modifier.weight(1f).fillMaxWidth(),
-                        )
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(22.dp),
+                        ) {
+                            // Left: crisp square cover matching theme craft (never stretched)
+                            Box(
+                                modifier = Modifier.fillMaxHeight().aspectRatio(1f),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                DeskThemeCover(artworkUri = state.artworkUri, playing = state.isPlaying, style = style, size = null, modifier = Modifier.fillMaxSize())
+                            }
 
-                        DeskTransportStrip(
-                            ui = ui,
-                            state = state,
-                            style = style,
-                            onInteract = { controlTouchCount++ },
-                        )
+                            // Right: title/artist -> weighted lyric stage -> transport strip
+                            Column(
+                                modifier = Modifier.weight(1f).fillMaxHeight(),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                AnimatedContent(
+                                    targetState = state.mediaId to (state.title to state.artist),
+                                    transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(150)) },
+                                    label = "deskLandTrackMeta",
+                                ) { (_, meta) ->
+                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            meta.first ?: stringResource(R.string.nothing_playing),
+                                            color = PText,
+                                            style = tight(20.sp, FontWeight.ExtraBold),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Text(
+                                            meta.second.orEmpty(),
+                                            color = PDim,
+                                            style = tight(13.5.sp, FontWeight.Medium),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+
+                                DeskLyricCard(
+                                    ui = ui,
+                                    state = state,
+                                    song = song,
+                                    compact = false,
+                                    showContext = false,
+                                    cardShape = cardShape,
+                                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                                )
+
+                                DeskTransportStrip(
+                                    ui = ui,
+                                    state = state,
+                                    style = style,
+                                    onInteract = { controlTouchCount++ },
+                                )
+                            }
+                        }
+
+                        // Slim full-width visualizer cleanly separated from controls
+                        AyanaSpectrumBar(playing = state.isPlaying, enabled = look.visualizer, height = 22.dp)
                     }
                 }
-
-                // Slim full-width visualizer cleanly separated from controls
-                AyanaSpectrumBar(playing = state.isPlaying, enabled = look.visualizer, height = 22.dp)
             }
         }
+    }
+}
+
+/** Slim live progress hairline inside Portrait Desk Mode's track card so playback progress is always readable at a glance. */
+@Composable
+private fun DeskProgressHairline(ui: Ui, state: PlayerState) {
+    var posMs by remember(state.mediaId) { mutableLongStateOf(ui.player.positionMs()) }
+    LaunchedEffect(state.isPlaying, state.mediaId, state.durationMs) {
+        while (true) {
+            posMs = ui.player.positionMs()
+            if (!state.isPlaying) break
+            delay(450)
+        }
+    }
+    val rawFraction = if (state.durationMs > 0L) (posMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f) else 0f
+    val fraction by animateFloatAsState(rawFraction, tween(350), label = "deskProgBar")
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(3.5.dp)
+            .clip(RoundedCornerShape(999.dp))
+            .background(Ytm.npTrack),
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth(fraction.coerceAtLeast(0.01f))
+                .fillMaxHeight()
+                .clip(RoundedCornerShape(999.dp))
+                .background(Ytm.accent),
+        )
     }
 }
 
@@ -1054,9 +1233,11 @@ private fun DeskLiveClock(quality: String?, compact: Boolean, style: LookStyle) 
             delay(1000L - (nowMs % 1000L) + 16L)
         }
     }
-    val clockFmt = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
-    val dateFmt = remember { SimpleDateFormat("EEEE, d MMM", Locale.getDefault()) }
+    val locale = LocalConfiguration.current.locales[0]
+    val clockFmt = remember(locale) { SimpleDateFormat("HH:mm", locale) }
+    val dateFmt = remember(locale) { SimpleDateFormat("EEEE, d MMM", locale) }
     val numFont = ayanaNumericFont(style)
+    val chipShape = ayanaChipShape(style)
 
     if (compact) {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1073,96 +1254,149 @@ private fun DeskLiveClock(quality: String?, compact: Boolean, style: LookStyle) 
             }
         }
     } else {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 clockFmt.format(Date(nowMs)),
                 color = PText,
-                style = TextStyle(fontFamily = numFont, fontSize = 52.sp, fontWeight = FontWeight.ExtraBold, fontFeatureSettings = "tnum"),
+                style = TextStyle(fontFamily = numFont, fontSize = 46.sp, fontWeight = FontWeight.ExtraBold, fontFeatureSettings = "tnum"),
             )
-            Text(
-                listOfNotNull(dateFmt.format(Date(nowMs)), quality).joinToString(" · "),
-                color = PDim,
-                style = tight(12.5.sp, FontWeight.SemiBold).copy(fontFamily = numFont),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    dateFmt.format(Date(nowMs)),
+                    color = PDim,
+                    style = tight(12.5.sp, FontWeight.SemiBold),
+                    maxLines = 1,
+                )
+                if (quality != null) {
+                    Text(
+                        quality,
+                        color = Ytm.accentText,
+                        style = tight(10.5.sp, FontWeight.Bold).copy(fontFamily = numFont),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .clip(chipShape)
+                            .background(Ytm.accentSoft)
+                            .border(1.dp, Ytm.line2, chipShape)
+                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                    )
+                }
+            }
         }
     }
 }
 
-/** Isolated lyric card polling playback position locally (avoids recomposing parent overlay). */
+/** Isolated lyric card polling playback position locally with contextual prev/next lines and smooth glide transitions. */
 @Composable
 private fun DeskLyricCard(
     ui: Ui,
     state: PlayerState,
     song: SongLyrics?,
     compact: Boolean,
+    showContext: Boolean,
     cardShape: RoundedCornerShape,
     modifier: Modifier = Modifier,
 ) {
+    val motion = LocalMotion.current
     var posMs by remember(state.mediaId) { mutableLongStateOf(ui.player.positionMs()) }
     LaunchedEffect(state.isPlaying, state.mediaId, song) {
         while (true) {
             posMs = ui.player.positionMs()
             if (!state.isPlaying) break
-            delay(280)
+            delay(250)
         }
     }
-    val activeLine = remember(song, posMs / 250) { activeThreeLayerLine(song, posMs) }
+    val ctx = remember(song, posMs / 250) { activeThreeLayerContext(song, posMs) }
 
     Box(
         modifier = modifier
             .ayanaSurface(shape = cardShape)
-            .padding(horizontal = 18.dp, vertical = if (compact) 12.dp else 16.dp),
+            .padding(horizontal = 18.dp, vertical = if (compact) 12.dp else 14.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            if (activeLine != null) {
-                Text(
-                    activeLine.original,
-                    color = PText,
-                    style = tight(if (compact) 16.sp else 22.sp, FontWeight.ExtraBold),
-                    lineHeight = 1.28.em,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
-                )
-                activeLine.romaji?.let { rom ->
+        AnimatedContent(
+            targetState = ctx,
+            contentKey = { it?.lineIndex ?: -1 },
+            transitionSpec = {
+                if (motion.still) {
+                    fadeIn(tween(180)) togetherWith fadeOut(tween(140))
+                } else {
+                    (slideInVertically(tween(240, easing = FastOutSlowInEasing)) { it / 6 } + fadeIn(tween(240)))
+                        .togetherWith(slideOutVertically(tween(170, easing = FastOutLinearInEasing)) { -it / 6 } + fadeOut(tween(160)))
+                }
+            },
+            label = "deskLyricLine",
+        ) { snap ->
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 7.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                if (snap != null) {
+                    if (showContext && !snap.prevOriginal.isNullOrBlank()) {
+                        Text(
+                            snap.prevOriginal,
+                            color = PDim.copy(alpha = 0.42f),
+                            style = tight(12.5.sp, FontWeight.Medium),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
                     Text(
-                        rom,
-                        color = Ytm.accentText,
-                        style = tight(if (compact) 12.5.sp else 15.sp, FontWeight.SemiBold),
-                        lineHeight = 1.28.em,
-                        maxLines = 2,
+                        snap.current.original,
+                        color = PText,
+                        style = tight(if (compact) 16.sp else if (showContext) 19.5.sp else 22.sp, FontWeight.ExtraBold),
+                        lineHeight = 1.26.em,
+                        maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center,
                     )
-                }
-                activeLine.translation?.let { tr ->
+                    snap.current.romaji?.let { rom ->
+                        Text(
+                            rom,
+                            color = Ytm.accentText,
+                            style = tight(if (compact) 12.5.sp else 14.sp, FontWeight.SemiBold),
+                            lineHeight = 1.26.em,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                    snap.current.translation?.let { tr ->
+                        Text(
+                            tr,
+                            color = PDim,
+                            style = tight(if (compact) 12.sp else 13.5.sp, FontWeight.Medium),
+                            lineHeight = 1.3.em,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                    if (showContext && !snap.nextOriginal.isNullOrBlank()) {
+                        Text(
+                            snap.nextOriginal,
+                            color = PDim.copy(alpha = 0.42f),
+                            style = tight(12.5.sp, FontWeight.Medium),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                } else {
                     Text(
-                        tr,
+                        "♪ ${state.title ?: stringResource(R.string.nothing_playing)}",
                         color = PDim,
-                        style = tight(if (compact) 12.sp else 14.sp, FontWeight.Medium),
-                        lineHeight = 1.32.em,
+                        style = tight(if (compact) 13.5.sp else 15.5.sp, FontWeight.Medium),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center,
                     )
                 }
-            } else {
-                Text(
-                    "♪ ${state.title ?: stringResource(R.string.nothing_playing)}",
-                    color = PDim,
-                    style = tight(if (compact) 13.5.sp else 16.sp, FontWeight.Medium),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
-                )
             }
         }
     }

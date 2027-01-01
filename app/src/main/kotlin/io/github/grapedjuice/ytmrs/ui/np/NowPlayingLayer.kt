@@ -1,5 +1,8 @@
 package io.github.grapedjuice.ytmrs.ui.np
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.compose.foundation.layout.Column
@@ -114,15 +117,24 @@ internal fun NowPlayingLayer(
                 alpha = partsAlpha(p.value) * (1f - ui.lyr.value * 0.65f).coerceIn(0f, 1f)
             },
         )
-        val song = rememberSongLyrics(ui, queue, up = awake)
-        if (awake) LyricsAhead(song, windowWidth())
+        val song = rememberSongLyrics(ui, queue, up = awake || ui.deskStand)
+        if (awake || ui.deskStand) LyricsAhead(song, windowWidth())
         val lyr = ui.lyr
         val landscape = rememberIsLandscape()
         val look = LocalLook.current
+        val deskCoverFade by animateFloatAsState(
+            targetValue = if (ui.deskStand) 0f else 1f,
+            animationSpec = if (motion.still) tween(160) else tween(220, easing = FastOutSlowInEasing),
+            label = "npFullCoverDeskFade",
+        )
         // Only at rest: kept while it flies, the cover would be recorded again in every frame.
         val resting by remember(ui) { derivedStateOf { ui.np.value >= 1f && ui.lyr.value == 0f } }
-        if (cover != null && !landscape && !ui.deskStand) {
-            Box(Modifier.fillMaxSize().glassSource(coverUnder.takeIf { resting })) {
+        if (cover != null && !landscape && deskCoverFade > 0.01f) {
+            Box(
+                Modifier.fillMaxSize()
+                    .graphicsLayer { alpha = deskCoverFade }
+                    .glassSource(coverUnder.takeIf { resting && !ui.deskStand }),
+            ) {
                 cover()
                 if (full != null) FullCoverLiquid(full, swipe, geo, ui)
             }
@@ -259,7 +271,15 @@ internal fun NowPlayingLayer(
             GlassOver(under) { LyricsScreen(ui, state, queue, song, shown = ui.lyricsOpen && up) }
         }
         }
-        DeskStandOverlay(ui = ui, state = state, song = song)
+        DeskStandOverlay(
+            ui = ui,
+            state = state,
+            song = song,
+            modifier = Modifier.graphicsLayer {
+                translationY = geo.top
+                alpha = partsAlpha(p.value)
+            },
+        )
     }
 }
 

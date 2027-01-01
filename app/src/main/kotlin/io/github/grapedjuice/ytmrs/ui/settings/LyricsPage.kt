@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -135,11 +136,14 @@ private fun LyricsPage(model: AppModel) {
         Note(stringResource(R.string.lyrics_defaults_note))
         Group(stringResource(R.string.grp_lyrics_translation)) {
             val codes = LyricsOptions.TRANSLATE_LANGUAGES
+            val contentLang by model.contentPrefs.language.collectAsState()
+            val sysLang = LocalConfiguration.current.locales[0].toLanguageTag()
+            val activeTarget = o.effectiveTarget(contentLang, sysLang)
             Toggle(stringResource(R.string.translation), stringResource(R.string.translation_detail), o.translation) { v -> set { it.copy(translation = v) } }
             Divider()
-            NavRow(Icons.Languages, stringResource(R.string.translate_into), languageName(o.target)) {
+            NavRow(Icons.Languages, stringResource(R.string.translate_into), languageName(activeTarget)) {
                 ui.openChoice(
-                    ChoiceMenu(ui.string(R.string.translate_into), codes.map { c -> Choice(languageName(c), null, c == o.target) }) { i -> set { it.copy(translationLang = codes[i]) } },
+                    ChoiceMenu(ui.string(R.string.translate_into), codes.map { c -> Choice(languageName(c), null, c == activeTarget) }) { i -> set { it.copy(translationLang = codes[i]) } },
                 )
             }
             Divider()

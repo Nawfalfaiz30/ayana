@@ -1,5 +1,16 @@
 package io.github.grapedjuice.ytmrs.ui.np
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -275,7 +286,11 @@ private fun AmbientMixerCard(soundPrefs: SoundPrefs) {
                 Text(stringResource(R.string.ambient_title), color = Ytm.text, style = tight(14.5.sp, FontWeight.Bold))
                 Text(stringResource(R.string.ambient_subtitle), color = Ytm.dim, fontSize = 11.5.sp, lineHeight = 1.3.em)
             }
-            if (kind != AmbientKind.Off) {
+            AnimatedVisibility(
+                visible = kind != AmbientKind.Off,
+                enter = fadeIn(tween(180)) + expandHorizontally(tween(180)),
+                exit = fadeOut(tween(140)) + shrinkHorizontally(tween(140)),
+            ) {
                 Text("$level%", color = Ytm.accentText, style = tight(12.sp, FontWeight.Bold).copy(fontFamily = numFont))
             }
         }
@@ -288,19 +303,22 @@ private fun AmbientMixerCard(soundPrefs: SoundPrefs) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     for (opt in row) {
                         val active = opt == kind
+                        val bg by animateColorAsState(if (active) Ytm.accent else Ytm.surface2, tween(180), label = "soundAmbBg")
+                        val border by animateColorAsState(if (active) Ytm.accent else Ytm.line, tween(180), label = "soundAmbBorder")
+                        val fg by animateColorAsState(if (active) Ytm.onAccent else Ytm.text, tween(180), label = "soundAmbFg")
                         Box(
                             Modifier
                                 .weight(1f)
                                 .clip(chipShape)
-                                .background(if (active) Ytm.accent else Ytm.surface2)
-                                .border(1.dp, if (active) Ytm.accent else Ytm.line, chipShape)
+                                .background(bg)
+                                .border(1.dp, border, chipShape)
                                 .clickable { soundPrefs.setAmbientKind(opt) }
                                 .padding(vertical = 8.dp, horizontal = 4.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
                                 stringResource(ambientLabelRes(opt)),
-                                color = if (active) Ytm.onAccent else Ytm.text,
+                                color = fg,
                                 style = tight(11.5.sp, if (active) FontWeight.Bold else FontWeight.Medium),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -310,7 +328,11 @@ private fun AmbientMixerCard(soundPrefs: SoundPrefs) {
                 }
             }
         }
-        if (kind != AmbientKind.Off) {
+        AnimatedVisibility(
+            visible = kind != AmbientKind.Off,
+            enter = fadeIn(tween(200)) + expandVertically(tween(220, easing = FastOutSlowInEasing)),
+            exit = fadeOut(tween(150)) + shrinkVertically(tween(180, easing = FastOutLinearInEasing)),
+        ) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(stringResource(R.string.ambient_volume), color = Ytm.dim, fontSize = 11.5.sp)
@@ -362,19 +384,22 @@ private fun KaraokeControlCard(soundPrefs: SoundPrefs) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     for ((opt, res) in row) {
                         val active = opt == strength
+                        val bg by animateColorAsState(if (active) Ytm.accent else Ytm.surface2, tween(180), label = "karBg")
+                        val border by animateColorAsState(if (active) Ytm.accent else Ytm.line, tween(180), label = "karBorder")
+                        val fg by animateColorAsState(if (active) Ytm.onAccent else Ytm.text, tween(180), label = "karFg")
                         Box(
                             Modifier
                                 .weight(1f)
                                 .clip(chipShape)
-                                .background(if (active) Ytm.accent else Ytm.surface2)
-                                .border(1.dp, if (active) Ytm.accent else Ytm.line, chipShape)
+                                .background(bg)
+                                .border(1.dp, border, chipShape)
                                 .clickable { soundPrefs.setKaraoke(opt) }
                                 .padding(vertical = 8.dp, horizontal = 6.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
                                 stringResource(res),
-                                color = if (active) Ytm.onAccent else Ytm.text,
+                                color = fg,
                                 style = tight(11.sp, if (active) FontWeight.Bold else FontWeight.Medium),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -384,7 +409,11 @@ private fun KaraokeControlCard(soundPrefs: SoundPrefs) {
                 }
             }
         }
-        if (strength == KaraokeStrength.Extreme) {
+        AnimatedVisibility(
+            visible = strength == KaraokeStrength.Extreme,
+            enter = fadeIn(tween(200)) + expandVertically(tween(220, easing = FastOutSlowInEasing)),
+            exit = fadeOut(tween(150)) + shrinkVertically(tween(180, easing = FastOutLinearInEasing)),
+        ) {
             Text(
                 stringResource(R.string.karaoke_extreme_note),
                 color = Ytm.dim,

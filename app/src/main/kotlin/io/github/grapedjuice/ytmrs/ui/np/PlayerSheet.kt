@@ -7,6 +7,9 @@ import android.os.Build
 import android.view.RoundedCorner
 import android.view.View
 import androidx.annotation.RequiresApi
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -73,6 +76,7 @@ import io.github.grapedjuice.ytmrs.ui.Axis
 import io.github.grapedjuice.ytmrs.ui.CoverStage
 import io.github.grapedjuice.ytmrs.ui.CoverSwipe
 import io.github.grapedjuice.ytmrs.ui.DOCK_DROP
+import io.github.grapedjuice.ytmrs.ui.LocalMotion
 import io.github.grapedjuice.ytmrs.ui.LocalSpec
 import io.github.grapedjuice.ytmrs.ui.LookStyle
 import io.github.grapedjuice.ytmrs.ui.MiniPlayer
@@ -296,9 +300,26 @@ internal fun PlayerSheet(ui: Ui, state: PlayerState, queue: QueueView, geo: Play
             ) { MiniPlayer(state, queue, ui, geo) }
         }
         if (stage != null && full == null && !landscape) {
-            // A moving cover is a view, which would keep the swipe under it from its touches.
-            // Hide while Desk & Focus Stand is open so the cover never overlaps the fullscreen stand overlay.
-            PlacedWhile({ flying && !ui.deskStand }, Modifier.sharedTouches(Unit) {}) { stage() }
+            // Smoothly fade & soften the Now Playing cover as Desk & Focus Stand glides in/out so there is no abrupt pop.
+            val deskStill = LocalMotion.current.still
+            val deskCoverFade by animateFloatAsState(
+                targetValue = if (ui.deskStand) 0f else 1f,
+                animationSpec = if (deskStill) tween(160) else tween(220, easing = FastOutSlowInEasing),
+                label = "deskCoverFade",
+            )
+            PlacedWhile(
+                { flying && deskCoverFade > 0.01f },
+                Modifier
+                    .graphicsLayer {
+                        alpha = deskCoverFade
+                        if (!deskStill) {
+                            val sc = 0.94f + 0.06f * deskCoverFade
+                            scaleX = sc
+                            scaleY = sc
+                        }
+                    }
+                    .sharedTouches(Unit) {},
+            ) { stage() }
         }
     }
 }

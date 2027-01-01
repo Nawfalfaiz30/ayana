@@ -70,7 +70,14 @@ internal val BookmarkIcon = icon(
     "M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z",
 )
 
-private val PRESET_BOOKMARK_LABELS = listOf("Intro", "Reff 1", "Bridge", "Solo", "Reff 2", "Outro")
+private val PRESET_BOOKMARK_RES = listOf(
+    R.string.bm_preset_intro,
+    R.string.bm_preset_chorus1,
+    R.string.bm_preset_bridge,
+    R.string.bm_preset_solo,
+    R.string.bm_preset_chorus2,
+    R.string.bm_preset_outro,
+)
 
 /**
  * Compact horizontal row of saved timestamp bookmarks right below the SeekBar in Now Playing.
@@ -188,7 +195,8 @@ internal fun TrackBookmarksSheet(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            for (preset in PRESET_BOOKMARK_LABELS) {
+            for (presetRes in PRESET_BOOKMARK_RES) {
+                val preset = stringResource(presetRes)
                 val shape = RoundedCornerShape(999.dp)
                 Box(
                     Modifier

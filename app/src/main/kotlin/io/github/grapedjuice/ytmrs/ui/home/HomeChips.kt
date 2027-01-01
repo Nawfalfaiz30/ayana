@@ -1,5 +1,13 @@
 package io.github.grapedjuice.ytmrs.ui.home
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -47,21 +56,27 @@ private fun Chips(chips: List<Chip>, onPick: (String?) -> Unit) {
         items(chips) { chip ->
             if (style.isAyana) {
                 val chipShape = io.github.grapedjuice.ytmrs.ui.ayana.ayanaChipShape(style)
+                val labelColor by animateColorAsState(if (chip.selected) Ytm.accentText else Ytm.text, tween(180), label = "homeChipFg")
                 androidx.compose.foundation.layout.Row(
                     modifier = Modifier
                         .heightIn(min = 34.dp)
                         .then(with(io.github.grapedjuice.ytmrs.ui.ayana.AyanaCardBridge) { Modifier.framedSurface(chipShape, accented = chip.selected) })
                         .clickable { onPick(chip.params) }
+                        .animateContentSize(tween(180))
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    if (chip.selected) {
+                    AnimatedVisibility(
+                        visible = chip.selected,
+                        enter = fadeIn(tween(160)) + expandHorizontally(tween(160)),
+                        exit = fadeOut(tween(140)) + shrinkHorizontally(tween(140)),
+                    ) {
                         Box(Modifier.size(6.dp).clip(CircleShape).tokenBackground(Ytm.theme) { it.accent })
                     }
                     Text(
                         chip.title,
-                        color = if (chip.selected) Ytm.accentText else Ytm.text,
+                        color = labelColor,
                         fontSize = 12.5.sp,
                         fontWeight = if (chip.selected) FontWeight.ExtraBold else FontWeight.SemiBold,
                         maxLines = 1,

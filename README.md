@@ -5,15 +5,15 @@
   <p>Built in Kotlin with Jetpack Compose, Media3, an in-process 32-bit Float PCM DSP chain, and embedded QuickJS-ng.<br>Maintained by <strong>Nawfal Ulinnuha Faiz</strong> under GNU GPL-3.0.</p>
 
   <p>
-    <a href="https://github.com/Nawfalfaiz30/ayana/releases/latest"><img src="https://img.shields.io/badge/Download_APK-v2.4.0_(arm64--v8a)-0284c7?style=for-the-badge&logo=android&logoColor=white" alt="Download Ayana v2.4.0 APK"></a>
+    <a href="https://github.com/Nawfalfaiz30/ayana/releases/latest"><img src="https://img.shields.io/badge/Download_APK-v2.5.0_(arm64--v8a)-0284c7?style=for-the-badge&logo=android&logoColor=white" alt="Download Ayana v2.5.0 APK"></a>
   </p>
 
   <p>
-    <a href="https://github.com/Nawfalfaiz30/ayana/releases/tag/v2.4.0"><img src="https://img.shields.io/badge/release-v2.4.0-38bdf8?style=flat-square" alt="Release: v2.4.0"></a>
+    <a href="https://github.com/Nawfalfaiz30/ayana/releases/tag/v2.5.0"><img src="https://img.shields.io/badge/release-v2.5.0-38bdf8?style=flat-square" alt="Release: v2.5.0"></a>
     <img src="https://img.shields.io/badge/Android-8.0%2B%20(SDK%2026--37)-1e293b?style=flat-square" alt="Platform: Android 8.0 to 17">
     <img src="https://img.shields.io/badge/ABI-arm64--v8a-1e293b?style=flat-square" alt="ABI: arm64-v8a">
-    <img src="https://img.shields.io/badge/APK-6.17%20MB-0f172a?style=flat-square" alt="APK Size: 6.17 MB">
-    <img src="https://img.shields.io/badge/i18n-ID%20%26%20EN%20(1%2C914%20strings)-1e293b?style=flat-square" alt="Languages: Indonesian and English">
+    <img src="https://img.shields.io/badge/APK-6.20%20MB-0f172a?style=flat-square" alt="APK Size: 6.20 MB">
+    <img src="https://img.shields.io/badge/i18n-ID%20%26%20EN%20(1%2C943%20strings)-1e293b?style=flat-square" alt="Languages: Indonesian and English">
     <img src="https://img.shields.io/badge/license-GPL--3.0-1e293b?style=flat-square" alt="License: GPL-3.0">
   </p>
 
@@ -62,14 +62,14 @@
 
 Every screen is rendered natively in **Jetpack Compose**, audio flows directly through **Media3** with custom in-process **32-bit Float internal PCM DSP** processors, and all personal data (Recap statistics, listening heatmaps, bookmarks, personal tags, offline lyrics, and backups) stays 100% on your device.
 
-| Specification | Ayana v2.4.0 |
+| Specification | Ayana v2.5.0 |
 | --- | --- |
 | Package ID | `app.ayana.music` |
-| Version | `2.4.0` (`versionCode 20400`) |
-| Signed Release Size | `6.17 MB` (`arm64-v8a`, R8 minified, APK Signature Scheme v2) |
+| Version | `2.5.0` (`versionCode 20500`) |
+| Signed Release Size | `6.20 MB` (`arm64-v8a`, R8 minified, APK Signature Scheme v2) |
 | Android Support | Android 8.0 (`minSdk 26`) through Android 17 (`targetSdk 37`) |
 | Core Stack | Kotlin 2.5, Jetpack Compose, Media3 1.11 (`32-bit Float DSP · 16-bit PCM`), QuickJS-ng (`NDK 27.3.13750724`) |
-| UI Languages | Full Indonesian (`values-in`) and English (`1,914` validated strings, `65` plurals) |
+| UI Languages | Full Indonesian (`values-in`) and English (`1,943` validated strings, `65` plurals) |
 | Privacy & Telemetry | Zero analytics, zero ads, zero crash reporters; private upstream proxies disconnected by default |
 | License | GNU General Public License v3.0 (`GPL-3.0`) |
 
@@ -77,9 +77,9 @@ Every screen is rendered natively in **Jetpack Compose**, audio flows directly t
 
 ## Comparison with Other Android Music Players
 
-How Ayana v2.4.0 compares against mainstream and popular open-source Android music players across streaming, local audio, lyrics, DSP, study tools, and analytics:
+How Ayana v2.5.0 compares against mainstream and popular open-source Android music players across streaming, local audio, lyrics, DSP, study tools, and analytics:
 
-| Capability | **Ayana v2.4.0** | **YouTube Music (Official)** | **OuterTune / InnerTune** | **Metrolist** | **Poweramp / Oto Music** |
+| Capability | **Ayana v2.5.0** | **YouTube Music (Official)** | **OuterTune / InnerTune** | **Metrolist** | **Poweramp / Oto Music** |
 | --- | :---: | :---: | :---: | :---: | :---: |
 | **YouTube Music Streaming + Local Files in 1 App** | Yes (InnerTube + `MediaStore.Audio` FLAC/MP3/WAV) | Streaming-first (basic device files tab) | Yes (OuterTune) / Streaming only (InnerTune) | Streaming-focused | Local audio only |
 | **Background Play & Ad-Free Without Subscription** | Yes + SponsorBlock skip | Requires Premium | Yes | Yes | N/A (offline) |
@@ -93,7 +93,7 @@ How Ayana v2.4.0 compares against mainstream and popular open-source Android mus
 | **Track Timestamp Bookmarks -> 1-Tap A-B Loop** | Yes (pinned on SeekBar, included in local backup) | No | No | No | A-B loop (Poweramp) |
 | **Distinct Structural Themes (Not Just Color Swaps)** | 6 Japanese themes (custom frames, SeekBars, visualizers, frosted glass) + Circle CD cover | Dark theme only | Material You colors | Material You colors | Skins / accent themes |
 | **Casting, Android Auto & Social Integrations** | Chromecast, DLNA, FCast, Android Auto, Listen Together Jam, Last.fm, ListenBrainz, Discord RPC, Shazam | Chromecast, Android Auto | Android Auto | Android Auto, Discord RPC, Last.fm | Chromecast, Android Auto |
-| **Zero Telemetry & Compact Native APK** | Yes (`6.17 MB`) | Proprietary Google telemetry (`~60+ MB`) | Yes (`~15-25 MB`) | Yes (`~15-25 MB`) | Offline / Play Store (`~15-30 MB`) |
+| **Zero Telemetry & Compact Native APK** | Yes (`6.20 MB`) | Proprietary Google telemetry (`~60+ MB`) | Yes (`~15-25 MB`) | Yes (`~15-25 MB`) | Offline / Play Store (`~15-30 MB`) |
 
 > **Honest Trade-Offs (Where Other Players Still Shine):**
 > - **Official YouTube Music** provides Play Store automatic updates, official server-side discovery/radio algorithms, and guaranteed official DRM/account support.
@@ -220,26 +220,26 @@ Every custom audio stage runs in-process inside `:player`'s Media3 `SoundChain` 
 
 Ayana requires **Android 8.0 or later** (`minSdk 26`). Prebuilt signed releases target 64-bit ARM (`arm64-v8a`), which covers virtually all modern Android phones.
 
-### Direct Download (Latest: `v2.4.0`)
+### Direct Download (Latest: `v2.5.0`)
 
 | File | Size | Architecture / Purpose | Link |
 | --- | --- | --- | --- |
-| `ayana-2.4.0-arm64-v8a.apk` | `6.17 MB` | Android 8.0+ 64-bit ARM (recommended) | [Download APK](https://github.com/Nawfalfaiz30/ayana/releases/download/v2.4.0/ayana-2.4.0-arm64-v8a.apk) |
-| `ayana-2.4.0-arm64-v8a.apk.sha256` | `92 B` | SHA-256 verification checksum | [Download Checksum](https://github.com/Nawfalfaiz30/ayana/releases/download/v2.4.0/ayana-2.4.0-arm64-v8a.apk.sha256) |
+| `ayana-2.5.0-arm64-v8a.apk` | `6.20 MB` | Android 8.0+ 64-bit ARM (recommended) | [Download APK](https://github.com/Nawfalfaiz30/ayana/releases/download/v2.5.0/ayana-2.5.0-arm64-v8a.apk) |
+| `ayana-2.5.0-arm64-v8a.apk.sha256` | `92 B` | SHA-256 verification checksum | [Download Checksum](https://github.com/Nawfalfaiz30/ayana/releases/download/v2.5.0/ayana-2.5.0-arm64-v8a.apk.sha256) |
 | All Releases | - | Browse complete version history on GitHub | [GitHub Releases](https://github.com/Nawfalfaiz30/ayana/releases) |
 
 <details open>
 <summary><b>How to Install or Upgrade on Android</b></summary>
 
-1. Download **`ayana-2.4.0-arm64-v8a.apk`** using the direct link above or from the [Releases page](https://github.com/Nawfalfaiz30/ayana/releases/latest).
+1. Download **`ayana-2.5.0-arm64-v8a.apk`** using the direct link above or from the [Releases page](https://github.com/Nawfalfaiz30/ayana/releases/latest).
 2. *(Optional)* Verify file integrity against the published SHA-256 checksum:
    ```text
-   7d1ebcb722eb80d2620d278d9e907d3baac40502692bb341ebe5f9a7658f5320  ayana-2.4.0-arm64-v8a.apk
+   51652fd3fa00f53561b338658f4db14a15226c2501c4050f624b45109979fee2  ayana-2.5.0-arm64-v8a.apk
    ```
 3. Open the `.apk` file from your browser downloads or file manager.
 4. On first install, allow **Install unknown apps** for the browser or file manager, then tap **Install**.
 5. If Google Play Protect shows an "unrecognized developer" notice (standard for independently signed open-source APKs outside the Play Store), tap **More details > Install anyway**.
-6. **Upgrading in place:** Install directly over any earlier Ayana release (`v1.0.0` through `v2.3.0`). Because every release uses the same RSA-4096 signing key, your sign-in, downloads, Recap history, personal tags, bookmarks, and theme settings remain intact.
+6. **Upgrading in place:** Install directly over any earlier Ayana release (`v1.0.0` through `v2.4.0`). Because every release uses the same RSA-4096 signing key, your sign-in, downloads, Recap history, personal tags, bookmarks, and theme settings remain intact.
 
 </details>
 
@@ -333,7 +333,7 @@ Configure `ANDROID_HOME` or add `sdk.dir=...` to a gitignored `local.properties`
 ### Verification & Tests
 
 ```powershell
-# 1. Validate all 40 string resource files, 1,914 strings, 65 plurals, and format placeholders
+# 1. Validate all 40 string resource files, 1,943 strings, 65 plurals, and format placeholders
 python scripts/validate_strings.py
 
 # 2. Run jam, player, and app unit tests plus Android Lint
@@ -380,7 +380,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-ayana.ps1 -Abi
 ## Changelog
 
 <details>
-<summary><b>Release History (v1.0.0 to v2.4.0)</b></summary>
+<summary><b>Release History (v1.0.0 to v2.5.0)</b></summary>
+
+- **`v2.5.0` (1 Jan 2027):** Rebuilt Portrait **Desk Mode** into a balanced 3-zone layout eliminating the empty vertical void (compact clock + non-clipped `Opus · 32-bit DSP` badge pill, adaptive `112-158 dp` centerpiece cover card with live progress hairline, and a contextual 3-beat lyric stage showing dim previous line, animated active 3-layer line, and upcoming preview line); fixed missing **Romaji** when launching Desk/Focus Mode directly without opening the Lyrics screen first (`LyricsView.kt` & `NowPlayingLayer.kt`); cleaned up lyrics chips to `"Translation"`/`"Terjemahan"` and `"Original"`/`"Asli"`, strictly honoring Settings language (`LyricsOptions.effectiveTarget`) and localizing all remaining theme eyebrows, ambient names, bookmark presets, and labels; redesigned **Home's top header** for zero greeting truncation, made the **Ayana logo tappable** to open the new interactive **`AyanaBrandSheet`** (active theme/DSP telemetry, 2x3 feature shortcuts, and About Ayana / GPL-3.0 card), reshaped `StudioCommandTile` into a 2-row bento tile so `"Lanjutkan"` never clips, and removed the redundant Speed Dial `>` button beside `Shuffle`; added fluid spring/slide/fade transitions app-wide across `DeskStandOverlay` entry/exit (coordinated with Now Playing cover fade), `Desk <-> Focus` mode switch, Focus Mode Show/Hide Lyrics in both Portrait and Landscape, lyric line glides, `RecapStoryOverlay` + 5-slide transitions, `TabbedTopSongsCard`, `DayByDayArtworkChart`, `SoundSheet` DSP panels, and active chips/tiles (with full Reduce Motion support).
 
 - **`v2.4.0` (1 Jan 2027):** Complete structural UI/UX overhaul breaking away from stock music-app templates across every primary screen: added Home **Studio Command Deck** (`Resume/Shuffle`, `Focus`, `Recap`), **3 alternating asymmetric editorial shelf layouts** (`AyanaHomeEditorial.kt`: Bento Spotlight + Stacked Ranked Queue, Japanese CD Obi-Case Horizontal Rack, and Edge-to-Edge 2x2 Record Grid), 2-row Artist Studio Capsules, and unified framed Top Chart panel; replaced Search's tilted-cover gradient boxes with **Japanese Record-Store Catalog Index Cards**, compact 2-column Recently Opened command history, horizontal Artist Capsules, landscape Editorial Chart cards, and accent-framed Shazam recognition button; redesigned Library into a **3-Tile Bento Vault Grid** (`Liked`, `Local`, `Tags`) with a unified single-row Search + Sort + Import + Grid/List toolbar; sharpened the Bottom Hi-Fi Deck active rail indicator in `NavPill.kt`; rebuilt Landscape **Focus Mode** into a **zero-scroll 2-column studio** (compact horizontal Pomodoro + unclipped 3x2 6-sound Ambient Mixer beside a full-height 3-Layer Synced Lyrics pane, or equal-height 2-column studio when lyrics are hidden); and polished Portrait **Recap** with a 4-column single-line period switcher, full-width segmented `Top songs | Never skipped` bar + footer `Show all` button (fixing narrow-screen text wrapping), horizontally scrollable 30-day artwork bars, and tighter 7x24 heatmap spacing.
 - **`v2.3.0` (1 Jan 2027):** Replaced dizzy scaling/pulsing lyric animations with calm synchronized left-to-right dim-to-bright **Karaoke Sweep** highlighting plus a 1-tap **Karaoke highlight animation** ON/OFF toggle (`QuadPainter`, `LyricsOptionsSheet`, `LyricsPage`), extended Ayana's editorial `ayanaSurface` craft across Home lower shelves (`SectionTitle`, `CardItem`, `VideoCard`), Search (`CardListRow`, record-store spine `MoodTile`), and Library (editorial Kanji header, deduplicated quick-access cards, framed rows/tiles/search box, and working custom tag deletion), built a full on-device **Recap** dashboard (`RecapDetails.kt`, `AyanaRecapUi.kt`, `StatsPage.kt`) with 1-tap Home/Library/Rail access, 5-slide fullscreen interactive **Play the story** player, Top Albums 5-tile collage, interactive Day-by-Day artwork bar chart, Top Artists carousel, Top Songs / Never Skipped tabs, and 7x24 Mon-Sun listening heatmap + Insights breakdown, and resolved verified P0/P1 audit findings (fixed Media3 `DefaultAudioSink` float-output DSP bypass in `AudioChain.kt`, accepted `ayana://jam` deep links in `JamCodes.kt`, eliminated per-frame recomposition in `AyanaParticles`/`AyanaSpectrumBar`/`DeskThemeCover` + Power Save auto-pause, hardened `StandaloneAmbientPlayer` with isolated session stop tokens/AudioFocus/`ON_STOP` cleanup, switched Pomodoro to monotonic `elapsedRealtime`, added corrupt `.bak` protection to `TrackBookmarkStore`, updated `PRIVACY.md`, `AboutPage` GPL links, `settings.gradle.kts`, and GitHub workflows).

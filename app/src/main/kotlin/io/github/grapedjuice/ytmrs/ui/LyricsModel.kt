@@ -71,6 +71,19 @@ data class LyricsOptions(
     /** The language lines are translated into. */
     val target: String get() = translationLang ?: DEFAULT_TARGET
 
+    /**
+     * Resolves the effective translation target strictly following Settings:
+     * 1. Explicit Settings > Lyrics > Translate into ([translationLang]), if chosen.
+     * 2. Settings > Filters & language > Language ([preferredLang]), if supported.
+     * 3. Active device/app locale ([systemLang]), if supported.
+     * 4. [DEFAULT_TARGET] fallback.
+     */
+    fun effectiveTarget(preferredLang: String? = null, systemLang: String? = null): String =
+        translationLang
+            ?: resolveTranslateLanguage(preferredLang)
+            ?: resolveTranslateLanguage(systemLang)
+            ?: DEFAULT_TARGET
+
     val scale: Float get() = SIZES[size.coerceIn(0, SIZES.lastIndex)]
 
     companion object {
@@ -81,6 +94,21 @@ data class LyricsOptions(
         val TRANSLATE_LANGUAGES = listOf(
             "en", "es", "de", "ja", "fr", "pt", "pt-PT", "ru", "it", "nl", "pl", "uk", "tr", "ar", "he", "hi", "id", "vi", "th", "ko", "zh-CN", "zh-TW",
         )
+
+        /** Maps a YouTube/Android language tag (such as "in", "id-ID", "iw", "zh-Hans") to a supported [TRANSLATE_LANGUAGES] code. */
+        fun resolveTranslateLanguage(raw: String?): String? {
+            val trimmed = raw?.trim().orEmpty()
+            if (trimmed.isEmpty()) return null
+            val normalized = trimmed.replace('_', '-')
+            TRANSLATE_LANGUAGES.firstOrNull { it.equals(normalized, ignoreCase = true) }?.let { return it }
+            val lower = normalized.lowercase()
+            if (lower == "in" || lower.startsWith("in-")) return "id"
+            if (lower == "iw" || lower.startsWith("iw-")) return "he"
+            if (lower.startsWith("zh-hans") || lower == "zh-sg") return "zh-CN"
+            if (lower.startsWith("zh-hant") || lower == "zh-hk" || lower == "zh-mo") return "zh-TW"
+            val base = lower.substringBefore('-')
+            return TRANSLATE_LANGUAGES.firstOrNull { it.equals(base, ignoreCase = true) }
+        }
     }
 }
 

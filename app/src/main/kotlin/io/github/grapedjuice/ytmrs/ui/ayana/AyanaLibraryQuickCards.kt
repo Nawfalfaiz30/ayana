@@ -1,5 +1,7 @@
 package io.github.grapedjuice.ytmrs.ui.ayana
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,7 +76,7 @@ internal fun AyanaLibraryQuickCards(
         VaultBentoTile(
             icon = LocalFolderIcon,
             title = stringResource(R.string.lib_vault_local),
-            metric = if (localCount > 0) localCount.toString() else "FLAC",
+            metric = if (localCount > 0) localCount.toString() else stringResource(R.string.lib_vault_local_short),
             selected = activeChip == LibChip.LocalFiles,
             shape = shape,
             numFont = numFont,
@@ -83,7 +86,7 @@ internal fun AyanaLibraryQuickCards(
         VaultBentoTile(
             icon = TagIcon,
             title = stringResource(R.string.lib_vault_tags),
-            metric = if (tagCount > 0) "#$tagCount" else "Mix",
+            metric = if (tagCount > 0) "#$tagCount" else stringResource(R.string.lib_vault_mix_short),
             selected = activeChip == LibChip.Tags,
             shape = shape,
             numFont = numFont,
@@ -105,6 +108,10 @@ private fun VaultBentoTile(
     onClick: () -> Unit,
 ) {
     val iconShape = ayanaChipShape()
+    val iconBg by animateColorAsState(if (selected) Ytm.accent else Ytm.accentSoft, tween(180), label = "vaultIconBg")
+    val iconFg by animateColorAsState(if (selected) Ytm.onAccent else Ytm.accentText, tween(180), label = "vaultIconFg")
+    val metricFg by animateColorAsState(if (selected) Ytm.accentText else Ytm.dim, tween(180), label = "vaultMetricFg")
+    val titleFg by animateColorAsState(if (selected) Ytm.accentText else Ytm.text, tween(180), label = "vaultTitleFg")
     Column(
         modifier = modifier
             .ayanaSurface(shape = shape, accented = selected)
@@ -117,19 +124,19 @@ private fun VaultBentoTile(
                 Modifier
                     .size(28.dp)
                     .clip(iconShape)
-                    .background(if (selected) Ytm.accent else Ytm.accentSoft),
+                    .background(iconBg),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     icon,
                     contentDescription = null,
-                    tint = if (selected) Ytm.onAccent else Ytm.accentText,
+                    tint = iconFg,
                     modifier = Modifier.size(14.dp),
                 )
             }
             Text(
                 metric,
-                color = if (selected) Ytm.accentText else Ytm.dim,
+                color = metricFg,
                 style = tight(12.sp, FontWeight.ExtraBold).copy(fontFamily = numFont),
                 maxLines = 1,
                 softWrap = false,
@@ -137,7 +144,7 @@ private fun VaultBentoTile(
         }
         Text(
             title,
-            color = if (selected) Ytm.accentText else Ytm.text,
+            color = titleFg,
             style = tight(12.5.sp, FontWeight.ExtraBold),
             maxLines = 1,
             softWrap = false,

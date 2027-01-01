@@ -218,6 +218,60 @@ class AyanaV22ThemeAndUiTest {
         assertEquals(PlayerCover.Circle, decoded!!.playerCover)
     }
 
+    @Test
+    fun lyricsEffectiveTarget_followsSettingsPriorityAndNormalizesLocales() {
+        // Explicit Settings > Lyrics > Translate into always takes precedence
+        val explicit = LyricsOptions(translationLang = "ja")
+        assertEquals("ja", explicit.effectiveTarget(preferredLang = "id", systemLang = "in-ID"))
+
+        // When translationLang is unset, Settings > Filters & Language wins over system locale
+        val unset = LyricsOptions(translationLang = null)
+        assertEquals("id", unset.effectiveTarget(preferredLang = "id", systemLang = "en-US"))
+        assertEquals("zh-CN", unset.effectiveTarget(preferredLang = "zh-CN", systemLang = "en-US"))
+
+        // When both are unset, Android device/app locale is normalized cleanly ("in" -> "id", "iw" -> "he")
+        assertEquals("id", unset.effectiveTarget(preferredLang = "", systemLang = "in-ID"))
+        assertEquals("he", unset.effectiveTarget(preferredLang = "", systemLang = "iw-IL"))
+        assertEquals("en", unset.effectiveTarget(preferredLang = "", systemLang = "xx-YY"))
+    }
+
+    @Test
+    fun activeThreeLayerContext_returnsPrevActiveAndNextLinesWithRomajiAndTranslation() {
+        val lyrics = Lyrics(
+            lines = listOf(
+                LyricLine(startMs = 1_000, endMs = 4_000, text = "一行目", romanization = "ichi gyou me"),
+                LyricLine(
+                    startMs = 5_000,
+                    endMs = 9_000,
+                    text = "その奥にある柔らかい光",
+                    romanization = "sono oku ni aru yawarakai hikari",
+                    translations = mapOf("id" to "Cahaya lembut di dalam"),
+                ),
+                LyricLine(startMs = 10_000, endMs = 14_000, text = "次の行", romanization = "tsugi no gyou"),
+            ),
+            sync = LyricsSync.Line,
+            provider = LyricsProvider.LrclibSynced,
+        )
+        val song = SongLyrics(
+            track = Track(id = "t2", title = "VOLTAGE", artists = emptyList()),
+            load = Load.Ready(io.github.grapedjuice.ytmrs.innertube.LyricsSet(listOf(lyrics))),
+            lyrics = lyrics,
+            prefs = SongLyricsPrefs(),
+            options = LyricsOptions(romanization = true, translation = true, translationLang = "id"),
+            into = "id",
+            retry = {},
+        )
+
+        val ctx = activeThreeLayerContext(song, positionMs = 6_200L)
+        assertNotNull(ctx)
+        assertEquals(1, ctx!!.lineIndex)
+        assertEquals("一行目", ctx.prevOriginal)
+        assertEquals("その奥にある柔らかい光", ctx.current.original)
+        assertEquals("sono oku ni aru yawarakai hikari", ctx.current.romaji)
+        assertEquals("Cahaya lembut di dalam", ctx.current.translation)
+        assertEquals("次の行", ctx.nextOriginal)
+    }
+
     private fun contrastRatio(a: Color, b: Color): Double {
         val l1 = luminance(a)
         val l2 = luminance(b)

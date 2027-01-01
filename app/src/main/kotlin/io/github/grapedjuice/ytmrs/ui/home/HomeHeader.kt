@@ -104,40 +104,61 @@ private fun Header(model: AppModel) {
     val style = LocalSpec.current.style
     val look = LocalLook.current
     val refresh = stringResource(R.string.home_refresh)
+    val brandDesc = stringResource(R.string.brand_sheet_open_desc)
     val greetingRes = remember { greetingForHour(Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) }
     val greeting = stringResource(greetingRes)
+    val brandShape = RoundedCornerShape(14.dp)
 
     Row(
-        Modifier.statusBarsPadding().fillMaxWidth().heightIn(min = 56.dp).padding(start = 16.dp, end = 10.dp, top = 4.dp, bottom = 2.dp),
+        Modifier.statusBarsPadding().fillMaxWidth().heightIn(min = 58.dp).padding(start = 12.dp, end = 10.dp, top = 4.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Logo(style)
-        Spacer(Modifier.width(12.dp))
-        Column(
-            modifier = Modifier.weight(1f).semantics { customActions = listOf(CustomAccessibilityAction(refresh) { model.refreshHome() }) },
-            verticalArrangement = Arrangement.spacedBy(1.dp),
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .clip(brandShape)
+                .clickable(onClickLabel = brandDesc) {
+                    ui.openSheet { io.github.grapedjuice.ytmrs.ui.ayana.AyanaBrandSheet(ui, model, style) }
+                }
+                .padding(horizontal = 4.dp, vertical = 4.dp)
+                .semantics { customActions = listOf(CustomAccessibilityAction(refresh) { model.refreshHome() }) },
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (style.isAyana) {
-                val craft = io.github.grapedjuice.ytmrs.ui.ayana.craftOf(style)
+            Logo(style)
+            Spacer(Modifier.width(11.dp))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(1.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.app_name),
+                        color = Ytm.text,
+                        fontSize = 21.sp,
+                        fontWeight = lookWeight(FontWeight.ExtraBold),
+                        letterSpacing = lookSpacing((-0.03).em),
+                        maxLines = 1,
+                    )
+                    Icon(
+                        Icons.ChevronDown,
+                        contentDescription = null,
+                        tint = Ytm.dim,
+                        modifier = Modifier.size(15.dp),
+                    )
+                }
                 Text(
-                    "${craft.headerEyebrow} · $greeting",
+                    greeting,
                     color = Ytm.accentText,
-                    style = tight(10.5.sp, FontWeight.SemiBold, letterSpacing = 0.04.em).copy(
-                        fontFamily = io.github.grapedjuice.ytmrs.ui.ayana.ayanaNumericFont(style),
-                    ),
+                    style = tight(12.sp, FontWeight.SemiBold),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Text(
-                stringResource(R.string.app_name),
-                color = Ytm.text,
-                fontSize = 21.sp,
-                fontWeight = lookWeight(FontWeight.ExtraBold),
-                letterSpacing = lookSpacing((-0.03).em),
-                maxLines = 1,
-            )
         }
+        Spacer(Modifier.width(6.dp))
         if (style.isAyana) {
             val chipShape = io.github.grapedjuice.ytmrs.ui.ayana.ayanaChipShape(style)
             Row(
@@ -176,12 +197,12 @@ private fun greetingForHour(hour: Int): Int = when (hour) {
 /** Ayana's original character emblem in a crisp circular frame. */
 @Composable
 private fun Logo(style: LookStyle) {
-    val shape = if (style == LookStyle.Walkman) RoundedCornerShape(8.dp) else CircleShape
+    val shape = if (style == LookStyle.Walkman) RoundedCornerShape(9.dp) else CircleShape
     Box(
         Modifier
-            .size(36.dp)
+            .size(38.dp)
             .clip(shape)
-            .border(1.5.dp, if (style.isAyana) Ytm.accent.copy(alpha = 0.7f) else Ytm.line, shape),
+            .border(1.5.dp, if (style.isAyana) Ytm.accent.copy(alpha = 0.75f) else Ytm.line, shape),
     ) {
         Image(
             painterResource(R.drawable.ghost),

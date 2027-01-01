@@ -1,5 +1,7 @@
 package io.github.grapedjuice.ytmrs.ui.ayana
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -26,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -132,46 +135,51 @@ private fun StudioCommandTile(
     onClick: () -> Unit,
 ) {
     val chipShape = ayanaChipShape()
-    Row(
+    val badgeBg by animateColorAsState(if (accented) Ytm.accent else Ytm.accentSoft, tween(180), label = "cmdBadgeBg")
+    val badgeFg by animateColorAsState(if (accented) Ytm.onAccent else Ytm.accentText, tween(180), label = "cmdBadgeFg")
+    Column(
         modifier = modifier
-            .heightIn(min = 48.dp)
+            .heightIn(min = 66.dp)
             .ayanaSurface(shape = shape, accented = accented)
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(horizontal = 10.dp, vertical = 9.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp),
     ) {
-        Box(
-            Modifier
-                .size(28.dp)
-                .clip(chipShape)
-                .background(if (accented) Ytm.accent else Ytm.accentSoft),
-            contentAlignment = Alignment.Center,
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = if (accented) Ytm.onAccent else Ytm.accentText,
-                modifier = Modifier.size(14.dp),
-            )
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Box(
+                Modifier
+                    .size(26.dp)
+                    .clip(chipShape)
+                    .background(badgeBg),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = badgeFg,
+                    modifier = Modifier.size(13.dp),
+                )
+            }
             Text(
                 kanji,
                 color = Ytm.accentText,
-                style = tight(9.sp, FontWeight.ExtraBold, 0.06.em).copy(fontFamily = numFont),
+                style = tight(10.sp, FontWeight.ExtraBold, 0.06.em).copy(fontFamily = numFont),
                 maxLines = 1,
                 softWrap = false,
-            )
-            Text(
-                label,
-                color = Ytm.text,
-                style = tight(12.sp, FontWeight.ExtraBold),
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis,
             )
         }
+        Text(
+            label,
+            color = Ytm.text,
+            style = tight(12.5.sp, FontWeight.ExtraBold),
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -485,7 +493,7 @@ internal fun AyanaObiCaseShelf(
                     verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     Text(
-                        String.format(java.util.Locale.US, "DISC %02d", index + 1),
+                        stringResource(R.string.home_obi_disc_index, index + 1),
                         color = Ytm.accentText,
                         style = tight(9.5.sp, FontWeight.ExtraBold, 0.08.em).copy(fontFamily = numFont),
                         maxLines = 1,

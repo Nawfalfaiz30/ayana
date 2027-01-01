@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -135,7 +136,7 @@ fun rememberSongLyrics(ui: Ui, queue: QueueView, up: Boolean = true): SongLyrics
     var attempt by remember { mutableIntStateOf(0) }
     val again by ui.lyrics.again.collectAsState()
     val flow = remember(track.id, again) { ui.lyrics.forSong(track) }
-    val open = ui.lyricsOpen
+    val open = ui.lyricsOpen || ui.deskStand
     LaunchedEffect(flow, open, attempt, again, up) {
         if (!up) return@LaunchedEffect
         ui.lyrics.look(
@@ -154,11 +155,16 @@ fun rememberSongLyrics(ui: Ui, queue: QueueView, up: Boolean = true): SongLyrics
     val songs by ui.lyrics.songs.collectAsState()
     val options by ui.lyrics.options.collectAsState()
     val sources by ui.lyrics.sources.collectAsState()
+    val context = LocalContext.current
+    val contentLangFlow = remember(context) { runCatching { AppModel.get(context).contentPrefs.language }.getOrNull() }
+    val contentLang = contentLangFlow?.collectAsState()?.value
+    val sysLang = LocalConfiguration.current.locales[0].toLanguageTag()
+    val targetLang = options.effectiveTarget(contentLang, sysLang)
     val prefs = songs[track.id] ?: SongLyricsPrefs()
     val set = (load as? Load.Ready)?.value
     val picked = remember(set, prefs.source, sources) { set?.let { sources.choose(it, prefs.source) } }
-    val into = if (options.translation) LyricsTranslation.into(picked?.language, options.target, options.fallbackLang, options.leaveLangs) else null
-    // Lines in other scripts are only romanized by a service once the lyrics have been opened.
+    val into = if (options.translation) LyricsTranslation.into(picked?.language, targetLang, options.fallbackLang, options.leaveLangs) else null
+    // Lines in other scripts are romanized as soon as Lyrics or Desk/Focus Stand is opened.
     var opened by remember(track.id) { mutableStateOf(false) }
     if (open) opened = true
     val romanize = options.romanization && opened

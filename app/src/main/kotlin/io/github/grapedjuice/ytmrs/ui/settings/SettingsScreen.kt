@@ -54,6 +54,7 @@ import io.github.grapedjuice.ytmrs.player.AmbientKind
 import io.github.grapedjuice.ytmrs.player.AudioPipelineStatus
 import io.github.grapedjuice.ytmrs.ui.Icons
 import io.github.grapedjuice.ytmrs.ui.LocalLook
+import io.github.grapedjuice.ytmrs.ui.ayana.ambientLabelRes
 import io.github.grapedjuice.ytmrs.ui.ayana.ayanaChipShape
 import io.github.grapedjuice.ytmrs.ui.ayana.ayanaNumericFont
 import io.github.grapedjuice.ytmrs.ui.ayana.ayanaSurface
@@ -207,7 +208,7 @@ private fun AyanaSettingsDashboard(model: AppModel) {
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    craft.headerEyebrow,
+                    stringResource(craft.headerEyebrowRes),
                     color = Ytm.accentText,
                     style = tight(10.sp, FontWeight.ExtraBold).copy(fontFamily = numFont),
                     maxLines = 1,
@@ -220,10 +221,11 @@ private fun AyanaSettingsDashboard(model: AppModel) {
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                val ambientText = if (ambient != AmbientKind.Off) stringResource(ambientLabelRes(ambient)) else null
                 val dspParts = buildList {
                     if (pipeline.sampleRate > 0) add(pipeline.bitLabel)
                     if (eqOn) add("EQ")
-                    if (ambient != AmbientKind.Off) add(ambient.name)
+                    if (ambientText != null) add(ambientText)
                 }
                 val subtitle = if (dspParts.isNotEmpty()) dspParts.joinToString(" · ") else stringResource(R.string.ayana_settings_audio_ready)
                 Text(

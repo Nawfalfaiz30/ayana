@@ -1,5 +1,14 @@
 package io.github.grapedjuice.ytmrs.ui.stats
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -59,6 +68,7 @@ import io.github.grapedjuice.ytmrs.ui.EmptyPage
 import io.github.grapedjuice.ytmrs.ui.GlassHeader
 import io.github.grapedjuice.ytmrs.ui.Icons
 import io.github.grapedjuice.ytmrs.ui.LocalContentFilter
+import io.github.grapedjuice.ytmrs.ui.LocalMotion
 import io.github.grapedjuice.ytmrs.ui.LocalSpec
 import io.github.grapedjuice.ytmrs.ui.LocalUi
 import io.github.grapedjuice.ytmrs.ui.LookStyle
@@ -244,16 +254,33 @@ fun StatsPage(model: AppModel) {
 
         val st = shown?.stats
         val dt = shown?.details
-        if (showStory && st != null && dt != null) {
-            RecapStoryOverlay(
-                stats = st,
-                details = dt,
-                words = words,
-                periodLabel = periodLabel,
-                ui = ui,
-                onShareCard = { ui.openSheet { MiniRecapSheet(st, words, periodLabel, ui) } },
-                onDismiss = { showStory = false },
-            )
+        val storyMotion = LocalMotion.current
+        AnimatedVisibility(
+            visible = showStory && st != null && dt != null,
+            enter = if (storyMotion.still) {
+                fadeIn(tween(180))
+            } else {
+                fadeIn(tween(260, easing = FastOutSlowInEasing)) +
+                    scaleIn(initialScale = 0.94f, animationSpec = spring(dampingRatio = 0.88f, stiffness = 420f))
+            },
+            exit = if (storyMotion.still) {
+                fadeOut(tween(160))
+            } else {
+                fadeOut(tween(200, easing = FastOutLinearInEasing)) +
+                    scaleOut(targetScale = 0.95f, animationSpec = tween(200))
+            },
+        ) {
+            if (st != null && dt != null) {
+                RecapStoryOverlay(
+                    stats = st,
+                    details = dt,
+                    words = words,
+                    periodLabel = periodLabel,
+                    ui = ui,
+                    onShareCard = { ui.openSheet { MiniRecapSheet(st, words, periodLabel, ui) } },
+                    onDismiss = { showStory = false },
+                )
+            }
         }
     }
 }

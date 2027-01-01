@@ -49,7 +49,15 @@ private val HeadingArrow = icon("heading_arrow", "M9.5 6l6 6-6 6", width = 2.5f)
  * with the arrow after them.
  */
 @Composable
-internal fun HomeHeading(title: String, modifier: Modifier, onArrange: () -> Unit, size: TextUnit = 21.sp, side: String? = null, onOpen: () -> Unit) {
+internal fun HomeHeading(
+    title: String,
+    modifier: Modifier,
+    onArrange: () -> Unit,
+    size: TextUnit = 21.sp,
+    side: String? = null,
+    showArrow: Boolean = true,
+    onOpen: () -> Unit,
+) {
     val style = LocalSpec.current.style
     val ayana = style.isAyana
     Row(
@@ -76,21 +84,23 @@ internal fun HomeHeading(title: String, modifier: Modifier, onArrange: () -> Uni
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = ayana || side != null),
         )
         if (side == null) {
-            Spacer(Modifier.width(8.dp))
-            if (ayana) {
-                val pillShape = ayanaChipShape(style)
-                Box(
-                    Modifier
-                        .clip(pillShape)
-                        .background(Ytm.accentSoft)
-                        .border(1.dp, Ytm.line2, pillShape)
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(HeadingArrow, contentDescription = null, tint = Ytm.accentText, modifier = Modifier.size(14.dp))
+            if (showArrow) {
+                Spacer(Modifier.width(8.dp))
+                if (ayana) {
+                    val pillShape = ayanaChipShape(style)
+                    Box(
+                        Modifier
+                            .clip(pillShape)
+                            .background(Ytm.accentSoft)
+                            .border(1.dp, Ytm.line2, pillShape)
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(HeadingArrow, contentDescription = null, tint = Ytm.accentText, modifier = Modifier.size(14.dp))
+                    }
+                } else {
+                    Icon(HeadingArrow, contentDescription = null, tint = Ytm.faint, modifier = Modifier.size(18.dp))
                 }
-            } else {
-                Icon(HeadingArrow, contentDescription = null, tint = Ytm.faint, modifier = Modifier.size(18.dp))
             }
         } else {
             Text(side, color = if (ayana) Ytm.accentText else Ytm.dim, style = tight(13.sp, FontWeight.SemiBold), maxLines = 1, modifier = Modifier.padding(start = 10.dp))

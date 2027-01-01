@@ -97,9 +97,9 @@
     <string name="sleep_short">Sleep</string>
 
     <!-- v2.0.0: 3-Layer Japanese Lyrics chips -->
-    <string name="lyrics_layer_original">Kanji / Orig</string>
+    <string name="lyrics_layer_original">Original</string>
     <string name="lyrics_layer_romaji">Romaji</string>
-    <string name="lyrics_layer_translation">Translate</string>
+    <string name="lyrics_layer_translation">Translation</string>
 
     <!-- v2.0.0: Personal Tags & Instant Mix -->
     <string name="lib_tags">Tags</string>
@@ -285,4 +285,37 @@
     <string name="lib_vault_liked">Liked</string>
     <string name="lib_vault_local">Local</string>
     <string name="lib_vault_tags">Tags</string>
+
+    <!-- v2.5.0: Localized Craft Eyebrows, Brand Sheet, Bookmarks & Desk Telemetry -->
+    <string name="theme_eyebrow_aozora">青空 · Summer Edition</string>
+    <string name="theme_eyebrow_shinkai">深海 · Sonar Telemetry</string>
+    <string name="theme_eyebrow_matcha">抹茶 · Kyoto Gallery</string>
+    <string name="theme_eyebrow_yozora">夜空 · Hi-Fi Deck</string>
+    <string name="theme_eyebrow_sakura">桜硝 · Frosted Glass</string>
+    <string name="theme_eyebrow_walkman">Walkman · Disc Deck</string>
+    <string name="home_obi_disc_index">DISC %1$02d</string>
+    <string name="lib_vault_local_short">Audio</string>
+    <string name="lib_vault_mix_short">Mix</string>
+    <string name="recap_story_banner">AYANA RECAP · %1$s</string>
+    <string name="desk_audio_dsp_short">32-bit DSP</string>
+
+    <string name="bm_preset_intro">Intro</string>
+    <string name="bm_preset_chorus1">Chorus 1</string>
+    <string name="bm_preset_bridge">Bridge</string>
+    <string name="bm_preset_solo">Solo</string>
+    <string name="bm_preset_chorus2">Chorus 2</string>
+    <string name="bm_preset_outro">Outro</string>
+
+    <string name="brand_sheet_open_desc">Open Ayana features and info</string>
+    <string name="brand_sheet_subtitle">Personal native Hi-Fi music studio</string>
+    <string name="brand_sheet_features">Quick features</string>
+    <string name="brand_sheet_desk_sub">Ambient clock, Pomodoro &amp; soundscapes</string>
+    <string name="brand_sheet_recap_sub">On-device stats &amp; 5-slide story</string>
+    <string name="brand_sheet_themes_sub">Six structural Japanese themes</string>
+    <string name="brand_sheet_eq_sub">10-band EQ, 32-bit Float DSP &amp; Karaoke</string>
+    <string name="brand_sheet_lyrics_sub">Synced 3-layer lyrics &amp; Romaji</string>
+    <string name="brand_sheet_settings_sub">Audio, downloads, account &amp; backup</string>
+    <string name="brand_sheet_about_title">About Ayana</string>
+    <string name="brand_sheet_about_body">Ayana is a personal native Android music player crafted by Nawfal Ulinnuha Faiz with 32-bit Float DSP, 3-layer synced lyrics, Desk &amp; Focus studio, and 100%% on-device Recap.</string>
+    <string name="brand_sheet_open_about">Open About &amp; Licenses</string>
 </resources>

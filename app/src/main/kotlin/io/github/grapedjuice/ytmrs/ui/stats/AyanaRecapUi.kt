@@ -1,6 +1,22 @@
 package io.github.grapedjuice.ytmrs.ui.stats
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -71,6 +87,7 @@ import io.github.grapedjuice.ytmrs.player.RecapDetails
 import io.github.grapedjuice.ytmrs.player.SourceKind
 import io.github.grapedjuice.ytmrs.ui.Cover
 import io.github.grapedjuice.ytmrs.ui.Icons
+import io.github.grapedjuice.ytmrs.ui.LocalMotion
 import io.github.grapedjuice.ytmrs.ui.LocalSpec
 import io.github.grapedjuice.ytmrs.ui.PillButton
 import io.github.grapedjuice.ytmrs.ui.RowMore
@@ -111,19 +128,21 @@ internal fun AyanaRecapPeriodBar(
     ) {
         labels.forEachIndexed { i, label ->
             val active = i == selectedIndex
+            val bg by animateColorAsState(if (active) Ytm.accent else Color.Transparent, tween(200), label = "recapPeriodBg")
+            val fg by animateColorAsState(if (active) Ytm.onAccent else Ytm.dim, tween(200), label = "recapPeriodFg")
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 36.dp)
                     .clip(pillShape)
-                    .background(if (active) Ytm.accent else Color.Transparent)
+                    .background(bg)
                     .clickable(role = Role.Tab) { onSelect(i) }
                     .padding(horizontal = 4.dp, vertical = 7.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     label,
-                    color = if (active) Ytm.onAccent else Ytm.dim,
+                    color = fg,
                     style = tight(11.5.sp, if (active) FontWeight.ExtraBold else FontWeight.SemiBold),
                     maxLines = 1,
                     softWrap = false,
@@ -458,42 +477,48 @@ internal fun DayByDayArtworkChart(
             }
         }
 
-        // Floating tooltip card for tapped (or peak) day
-        if (active != null) {
-            val dayLabel = if (singleDay) {
-                words.weekdayAndDate(active.from)
-            } else {
-                words.range(active.from, active.to)
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Ytm.surface2)
-                    .border(1.dp, Ytm.accent.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
-                    .padding(horizontal = 11.dp, vertical = 9.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                if (active.topThumbs.isNotEmpty()) {
-                    Cover(active.topThumbs, 40.dp, Modifier.size(40.dp), RoundedCornerShape(8.dp))
+        // Floating tooltip card for tapped (or peak) day with smooth crossfade
+        AnimatedContent(
+            targetState = active,
+            transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(150)) },
+            label = "recapDayTooltip",
+        ) { day ->
+            if (day != null) {
+                val dayLabel = if (singleDay) {
+                    words.weekdayAndDate(day.from)
+                } else {
+                    words.range(day.from, day.to)
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(dayLabel, color = Ytm.dim, style = tight(11.5.sp, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            words.time(active.heardMs),
-                            color = Ytm.text,
-                            style = tight(15.sp, FontWeight.ExtraBold).copy(fontFamily = numFont),
-                        )
-                        active.topLabel?.let { subj ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Ytm.surface2)
+                        .border(1.dp, Ytm.accent.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+                        .padding(horizontal = 11.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    if (day.topThumbs.isNotEmpty()) {
+                        Cover(day.topThumbs, 40.dp, Modifier.size(40.dp), RoundedCornerShape(8.dp))
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(dayLabel, color = Ytm.dim, style = tight(11.5.sp, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                stringResource(R.string.recap_mostly_subject, subj),
-                                color = Ytm.accentText,
-                                style = tight(12.sp, FontWeight.Medium),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                                words.time(day.heardMs),
+                                color = Ytm.text,
+                                style = tight(15.sp, FontWeight.ExtraBold).copy(fontFamily = numFont),
                             )
+                            day.topLabel?.let { subj ->
+                                Text(
+                                    stringResource(R.string.recap_mostly_subject, subj),
+                                    color = Ytm.accentText,
+                                    style = tight(12.sp, FontWeight.Medium),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
                 }
@@ -787,18 +812,19 @@ internal fun TabbedTopSongsCard(
 ) {
     if (topSongs.isEmpty() && neverSkipped.isEmpty()) return
     val style = LocalSpec.current.style
+    val motion = LocalMotion.current
     val cardShape = ayanaCardShape(style)
     val numFont = ayanaNumericFont(style)
     var tab by remember { mutableIntStateOf(0) } // 0 = Top songs, 1 = Never skipped
-    val activeList = if (tab == 0) topSongs else neverSkipped
-    val limit = if (expanded) activeList.size else minOf(10, activeList.size)
-    val sourceTitle = stringResource(if (tab == 0) R.string.stats_top_songs else R.string.recap_never_skipped)
+    val topTitle = stringResource(R.string.stats_top_songs)
+    val neverTitle = stringResource(R.string.recap_never_skipped)
 
     Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
             .ayanaSurface(shape = cardShape)
+            .animateContentSize(animationSpec = tween(240, easing = FastOutSlowInEasing))
             .padding(top = 14.dp, bottom = 10.dp),
     ) {
         // Clean full-width 2-tab segmented switcher (never collides with "Show all" on portrait!)
@@ -815,13 +841,13 @@ internal fun TabbedTopSongsCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             RecapSegmentedTab(
-                label = stringResource(R.string.stats_top_songs),
+                label = topTitle,
                 selected = tab == 0,
                 shape = tabShape,
                 modifier = Modifier.weight(1f),
             ) { tab = 0 }
             RecapSegmentedTab(
-                label = stringResource(R.string.recap_never_skipped),
+                label = neverTitle,
                 selected = tab == 1,
                 shape = tabShape,
                 modifier = Modifier.weight(1f),
@@ -829,82 +855,101 @@ internal fun TabbedTopSongsCard(
         }
         Spacer(Modifier.height(10.dp))
 
-        if (activeList.isEmpty()) {
-            Text(
-                stringResource(R.string.recap_never_skipped_empty),
-                color = Ytm.dim,
-                fontSize = 13.sp,
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            )
-        } else {
-            for (i in 0 until limit) {
-                val r = activeList[i]
-                val isPlaying = r.item.id == playingId
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 58.dp)
-                        .clickable {
-                            ui.player.play(activeList.map { it.item }, i, PlaySource(SourceKind.Songs, sourceTitle))
-                        }
-                        .padding(start = 12.dp, end = 4.dp, top = 5.dp, bottom = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        "${i + 1}",
-                        color = if (i == 0 || isPlaying) Ytm.accentText else Ytm.dim,
-                        style = tight(13.sp, FontWeight.ExtraBold).copy(fontFamily = numFont, fontFeatureSettings = "tnum"),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.width(24.dp),
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Cover(r.item.thumbs, 44.dp, Modifier.size(44.dp), RoundedCornerShape(10.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            r.item.title,
-                            color = if (isPlaying) Ytm.accentText else Ytm.text,
-                            style = tight(14.sp, FontWeight.Bold),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        val meta = listOf(
-                            r.item.artistLine,
-                            pluralStringResource(R.plurals.plays_times, r.plays, r.plays),
-                        ).filter { it.isNotEmpty() }.joinToString(" · ")
-                        Text(meta, color = Ytm.dim, style = tight(12.sp, FontWeight.Normal), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    r.item.duration?.takeIf { it > 0 }?.let { sec ->
-                        Text(
-                            formatTime(sec * 1000L),
-                            color = Ytm.dim,
-                            style = tight(12.sp, FontWeight.Medium).copy(fontFamily = numFont, fontFeatureSettings = "tnum"),
-                            modifier = Modifier.padding(start = 8.dp),
-                        )
-                    }
-                    RowMore { ui.openMenu(r.item) }
+        AnimatedContent(
+            targetState = tab,
+            transitionSpec = {
+                if (motion.still) {
+                    fadeIn(tween(180)) togetherWith fadeOut(tween(140))
+                } else {
+                    val dir = if (targetState > initialState) 1 else -1
+                    (slideInHorizontally(tween(220, easing = FastOutSlowInEasing)) { (it * 0.08f * dir).toInt() } + fadeIn(tween(220)))
+                        .togetherWith(slideOutHorizontally(tween(160, easing = FastOutLinearInEasing)) { (-it * 0.06f * dir).toInt() } + fadeOut(tween(150)))
                 }
-            }
-            if (activeList.size > 10) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 4.dp)
-                        .minTouchTarget()
-                        .clip(tabShape)
-                        .background(Ytm.surface2)
-                        .border(1.dp, Ytm.line2, tabShape)
-                        .clickable(role = Role.Button, onClick = onToggleExpand)
-                        .padding(horizontal = 14.dp, vertical = 9.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
+            },
+            label = "recapSongsTabSwitch",
+        ) { currentTab ->
+            val activeList = if (currentTab == 0) topSongs else neverSkipped
+            val limit = if (expanded) activeList.size else minOf(10, activeList.size)
+            val sourceTitle = if (currentTab == 0) topTitle else neverTitle
+            Column(Modifier.fillMaxWidth()) {
+                if (activeList.isEmpty()) {
                     Text(
-                        stringResource(if (expanded) R.string.stats_show_less else R.string.stats_show_all),
-                        color = Ytm.accentText,
-                        style = tight(12.5.sp, FontWeight.ExtraBold),
-                        maxLines = 1,
-                        softWrap = false,
+                        stringResource(R.string.recap_never_skipped_empty),
+                        color = Ytm.dim,
+                        fontSize = 13.sp,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                     )
+                } else {
+                    for (i in 0 until limit) {
+                        val r = activeList[i]
+                        val isPlaying = r.item.id == playingId
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 58.dp)
+                                .clickable {
+                                    ui.player.play(activeList.map { it.item }, i, PlaySource(SourceKind.Songs, sourceTitle))
+                                }
+                                .padding(start = 12.dp, end = 4.dp, top = 5.dp, bottom = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                "${i + 1}",
+                                color = if (i == 0 || isPlaying) Ytm.accentText else Ytm.dim,
+                                style = tight(13.sp, FontWeight.ExtraBold).copy(fontFamily = numFont, fontFeatureSettings = "tnum"),
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.width(24.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Cover(r.item.thumbs, 44.dp, Modifier.size(44.dp), RoundedCornerShape(10.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    r.item.title,
+                                    color = if (isPlaying) Ytm.accentText else Ytm.text,
+                                    style = tight(14.sp, FontWeight.Bold),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                val meta = listOf(
+                                    r.item.artistLine,
+                                    pluralStringResource(R.plurals.plays_times, r.plays, r.plays),
+                                ).filter { it.isNotEmpty() }.joinToString(" · ")
+                                Text(meta, color = Ytm.dim, style = tight(12.sp, FontWeight.Normal), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            r.item.duration?.takeIf { it > 0 }?.let { sec ->
+                                Text(
+                                    formatTime(sec * 1000L),
+                                    color = Ytm.dim,
+                                    style = tight(12.sp, FontWeight.Medium).copy(fontFamily = numFont, fontFeatureSettings = "tnum"),
+                                    modifier = Modifier.padding(start = 8.dp),
+                                )
+                            }
+                            RowMore { ui.openMenu(r.item) }
+                        }
+                    }
+                    if (activeList.size > 10) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 4.dp)
+                                .minTouchTarget()
+                                .clip(tabShape)
+                                .background(Ytm.surface2)
+                                .border(1.dp, Ytm.line2, tabShape)
+                                .clickable(role = Role.Button, onClick = onToggleExpand)
+                                .padding(horizontal = 14.dp, vertical = 9.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                stringResource(if (expanded) R.string.stats_show_less else R.string.stats_show_all),
+                                color = Ytm.accentText,
+                                style = tight(12.5.sp, FontWeight.ExtraBold),
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -919,18 +964,20 @@ private fun RecapSegmentedTab(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
+    val bg by animateColorAsState(if (selected) Ytm.accent else Color.Transparent, tween(200), label = "recapSegBg")
+    val fg by animateColorAsState(if (selected) Ytm.onAccent else Ytm.dim, tween(200), label = "recapSegFg")
     Box(
         modifier = modifier
             .heightIn(min = 38.dp)
             .clip(shape)
-            .background(if (selected) Ytm.accent else Color.Transparent)
+            .background(bg)
             .clickable(role = Role.Tab, onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 7.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             label,
-            color = if (selected) Ytm.onAccent else Ytm.dim,
+            color = fg,
             style = tight(12.5.sp, if (selected) FontWeight.ExtraBold else FontWeight.SemiBold),
             maxLines = 1,
             softWrap = false,
@@ -974,15 +1021,21 @@ internal fun WhenYouListenCard(
                 style = tight(16.sp, FontWeight.ExtraBold),
                 modifier = Modifier.weight(1f),
             )
-            if (tappedCell >= 0) {
-                val wd = tappedCell / 24
-                val hr = tappedCell % 24
-                val cellMs = details.heatmapMs.getOrNull(wd)?.getOrNull(hr) ?: 0L
-                Text(
-                    "${words.shortWeekday(wd)} ${words.hourTick(hr)} · ${words.time(cellMs)}",
-                    color = Ytm.accentText,
-                    style = tight(11.5.sp, FontWeight.Bold).copy(fontFamily = numFont),
-                )
+            AnimatedVisibility(
+                visible = tappedCell >= 0,
+                enter = fadeIn(tween(180)),
+                exit = fadeOut(tween(140)),
+            ) {
+                if (tappedCell >= 0) {
+                    val wd = tappedCell / 24
+                    val hr = tappedCell % 24
+                    val cellMs = details.heatmapMs.getOrNull(wd)?.getOrNull(hr) ?: 0L
+                    Text(
+                        "${words.shortWeekday(wd)} ${words.hourTick(hr)} · ${words.time(cellMs)}",
+                        color = Ytm.accentText,
+                        style = tight(11.5.sp, FontWeight.Bold).copy(fontFamily = numFont),
+                    )
+                }
             }
         }
 
@@ -1234,7 +1287,7 @@ internal fun RecapStoryOverlay(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    "AYANA RECAP · ${periodLabel.uppercase()}",
+                    stringResource(R.string.recap_story_banner, periodLabel.uppercase()),
                     color = Ytm.accentText,
                     style = tight(11.5.sp, FontWeight.ExtraBold).copy(fontFamily = numFont),
                     modifier = Modifier.weight(1f),
@@ -1251,9 +1304,31 @@ internal fun RecapStoryOverlay(
                 }
             }
 
-            // Active slide body
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                when (slide) {
+            // Active slide body with smooth directional transition
+            val storyMotion = LocalMotion.current
+            AnimatedContent(
+                targetState = slide,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+                transitionSpec = {
+                    if (storyMotion.still) {
+                        fadeIn(tween(180)) togetherWith fadeOut(tween(140))
+                    } else {
+                        val dir = if (targetState >= initialState) 1 else -1
+                        (slideInHorizontally(spring(dampingRatio = 0.88f, stiffness = 400f)) { (it * 0.10f * dir).toInt() } +
+                            fadeIn(tween(260, easing = FastOutSlowInEasing)) +
+                            scaleIn(initialScale = 0.96f, animationSpec = tween(260)))
+                            .togetherWith(
+                                slideOutHorizontally(tween(190, easing = FastOutLinearInEasing)) { (-it * 0.08f * dir).toInt() } +
+                                    fadeOut(tween(170)) +
+                                    scaleOut(targetScale = 0.96f, animationSpec = tween(170)),
+                            )
+                    }
+                },
+                label = "recapStorySlide",
+            ) { currentSlide ->
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    when (currentSlide) {
                     0 -> {
                         // Slide 1: Total music time
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1432,6 +1507,7 @@ internal fun RecapStoryOverlay(
                             }
                         }
                     }
+                }
                 }
             }
 
