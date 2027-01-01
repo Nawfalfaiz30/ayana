@@ -4,6 +4,8 @@
 
     <!-- Recognizing the song around the phone; asked for the first time that is used. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Gentle tactile pulse when a Focus Mode Pomodoro session transitions phases. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Reading local audio files from device storage (on-demand when opening Local Files). -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission

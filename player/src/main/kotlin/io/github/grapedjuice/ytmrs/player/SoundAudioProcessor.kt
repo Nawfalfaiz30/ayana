@@ -64,13 +64,14 @@ class SoundAudioProcessor(private val params: SoundParams) : BaseAudioProcessor(
     override fun queueInput(inputBuffer: ByteBuffer) {
         if (!inputBuffer.hasRemaining()) return
         val c = chain ?: return
-        if (format != AudioProcessor.AudioFormat.NOT_SET) {
-            AudioSpectrum.feed(inputBuffer, format.sampleRate, format.channelCount, format.encoding == C.ENCODING_PCM_FLOAT)
-        }
         if (params.levels() != levels) turnUp(now = false)
         val out = replaceOutputBuffer(c.room(inputBuffer.remaining()))
         c.process(inputBuffer, out)
         out.flip()
+        // Post-DSP spectrum tap so EQ, Karaoke, and Ambient changes visibly respond on the spectrum bar.
+        if (format != AudioProcessor.AudioFormat.NOT_SET && out.hasRemaining()) {
+            AudioSpectrum.feed(out, format.sampleRate, format.channelCount, format.encoding == C.ENCODING_PCM_FLOAT)
+        }
     }
 
     override fun onQueueEndOfStream() {

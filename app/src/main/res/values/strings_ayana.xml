@@ -227,6 +227,8 @@
     <string name="focus_music_paused">Music paused</string>
     <string name="focus_lyrics_hidden">Hide lyrics</string>
     <string name="focus_lyrics_visible">Show lyrics</string>
+    <string name="focus_alert_break">Focus session done · time for a short break</string>
+    <string name="focus_alert_study">Break finished · ready for the next focus block</string>
 
     <string name="lyrics_loop_line">Loop line</string>
     <string name="toast_lyrics_line_loop">Looping current lyric line</string>

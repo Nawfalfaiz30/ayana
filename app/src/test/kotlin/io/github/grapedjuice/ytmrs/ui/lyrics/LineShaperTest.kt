@@ -328,4 +328,38 @@ class LineShaperTest {
         val other = shape(lyrics(LyricLine(0, 1000, "uno")), before = first)
         assertNotSame(first.lines[0].main!!.body, other.lines[0].main!!.body)
     }
+
+    @Test
+    fun syntheticSweepGivesTimedRomajiPillAndLineSyncedWords() {
+        val sweepStyle = style.copy(motion = io.github.grapedjuice.ytmrs.ui.LyricsMotion.FluidSweep, synthesizeSweep = true)
+        val wordLine = shape(
+            LyricLine(
+                1000,
+                3000,
+                "愛の花",
+                words = listOf(part(1000, 700, "愛"), part(1700, 400, "の"), part(2100, 900, "花")),
+                romanization = "ai no hana",
+            ),
+            sweepStyle,
+        )
+        val pill = wordLine.roman!!
+        assertNotNull("Romaji pill must have timed words for synchronized karaoke sweep", pill.words)
+        assertNull("Timed Romaji pill should not fall back to static text", pill.still)
+        val rWords = pill.words!!.body.rows.words
+        assertEquals(listOf("ai", "no", "hana"), rWords.map { it.text })
+        assertEquals(1.0, rWords.first().start, 0.02)
+        assertEquals(3.0, rWords.last().start + rWords.last().dur, 0.02)
+        assertTrue(rWords.all { it.dur > 0.0 })
+
+        // Line-synced song (no per-word timestamps) still gets proportional sweep durations
+        val lineSynced = shape(
+            Lyrics(listOf(LyricLine(500, 2500, "sono oku ni aru", romanization = "sono oku ni aru")), LyricsSync.Line, LyricsProvider.BetterSynced),
+            sweepStyle,
+            sync = LyricsSync.Line,
+        ).lines.single()
+        val mWords = lineSynced.main!!.body.rows.words
+        assertTrue("Line-synced words must have positive sweep duration", mWords.all { it.dur > 0.0 })
+        assertEquals(0.5, mWords.first().start, 0.02)
+        assertEquals(2.5, mWords.last().start + mWords.last().dur, 0.02)
+    }
 }

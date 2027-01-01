@@ -11,6 +11,7 @@ import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
@@ -776,20 +777,53 @@ private fun DeskStandOverlayBody(
         listOfNotNull(base, dsp).joinToString(" · ").ifEmpty { null }
     }
 
+    LaunchedEffect(context) { AyanaPomodoroStore.init(context) }
     var standMode by rememberSaveable { mutableStateOf(StandMode.Desk) }
-    var pomodoro by remember { mutableStateOf(PomodoroState()) }
+    val pomodoro by AyanaPomodoroStore.state.collectAsState()
+    val setPomodoro: (PomodoroState) -> Unit = { next -> AyanaPomodoroStore.update(context, next) }
     var focusHideLyrics by rememberSaveable { mutableStateOf(false) }
     var showControls by remember { mutableStateOf(true) }
     var controlTouchCount by remember { mutableIntStateOf(0) }
 
-    // Tick Pomodoro against monotonic SystemClock.elapsedRealtime() so doze never causes drift
-    LaunchedEffect(pomodoro.running) {
-        if (pomodoro.running && pomodoro.endElapsedMs == null) {
-            pomodoro = pomodoro.syncNow(SystemClock.elapsedRealtime())
+    // Subtle OLED pixel-shift (±3 dp every 60s) to protect AMOLED screens during long Desk/Focus sessions
+    var oledStep by remember { mutableIntStateOf(0) }
+    LaunchedEffect(ui.deskStand, motion.still) {
+        if (!ui.deskStand || motion.still) {
+            oledStep = 0
+            return@LaunchedEffect
         }
-        while (pomodoro.running) {
+        while (true) {
+            delay(60_000L)
+            oledStep = (oledStep + 1) % OLED_SHIFT_DP.size
+        }
+    }
+    val targetOled = if (motion.still) 0f to 0f else OLED_SHIFT_DP[oledStep]
+    val oledX by animateDpAsState(targetOled.first.dp, tween(1800, easing = FastOutSlowInEasing), label = "oledShiftX")
+    val oledY by animateDpAsState(targetOled.second.dp, tween(1800, easing = FastOutSlowInEasing), label = "oledShiftY")
+
+    // Tick Pomodoro against monotonic SystemClock.elapsedRealtime() so doze never causes drift,
+    // persisting across overlay close and notifying cleanly on phase transition.
+    LaunchedEffect(pomodoro.running) {
+        var cur = AyanaPomodoroStore.state.value
+        if (cur.running && cur.endElapsedMs == null) {
+            cur = cur.syncNow(SystemClock.elapsedRealtime())
+            AyanaPomodoroStore.update(context, cur)
+        }
+        while (AyanaPomodoroStore.state.value.running) {
             delay(500)
-            pomodoro = pomodoro.syncNow(SystemClock.elapsedRealtime())
+            val prev = AyanaPomodoroStore.state.value
+            val next = prev.syncNow(SystemClock.elapsedRealtime())
+            if (next != prev) {
+                AyanaPomodoroStore.update(context, next)
+                if (next.phase != prev.phase) {
+                    notifyPomodoroPhaseEnd(context)
+                    ui.toast(
+                        ui.string(
+                            if (next.phase == PomodoroPhase.Break) R.string.focus_alert_break else R.string.focus_alert_study,
+                        ),
+                    )
+                }
+            }
         }
     }
 
@@ -850,6 +884,10 @@ private fun DeskStandOverlayBody(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .graphicsLayer {
+                    translationX = oledX.toPx()
+                    translationY = oledY.toPx()
+                }
                 .statusBarsPadding()
                 .padding(start = sidePad, end = sidePad, top = 12.dp, bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding().coerceAtLeast(14.dp)),
             verticalArrangement = Arrangement.spacedBy(if (landscape) 12.dp else 12.dp),
@@ -952,7 +990,7 @@ private fun DeskStandOverlayBody(
                     if (landscape) {
                         FocusStandBody(
                             pomodoro = pomodoro,
-                            onPomodoro = { pomodoro = it },
+                            onPomodoro = setPomodoro,
                             soundPrefs = services.soundPrefs,
                             state = state,
                             ui = ui,
@@ -984,7 +1022,7 @@ private fun DeskStandOverlayBody(
                                 DeskLiveClock(quality = compactQuality, compact = true, style = style)
                                 FocusStandBody(
                                     pomodoro = pomodoro,
-                                    onPomodoro = { pomodoro = it },
+                                    onPomodoro = setPomodoro,
                                     soundPrefs = services.soundPrefs,
                                     state = state,
                                     ui = ui,
@@ -1513,3 +1551,15 @@ private fun DeskThemeCover(
         }
     }
 }
+
+/** 8-point subtle ±3 dp pixel-shift ring cycled every 60s in Desk & Focus Mode for AMOLED burn-in safety. */
+private val OLED_SHIFT_DP = listOf(
+    0f to 0f,
+    2f to 0f,
+    3f to 2f,
+    1f to 3f,
+    -2f to 2f,
+    -3f to 0f,
+    -2f to -2f,
+    1f to -3f,
+)

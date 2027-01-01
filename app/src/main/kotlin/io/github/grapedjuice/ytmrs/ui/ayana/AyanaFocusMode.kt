@@ -3,7 +3,19 @@ package io.github.grapedjuice.ytmrs.ui.ayana
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.media.AudioManager
+import android.media.ToneGenerator
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
+import androidx.core.content.edit
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -194,6 +206,134 @@ internal data class PomodoroState(
                 remainingSec = preset.focusMin * 60,
             )
         }
+    }
+}
+
+/**
+ * Process-wide persistent holder for Focus Mode Pomodoro state so closing Desk/Focus Stand
+ * or rotating the device never loses an active countdown or completed session count.
+ */
+internal object AyanaPomodoroStore {
+    private const val PREFS = "ayana_pomodoro"
+    private const val KEY_PRESET = "preset"
+    private const val KEY_PHASE = "phase"
+    private const val KEY_REMAINING = "remaining_sec"
+    private const val KEY_COMPLETED = "completed_sessions"
+    private const val KEY_RUNNING = "running"
+    private const val KEY_END_WALL = "end_wall_ms"
+
+    private val _state = MutableStateFlow(PomodoroState())
+    val state: StateFlow<PomodoroState> = _state.asStateFlow()
+
+    @Volatile private var loaded = false
+
+    fun init(context: Context, nowElapsedMs: Long = SystemClock.elapsedRealtime(), nowWallMs: Long = System.currentTimeMillis()) {
+        if (loaded) return
+        synchronized(this) {
+            if (loaded) return
+            val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val preset = PomodoroPreset.entries.getOrElse(prefs.getInt(KEY_PRESET, 0)) { PomodoroPreset.Classic }
+            val phase = PomodoroPhase.entries.getOrElse(prefs.getInt(KEY_PHASE, 0)) { PomodoroPhase.Focus }
+            val defaultSec = (if (phase == PomodoroPhase.Focus) preset.focusMin else preset.breakMin) * 60
+            val savedRem = prefs.getInt(KEY_REMAINING, defaultSec).coerceIn(1, defaultSec)
+            val completed = prefs.getInt(KEY_COMPLETED, 0).coerceAtLeast(0)
+            val wasRunning = prefs.getBoolean(KEY_RUNNING, false)
+            val endWall = prefs.getLong(KEY_END_WALL, 0L)
+
+            val restored = if (wasRunning && endWall > 0L) {
+                val leftMs = endWall - nowWallMs
+                if (leftMs > 0L) {
+                    val leftSec = ((leftMs + 999L) / 1000L).toInt().coerceIn(1, defaultSec)
+                    PomodoroState(
+                        preset = preset,
+                        phase = phase,
+                        remainingSec = leftSec,
+                        running = true,
+                        completedSessions = completed,
+                        endElapsedMs = nowElapsedMs + leftMs,
+                    )
+                } else {
+                    // Phase finished while app was closed: advance cleanly and pause ready for the next block.
+                    val nextPhase = if (phase == PomodoroPhase.Focus) PomodoroPhase.Break else PomodoroPhase.Focus
+                    val nextSec = (if (nextPhase == PomodoroPhase.Focus) preset.focusMin else preset.breakMin) * 60
+                    PomodoroState(
+                        preset = preset,
+                        phase = nextPhase,
+                        remainingSec = nextSec,
+                        running = false,
+                        completedSessions = if (phase == PomodoroPhase.Focus) completed + 1 else completed,
+                        endElapsedMs = null,
+                    )
+                }
+            } else {
+                PomodoroState(
+                    preset = preset,
+                    phase = phase,
+                    remainingSec = savedRem,
+                    running = false,
+                    completedSessions = completed,
+                    endElapsedMs = null,
+                )
+            }
+            _state.value = restored
+            loaded = true
+        }
+    }
+
+    fun update(context: Context, next: PomodoroState, nowWallMs: Long = System.currentTimeMillis()) {
+        loaded = true
+        _state.value = next
+        val endWall = if (next.running) nowWallMs + next.remainingSec * 1000L else 0L
+        try {
+            context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit {
+                putInt(KEY_PRESET, next.preset.ordinal)
+                putInt(KEY_PHASE, next.phase.ordinal)
+                putInt(KEY_REMAINING, next.remainingSec)
+                putInt(KEY_COMPLETED, next.completedSessions)
+                putBoolean(KEY_RUNNING, next.running)
+                putLong(KEY_END_WALL, endWall)
+            }
+        } catch (_: Throwable) {
+        }
+    }
+
+    internal fun resetForTest() {
+        loaded = false
+        _state.value = PomodoroState()
+    }
+}
+
+/** Gentle tactile double-pulse + soft chime (respecting silent/vibrate ringer mode) when a Pomodoro phase ends. */
+internal fun notifyPomodoroPhaseEnd(context: Context) {
+    val app = context.applicationContext
+    try {
+        val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            app.getSystemService(VibratorManager::class.java)?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            app.getSystemService(Vibrator::class.java)
+        }
+        if (vibrator?.hasVibrator() == true) {
+            vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0L, 65L, 85L, 105L), intArrayOf(0, 140, 0, 200), -1))
+        }
+    } catch (_: Throwable) {
+    }
+    try {
+        val am = app.getSystemService(AudioManager::class.java)
+        if (am != null && am.ringerMode == AudioManager.RINGER_MODE_NORMAL) {
+            val tone = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 42)
+            tone.startTone(ToneGenerator.TONE_PROP_ACK, 180)
+            Handler(Looper.getMainLooper()).postDelayed(
+                {
+                    try {
+                        tone.release()
+                    } catch (_: Throwable) {
+                    }
+                },
+                320L,
+            )
+        }
+    } catch (_: Throwable) {
     }
 }
 

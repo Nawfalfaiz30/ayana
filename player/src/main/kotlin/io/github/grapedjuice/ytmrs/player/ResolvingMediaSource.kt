@@ -42,8 +42,10 @@ import io.github.grapedjuice.ytmrs.innertube.Resolved
 import io.github.grapedjuice.ytmrs.innertube.Unavailable
 import io.github.grapedjuice.ytmrs.innertube.Want
 import io.github.grapedjuice.ytmrs.player.local.LocalAudioIds
+import io.github.grapedjuice.ytmrs.player.local.LocalReplayGain
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -102,6 +104,16 @@ class ResolvingMediaSource(
         LocalAudioIds.contentUri(videoId)?.let { uri ->
             services.loudness.remove(videoId)
             services.onLoudness?.invoke(videoId)
+            // Read ReplayGain / R128 loudness tags asynchronously so local FLAC/MP3/Opus files match streaming level.
+            scope.launch(Dispatchers.IO) {
+                val db = LocalReplayGain.readLoudnessDb(services.appContext, uri)
+                if (db != null) {
+                    services.loudness[videoId] = db
+                    handler.post {
+                        if (gen == generation) services.onLoudness?.invoke(videoId)
+                    }
+                }
+            }
             val c = ProgressiveMediaSource.Factory(DefaultDataSource.Factory(services.appContext), DefaultExtractorsFactory())
                 .setLoadErrorHandlingPolicy(loadErrorPolicy)
                 .createMediaSource(item.buildUpon().setUri(uri).build())

@@ -52,10 +52,20 @@ internal fun AyanaSpectrumBar(
     } else {
         null
     }
-    // Peak-hold memory and reusable Path buffers (zero allocations during draw)
+    // Peak-hold memory, reusable Path buffers, and cached Brushes (zero allocations per Canvas draw frame)
     val peakHold = remember { FloatArray(AudioSpectrum.BAND_COUNT) { 0.08f } }
     val linePath = remember { Path() }
     val fillPath = remember { Path() }
+    val activeAlpha = if (playing) 0.94f else 0.42f
+    val horizontalBrush = remember(accent, secondary) {
+        Brush.horizontalGradient(listOf(accent, secondary, accent))
+    }
+    val waveFillBrush = remember(accent, activeAlpha) {
+        Brush.verticalGradient(listOf(accent.copy(alpha = 0.34f * activeAlpha), Color.Transparent))
+    }
+    val softBloomBrush = remember(secondary, accent) {
+        Brush.verticalGradient(listOf(secondary, accent))
+    }
 
     Canvas(modifier.fillMaxWidth().height(height)) {
         val liveBands = bandsState?.value ?: IdleBands
@@ -63,7 +73,6 @@ internal fun AyanaSpectrumBar(
         val w = size.width
         val h = size.height
         if (w <= 0f || h <= 0f) return@Canvas
-        val activeAlpha = if (playing) 0.94f else 0.42f
 
         when (visStyle) {
             VisualizerStyle.WaveRibbon -> {
@@ -93,11 +102,11 @@ internal fun AyanaSpectrumBar(
                 fillPath.close()
                 drawPath(
                     path = fillPath,
-                    brush = Brush.verticalGradient(listOf(accent.copy(alpha = 0.34f * activeAlpha), Color.Transparent)),
+                    brush = waveFillBrush,
                 )
                 drawPath(
                     path = linePath,
-                    brush = Brush.horizontalGradient(listOf(accent, secondary, accent)),
+                    brush = horizontalBrush,
                     style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round),
                     alpha = activeAlpha,
                 )
@@ -111,13 +120,12 @@ internal fun AyanaSpectrumBar(
                 val stride = (w - barW) / (count - 1).coerceAtLeast(1)
                 val midY = h / 2f
                 drawLine(track.copy(alpha = 0.32f), Offset(0f, midY), Offset(w, midY), 1.dp.toPx())
-                val brush = Brush.horizontalGradient(listOf(accent, secondary, accent))
                 for (i in 0 until count) {
                     val e = if (playing && !motion.still) liveBands.getOrElse(i) { 0f }.coerceIn(0.08f, 1f) else 0.10f
                     val halfH = (2.dp.toPx() + (midY - 2.dp.toPx()) * e).coerceAtLeast(2.dp.toPx())
                     val x = i * stride
                     drawRoundRect(
-                        brush = brush,
+                        brush = horizontalBrush,
                         topLeft = Offset(x, midY - halfH),
                         size = Size(barW, halfH * 2f),
                         cornerRadius = CornerRadius(1.5.dp.toPx()),
@@ -132,7 +140,6 @@ internal fun AyanaSpectrumBar(
                 val gap = 4.dp.toPx()
                 val dotW = ((w - gap * (count - 1)) / count).coerceIn(3.dp.toPx(), maxW)
                 val stride = (w - dotW) / (count - 1).coerceAtLeast(1)
-                val brush = Brush.horizontalGradient(listOf(accent, secondary, accent))
                 for (i in 0 until count) {
                     val e = if (playing && !motion.still) liveBands.getOrElse(i) { 0f }.coerceIn(0.08f, 1f) else 0.10f
                     val x = i * stride
@@ -145,7 +152,7 @@ internal fun AyanaSpectrumBar(
                         cornerRadius = CornerRadius(dotW / 2f),
                     )
                     drawRoundRect(
-                        brush = brush,
+                        brush = horizontalBrush,
                         topLeft = Offset(x, top),
                         size = Size(dotW, dotH),
                         cornerRadius = CornerRadius(dotW / 2f),
@@ -192,7 +199,6 @@ internal fun AyanaSpectrumBar(
                 val gap = 3.5.dp.toPx()
                 val barW = ((w - gap * (count - 1)) / count).coerceIn(2.5.dp.toPx(), maxBarW)
                 val stride = (w - barW) / (count - 1).coerceAtLeast(1)
-                val brush = Brush.verticalGradient(listOf(secondary, accent))
                 for (i in 0 until count) {
                     val e = if (playing && !motion.still) liveBands.getOrElse(i) { 0f }.coerceIn(0.08f, 1f) else 0.12f
                     val barH = (3.dp.toPx() + (h - 3.dp.toPx()) * e).coerceIn(3.dp.toPx(), h)
@@ -206,7 +212,7 @@ internal fun AyanaSpectrumBar(
                         cornerRadius = CornerRadius((barW + 3.dp.toPx()) / 2f),
                     )
                     drawRoundRect(
-                        brush = brush,
+                        brush = softBloomBrush,
                         topLeft = Offset(x, y),
                         size = Size(barW, barH),
                         cornerRadius = CornerRadius(barW / 2f),

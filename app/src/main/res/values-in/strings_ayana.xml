@@ -227,6 +227,8 @@
     <string name="focus_music_paused">Musik dijeda</string>
     <string name="focus_lyrics_hidden">Sembunyikan lirik</string>
     <string name="focus_lyrics_visible">Tampilkan lirik</string>
+    <string name="focus_alert_break">Sesi fokus selesai · waktunya istirahat singkat</string>
+    <string name="focus_alert_study">Istirahat selesai · lanjut ke sesi fokus berikutnya</string>
 
     <string name="lyrics_loop_line">Ulangi baris</string>
     <string name="toast_lyrics_line_loop">Mengulang baris lirik saat ini</string>

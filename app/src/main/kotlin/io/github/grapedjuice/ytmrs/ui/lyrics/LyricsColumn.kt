@@ -168,9 +168,9 @@ private fun ColumnLine(
         onHold = if (onHold == null || line.time.instrumental) null else ({ onHold(i) }),
         modifier = Modifier.graphicsLayer {
             translationY = stage.offset(i)
-            val classicScale = style.motion == LyricsMotion.SpringDepth || style.motion == LyricsMotion.Glide || style.motion == LyricsMotion.Spring
+            val lineFocusScale = style.motion != LyricsMotion.Fade && style.motion != LyricsMotion.TelemetrySnap
             val size = when {
-                !style.moves || !classicScale -> 1f
+                !style.moves || !lineFocusScale -> 1f
                 picked != null -> mix(LyricShare.REST_SCALE, 1f, mark.value)
                 else -> stage.scale(i)
             }

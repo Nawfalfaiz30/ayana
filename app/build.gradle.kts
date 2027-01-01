@@ -14,7 +14,7 @@ plugins {
 }
 
 // Ayana's own version (fork of grapedjuice/aeri-mobile).
-val appVersion = "2.5.0"
+val appVersion = "2.6.0"
 
 // Keep the default release small, but allow a separate APK for 32-bit ARM phones.
 val releaseAbi = providers.gradleProperty("aeriAbi").orElse("arm64-v8a").get()
@@ -245,6 +245,10 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+
+    composeCompiler {
+        stabilityConfigurationFiles.add(layout.projectDirectory.file("compose_compiler_config.conf"))
     }
 
     // Only the languages the app is in: the libraries' strings in others are left out.

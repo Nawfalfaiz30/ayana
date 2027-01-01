@@ -376,6 +376,8 @@ internal data class LyricsStyle(
     val lite: Boolean = false,
     /** Effective animation preset resolved from user preference or active theme craft. */
     val motion: LyricsMotion = LyricsMotion.SpringDepth,
+    /** Synthesizes proportional left-to-right karaoke sweep timings for Romaji pills and line-synced lines. */
+    val synthesizeSweep: Boolean = false,
 ) {
     /** The height of a row of the line's own text. */
     val row: Float get() = em * LyricEm.ROW

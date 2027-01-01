@@ -59,9 +59,9 @@ class SoundChain(params: SoundParams, rate: Int, private val channels: Int, priv
     private val limiter = Limiter(rate, channels)
     private val frame = FloatArray(channels)
     private val frameSize = channels * (if (float) 4 else 2)
-    // TPDF dither RNG state for clean 16-bit fallback quantization when float output isn't negotiated.
+    // Per-channel HP-TPDF dither state for clean 16-bit fallback quantization without L/R cross-correlation.
     private var ditherRng = 0x6D2B79F5
-    private var lastDither = 0f
+    private val lastDither = FloatArray(channels.coerceAtLeast(1))
 
     /** What the song is turned up by, and what it is gliding to. */
     private var level = 1f
@@ -95,7 +95,11 @@ class SoundChain(params: SoundParams, rate: Int, private val channels: Int, priv
     }
 
     /** The music jumped somewhere else: what is held back is not heard. The effects ring on. */
-    fun jump() = limiter.drop()
+    fun jump() {
+        limiter.drop()
+        karaoke.reset()
+        lastDither.fill(0f)
+    }
 
     /** The frame through each effect that is on. True when it may be past full scale now. */
     private fun effects(): Boolean {
@@ -134,21 +138,21 @@ class SoundChain(params: SoundParams, rate: Int, private val channels: Int, priv
         for (c in 0 until channels) {
             val s = frame[c]
             // Digital silence and idle passthrough stay bit-clean (zero noise floor on silence).
-            val dither = if (idle || kotlin.math.abs(s) < 1e-6f) 0f else nextTpdf()
+            val dither = if (idle || kotlin.math.abs(s) < 1e-6f) 0f else nextTpdf(c)
             Pcm.put(output, s, false, dither)
         }
     }
 
-    /** Triangular PDF dither in [-1, 1] LSB to keep 16-bit fallback quantization free of harmonic distortion. */
-    private fun nextTpdf(): Float {
+    /** Per-channel high-pass Triangular PDF dither in [-1, 1] LSB keeping L/R quantization noise decorrelated. */
+    private fun nextTpdf(channel: Int): Float {
         var x = ditherRng
         x = x xor (x shl 13)
         x = x xor (x ushr 17)
         x = x xor (x shl 5)
         ditherRng = x
         val r = (x ushr 8) * (1f / 16777216f) - 0.5f
-        val tri = r - lastDither
-        lastDither = r
+        val tri = r - lastDither[channel]
+        lastDither[channel] = r
         return tri
     }
 

@@ -29,6 +29,7 @@ import androidx.media3.datasource.DataSourceBitmapLoader
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.CacheBitmapLoader
@@ -307,8 +308,14 @@ class PlaybackService : MediaLibraryService() {
             .setUsage(C.USAGE_MEDIA)
             .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
             .build()
+        val loadControl = DefaultLoadControl.Builder()
+            // Audio-tuned buffer: fast startup (1s), compact RAM ceiling (60s), 30s back-buffer for instant -10s rewind & line loop.
+            .setBufferDurationsMs(15_000, 60_000, 1_000, 2_000)
+            .setBackBuffer(30_000, true)
+            .build()
         return ExoPlayer.Builder(this, AudioChain.renderers(this, services))
             .setAudioAttributes(attributes, handleAudioFocus)
+            .setLoadControl(loadControl)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             // With it on, the position the player tells can be up to 0.2 s old, so lyrics lag and jump.

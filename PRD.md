@@ -1,11 +1,11 @@
 # Product Requirements Document (PRD): Ayana
 
 > [!IMPORTANT]
-> **Status:** Aktif - Implementasi v2.4.0
+> **Status:** Aktif - Implementasi v2.6.0
 > **Pemilik Produk:** Nawfal Ulinnuha Faiz
 > **Tanggal:** 1 Januari 2027
 > **Direktori Proyek:** `C:\Ayana` (branch aktif `ayana`, remote `upstream` ke `grapedjuice/aeri-mobile`)
-> **Basis Kode Upstream:** `grapedjuice/aeri-mobile` branch `main`, commit `cf153c7` (pasca tag `v0.0.3`, GNU GPL v3.0)
+> **Basis Kode Upstream:** `grapedjuice/aeri-mobile` branch `main`, commit `c9fc974` (pasca tag `v0.0.3`, GNU GPL v3.0)
 > **Target Perangkat Utama:** Android 8.0+ (`minSdk 26`, `targetSdk 37`), prioritas harian **Poco X7 Pro** (`arm64-v8a`)
 
 ---
@@ -439,3 +439,29 @@ Setiap rilis Ayana wajib melewati seluruh gerbang verifikasi berikut sebelum dis
 - **Animasi Transisi Mulus di Seluruh Aplikasi (`AyanaLandscape.kt`, `AyanaFocusMode.kt`, `PlayerSheet.kt`, `NowPlayingLayer.kt`, `StatsPage.kt`, `AyanaRecapUi.kt`, `SoundSheet.kt`, `HomeChips.kt`, `AyanaLibraryQuickCards.kt`, `AyanaLyricsBar.kt`):**
   - `DeskStandOverlay` kini memakai `AnimatedVisibility` (fade + scale + slide vertikal dengan spring halus, selaras dengan `deskCoverFade` pada `PlayerSheet`/`NowPlayingLayer` dan menghormati Reduce Motion), transisi terarah `AnimatedContent` antar tab `Meja <-> Fokus`, animasi mulus tampil/sembunyi lirik pada Mode Fokus potret (`expandVertically`/`shrinkVertically` + scale + fade) dan lanskap (`AnimatedContent` geser horizontal + scale + fade), animasi luncur antar baris lirik `DeskLyricCard`, serta animasi ekspansi/warna mulus pada `RecapStoryOverlay`, `TabbedTopSongsCard`, `DayByDayArtworkChart`, `WhenYouListenCard`, `SoundSheet`, `AmbientMixer`, `KaraokeControlCard`, dan chip interaktif.
 - **Rilis Terverifikasi (`v2.5.0`):** `rilis/ayana-2.5.0-arm64-v8a.apk` (6,20 MB, `versionCode 20500`, `SHA-256 51652fd3fa00f53561b338658f4db14a15226c2501c4050f624b45109979fee2`, signed keystore Ayana `CN=Ayana, O=Nawfal Ulinnuha Faiz, C=ID`, lulus `validate_strings.py` 1.943 string & 65 plural 0 error, `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:lintVitalRelease`, `aapt2`, dan `apksigner`).
+
+---
+
+### Fase 10: Kualitas Inti DSP, Animasi Lirik Referensi, Gabungan Upstream `c9fc974`, Pomodoro Persisten, Proteksi AMOLED & ReplayGain Lokal (`v2.6.0`, Selesai 1 Januari 2027)
+
+- **Gabungan Bersih 4 Commit Upstream (`cf153c7 -> c9fc974`):**
+  - Menarik pemilih bahasa aplikasi langsung di **Setelan > Filter dan bahasa > Bahasa aplikasi** (`#132`, dengan pemetaan BCP 47 `values-in -> id`), fitur ekspor/bagikan log diagnostik lokal maksimal 512 KB di **Setelan > Tentang** (`#126`, disensor dari alamat web, token masuk, dan nama pengguna), perbaikan jangkauan daftar akhir `Up next` pada setengah tinggi (`#113`), serta fade sampul layar penuh mulus tanpa batas garis (`#124`), lengkap dengan terjemahan Bahasa Indonesia penuh (`1.955` string, `65` plural, 0 error).
+- **Animasi Lirik Referensi (`LineShaper.kt`, `LyricsPrepare.kt`, `LyricsModels.kt`, `LyricsColumn.kt`, `LyricsLine.kt`, `LineShaperTest.kt`):**
+  - Mengaktifkan sapuan karaoke putih berkilau kiri-ke-kanan secara sinkron pada baris utama **sekaligus di dalam pil Romaji** (`synthesizeSweep` mendistribusikan waktu proporsional via `LyricsTranslation.spread()` ketika `line.romanWords` kosong pada romanisasi mesin).
+  - Mengaktifkan halo cahaya putih lembut (`glows = true`) pada seluruh mode sapuan aktif (`FluidSweep`, `SoftBloom`, `CinemaSpotlight`, `TelemetrySnap`, `SpringDepth`) sembari tetap mati total pada mode `Fade` (sakelar animasi OFF).
+  - Menambahkan fokus skala seluruh baris yang halus (`0,95 -> 1,00`) tanpa getar per huruf, mencerahkan terjemahan baris aktif secara dinamis, serta menambahkan sapuan halus hingga `4,2 dtk` untuk lirik `LyricsSync.Line` agar jeda antarbaris tetap tidur 0% CPU.
+- **Perbaikan 4 Bug Nyata DSP & Visualizer + Uji Sinyal (`KaraokeFilter.kt`, `AmbientMixer.kt`, `SoundChain.kt`, `AudioSpectrum.kt`, `SoundAudioProcessor.kt`, `AyanaSpectrumBar.kt`, `KaraokeFilterTest.kt`, `AmbientMixerTest.kt`, `AudioSpectrumTest.kt`, `SoundChainTest.kt`):**
+  - **`KaraokeFilter.kt`:** menambahkan kompensasi fase all-pass orde-2 pada pita `low` di `fHi`, menambahkan filter pembanding sefase `coreSide`/`wideSide` pada kanal Side (`attenuation = 0.0`) agar instrumen kiri di sekitar `230 Hz` dan `4,4 kHz` tidak bocor/berpindah ke kanan, serta menambahkan transisi dry/wet mulus bebas klik saat toggle ON/OFF.
+  - **`AmbientMixer.kt`:** memisahkan akumulator fase LFO kanal kanan (`lfoPhaseR`, `cafePhaseR`) guna menghilangkan lompatan volume berkala pada Perapian (~3,1 dtk) dan Kafe (~3,7 dtk), serta menaikkan `StandaloneAmbientPlayer` ke `48 kHz` agar seragam dengan jalur utama.
+  - **`SoundChain.kt`:** memisahkan state dither HP-TPDF per kanal (`FloatArray(channels)`) agar derau kuantisasi 16-bit L/R saling independen (korelasi mendekati nol).
+  - **`AudioSpectrum.kt` + `SoundAudioProcessor.kt` + `AyanaSpectrumBar.kt`:** menaikkan resolusi spektrum ke **ring buffer 1024 sampel + radix-2 FFT in-place** (`~46,9 Hz/bin` pada 48 kHz, memisahkan sub-bass vs mid-bass), memindahkan tap ke **pasca-DSP**, melindungi `feed()` dengan `AtomicBoolean` try-lock non-blocking untuk crossfade dua player, menerbitkan snapshot array imutabel, dan meng-cache `Brush` di luar `Canvas`.
+- **Pomodoro Persisten, Alarm Fase & Proteksi Layar AMOLED (`AyanaFocusMode.kt`, `AyanaLandscape.kt`, `AndroidManifest.xml`, `AyanaPomodoroStoreTest.kt`):**
+  - Memindahkan state Pomodoro ke `AyanaPomodoroStore` (`SharedPreferences` + jam monotonik `elapsedRealtime`) sehingga hitungan mundur dan jumlah sesi selesai tidak hilang saat Mode Meja/Fokus ditutup atau aplikasi dibuka ulang.
+  - Menambahkan getaran taktil ganda lembut (`VIBRATE`) + nada notifikasi pelan (mengikuti mode dering perangkat) + toast saat pergantian fase Fokus/Istirahat.
+  - Menambahkan **OLED Pixel Shift** (`±3 dp` tiap 60 detik) pada Mode Meja & Fokus untuk mencegah burn-in pada layar AMOLED Poco X7 Pro.
+- **Optimasi Audio, Memori, File Lokal & Compose (`YtmApp.kt`, `PlaybackService.kt`, `compose_compiler_config.conf`, `LocalReplayGain.kt`, `LocalAudioStore.kt`, `ResolvingMediaSource.kt`, `LocalReplayGainTest.kt`):**
+  - Membatasi sampul notifikasi `CoverBitmapLoader` ke `512x512` (hemat ~75% RAM tiap ganti lagu) dan mengatur batas eksplisit Coil `MemoryCache` (18% RAM) + `DiskCache` (150 MB).
+  - Memasang `DefaultLoadControl` khusus audio (`15-60 dtk` buffer, mulai putar `1 dtk`, `30 dtk` back-buffer untuk mundur `-10 dtk` dan ulangi baris lirik instan).
+  - Menambahkan `app/compose_compiler_config.conf` untuk stabilitas model `:innertube` & `:player` agar scroll 120 Hz lebih hemat recomposition.
+  - Menambahkan pembaca tag **ReplayGain & Opus R128** (`LocalReplayGain.kt` untuk FLAC/Ogg/MP3/M4A) secara asinkron agar loudness file lokal setara `-14 LUFS` YouTube Music, serta `ContentObserver` ber-debounce 2 detik di `LocalAudioStore.kt` agar file lokal baru muncul otomatis.
+- **Rilis Terverifikasi Lokal (`v2.6.0`):** `rilis/ayana-2.6.0-arm64-v8a.apk` (6,26 MB / `6.560.940` byte, `versionCode 20600`, `SHA-256 4f9c65734f44a887984fd14585153bf1ddd4824e6dfc9c9e4e5810e4cfc2215e`, signed keystore Ayana `CN=Ayana, O=Nawfal Ulinnuha Faiz, C=ID`, lulus `validate_strings.py` 1.955 string & 65 plural 0 error, seluruh uji unit `:player` dan `:app` termasuk `KaraokeFilterTest`, `AmbientMixerTest`, `AudioSpectrumTest`, `LocalReplayGainTest`, `LineShaperTest`, `AyanaPomodoroStoreTest`, `AppLanguageTest`, `:app:lintDebug` 0 error, `:app:lintVitalRelease`, `aapt2`, dan `apksigner`).

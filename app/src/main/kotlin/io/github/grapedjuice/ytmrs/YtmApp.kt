@@ -13,6 +13,8 @@ import androidx.media3.common.util.UnstableApi
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
+import coil3.disk.DiskCache
+import coil3.memory.MemoryCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
@@ -20,6 +22,7 @@ import coil3.request.allowHardware
 import coil3.request.crossfade
 import coil3.size.Size
 import coil3.toBitmap
+import okio.Path.Companion.toOkioPath
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import io.github.grapedjuice.ytmrs.discord.DiscordRpcService
@@ -83,7 +86,7 @@ class YtmApp : Application(), SingletonImageLoader.Factory {
     // Settings are only read through the application, never an activity or service: this covers all of them.
     override fun getSharedPreferences(name: String?, mode: Int): SharedPreferences = SafeSettings(super.getSharedPreferences(name, mode))
 
-    // Covers load over the app's one HTTP client.
+    // Covers load over the app's one HTTP client with explicit RAM & disk cache bounds.
     override fun newImageLoader(context: PlatformContext): ImageLoader {
         val http = YtmServices.get(context).http
         return ImageLoader.Builder(context)
@@ -91,6 +94,17 @@ class YtmApp : Application(), SingletonImageLoader.Factory {
                 // A missing video thumbnail size falls back to one every video has.
                 add(CoverFallback())
                 add(OkHttpNetworkFetcherFactory(callFactory = { http }))
+            }
+            .memoryCache {
+                MemoryCache.Builder()
+                    .maxSizePercent(context, 0.18)
+                    .build()
+            }
+            .diskCache {
+                DiskCache.Builder()
+                    .directory(cacheDir.resolve("coil3_disk_cache").toOkioPath())
+                    .maxSizeBytes(150L * 1024L * 1024L)
+                    .build()
             }
             .crossfade(true)
             .build()
@@ -112,7 +126,8 @@ private class CoverBitmapLoader(private val context: Context, private val direct
         val future = SettableFuture.create<Bitmap>()
         val request = ImageRequest.Builder(context)
             .data(uri.toString())
-            .size(Size.ORIGINAL)
+            // Cap notification/lock-screen/Android Auto artwork at 512px (~75% less RAM per track change vs ORIGINAL).
+            .size(Size(512, 512))
             // The notification needs a bitmap it can hand to the system.
             .allowHardware(false)
             .memoryCachePolicy(CachePolicy.DISABLED)

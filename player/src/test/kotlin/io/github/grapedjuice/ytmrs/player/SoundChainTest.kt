@@ -203,4 +203,52 @@ class SoundChainTest {
         assertTrue(chain.idle)
         assertContentEquals(input.copyOfRange(input.size - block, input.size), bytes(out, true).copyOfRange(input.size - block, input.size))
     }
+
+    @Test
+    fun allProcessorsCombinedIncludingKaraokeNightAndAmbientStayBoundedAndFinite() {
+        val rate = 48_000
+        val params = SoundParams().everything().apply {
+            karaoke.strength = KaraokeStrength.Extreme
+            night.on = true
+            ambient.set(AmbientKind.Fireplace, 30)
+        }
+        val input = bytes(tone(rate / 2, 2, rate, 440.0, 0.55f), false)
+        val out = samples(SoundChain(params, rate, 2, false).play(input, 4_096), false)
+        assertEquals(input.size / 2, out.size)
+        assertTrue(out.all { it.isFinite() })
+        assertTrue(out.maxOf { abs(it) } <= Limiter.CEILING * 1.02f, "Combined chain must respect limiter ceiling")
+    }
+
+    @Test
+    fun sixteenBitDitherIsDecorrelatedBetweenLeftAndRightChannels() {
+        val rate = 48_000
+        val params = SoundParams()
+        val chain = SoundChain(params, rate, 2, false)
+        // Slight unity-plus gain engages 16-bit TPDF dither without distorting a quiet DC offset.
+        chain.turnUp(1.0001f, now = true)
+        val frames = 16_000
+        val constant = FloatArray(frames * 2) { 0.01f }
+        val out = samples(chain.play(bytes(constant, false), 4_096), false)
+        // Compute correlation of quantization error between L and R after limiter settle.
+        var sumL = 0.0; var sumR = 0.0
+        val start = 2_000
+        val count = frames - start
+        for (i in start until frames) {
+            sumL += out[i * 2]
+            sumR += out[i * 2 + 1]
+        }
+        val meanL = sumL / count
+        val meanR = sumR / count
+        var cov = 0.0; var varL = 0.0; var varR = 0.0
+        for (i in start until frames) {
+            val dl = out[i * 2] - meanL
+            val dr = out[i * 2 + 1] - meanR
+            cov += dl * dr
+            varL += dl * dl
+            varR += dr * dr
+        }
+        val corr = if (varL > 0.0 && varR > 0.0) cov / kotlin.math.sqrt(varL * varR) else 0.0
+        // Shared lastDither produced corr ≈ -0.5; independent per-channel state stays near 0.0!
+        assertTrue(abs(corr) < 0.12, "L/R dither must be decorrelated (got corr=$corr)")
+    }
 }

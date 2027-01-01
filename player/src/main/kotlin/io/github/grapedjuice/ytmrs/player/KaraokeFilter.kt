@@ -68,6 +68,42 @@ private class BiquadCoefs(
                 a2 = (1.0 - a) / a0,
             )
         }
+
+        /**
+         * 2nd-order Butterworth all-pass matching the exact phase response of LR4 LP+HP at [cutHz],
+         * keeping multi-band recombination phase-coherent across the full spectrum.
+         */
+        fun allPass2(cutHz: Double, rate: Double): BiquadCoefs {
+            val w = 2.0 * PI * cutHz.coerceIn(20.0, rate * 0.44) / rate
+            val c = cos(w)
+            val a = sin(w) / (2.0 * BUTTERWORTH_Q)
+            val a0 = 1.0 + a
+            return BiquadCoefs(
+                b0 = (1.0 - a) / a0,
+                b1 = (-2.0 * c) / a0,
+                b2 = 1.0,
+                a1 = (-2.0 * c) / a0,
+                a2 = (1.0 - a) / a0,
+            )
+        }
+    }
+}
+
+/** Single 2nd-order Direct Form II Transposed biquad section. */
+private class Biquad2(private val c: BiquadCoefs) {
+    private var z1 = 0.0
+    private var z2 = 0.0
+
+    fun process(x: Double): Double {
+        val y = c.b0 * x + z1
+        z1 = c.b1 * x - c.a1 * y + z2
+        z2 = c.b2 * x - c.a2 * y
+        return y
+    }
+
+    fun reset() {
+        z1 = 0.0
+        z2 = 0.0
     }
 }
 
@@ -86,22 +122,36 @@ private class Lr4Filter(private val c: BiquadCoefs) {
         z2b = c.b2 * y1 - c.a2 * y2
         return y2
     }
+
+    fun reset() {
+        z1a = 0.0; z2a = 0.0
+        z1b = 0.0; z2b = 0.0
+    }
 }
 
-/** Phase-coherent 3-band LR4 Mid splitter: low (<fLo), vocal (fLo..fHi), air (>fHi). */
+/** Phase-coherent 3-band LR4 splitter: low (<fLo, all-pass aligned at fHi), vocal (fLo..fHi), air (>fHi). */
 private class ThreeBandMidSplit(fLo: Double, fHi: Double, rate: Double) {
     private val loLp = Lr4Filter(BiquadCoefs.lowPass2(fLo, rate))
     private val loHp = Lr4Filter(BiquadCoefs.highPass2(fLo, rate))
+    private val hiAp = Biquad2(BiquadCoefs.allPass2(fHi, rate))
     private val hiLp = Lr4Filter(BiquadCoefs.lowPass2(fHi, rate))
     private val hiHp = Lr4Filter(BiquadCoefs.highPass2(fHi, rate))
 
-    /** Splits [mid] and recombines with vocal band scaled by `1 - attenuation`. */
-    fun process(mid: Double, attenuation: Double): Double {
-        val low = loLp.process(mid)
-        val upper = loHp.process(mid)
+    /** Splits [signal] and recombines with vocal band scaled by `1 - attenuation` with matched phase. */
+    fun process(signal: Double, attenuation: Double): Double {
+        val low = hiAp.process(loLp.process(signal))
+        val upper = loHp.process(signal)
         val vocal = hiLp.process(upper)
         val air = hiHp.process(upper)
         return low + air + vocal * (1.0 - attenuation)
+    }
+
+    fun reset() {
+        loLp.reset()
+        loHp.reset()
+        hiAp.reset()
+        hiLp.reset()
+        hiHp.reset()
     }
 }
 
@@ -115,8 +165,11 @@ class KaraokeFilter(private val params: KaraokeParams, rate: Int) {
     private val sampleRate = rate.coerceAtLeast(8000).toDouble()
     private val step = 1f / (sampleRate.toFloat() * RAMP_MS / 1000f).coerceAtLeast(1f)
 
-    private val coreSplit = ThreeBandMidSplit(230.0, 4400.0, sampleRate)
-    private val wideSplit = ThreeBandMidSplit(160.0, 7500.0, sampleRate)
+    private val coreMid = ThreeBandMidSplit(230.0, 4400.0, sampleRate)
+    private val wideMid = ThreeBandMidSplit(160.0, 7500.0, sampleRate)
+    // Matched-phase Side splitters (attenuation = 0.0) prevent stereo channel swap around 230 Hz and 4.4 kHz.
+    private val coreSide = ThreeBandMidSplit(230.0, 4400.0, sampleRate)
+    private val wideSide = ThreeBandMidSplit(160.0, 7500.0, sampleRate)
 
     internal var mix = 0f
         private set
@@ -130,6 +183,14 @@ class KaraokeFilter(private val params: KaraokeParams, rate: Int) {
     }
 
     val idle: Boolean get() = mix == 0f && wideMix == 0f && params.strength == KaraokeStrength.Off
+
+    /** Clears filter history on seek or bypass transitions. */
+    fun reset() {
+        coreMid.reset()
+        wideMid.reset()
+        coreSide.reset()
+        wideSide.reset()
+    }
 
     /** Processes stereo front pair in-place. Returns true when audio was modified. */
     fun process(frame: FloatArray): Boolean {
@@ -151,15 +212,25 @@ class KaraokeFilter(private val params: KaraokeParams, rate: Int) {
         val side = 0.5 * (l - r)
 
         val att = mix.toDouble()
-        val coreMid = coreSplit.process(mid, att)
-        val wideMid = wideSplit.process(mid, att)
-        val midOut = coreMid + wideMix.toDouble() * (wideMid - coreMid)
+        val wm = wideMix.toDouble()
+        val coreM = coreMid.process(mid, att)
+        val wideM = wideMid.process(mid, att)
+        val midOut = coreM + wm * (wideM - coreM)
+
+        val coreS = coreSide.process(side, 0.0)
+        val wideS = wideSide.process(side, 0.0)
+        val sideAligned = coreS + wm * (wideS - coreS)
 
         // Gentle Side lift (+12% max in Extreme) keeps stereo guitars/keys/synths rich when Mid vocal band is fully muted.
-        val sideGain = 1.0 + 0.12 * wideMix.toDouble() * att
-        val sideOut = side * sideGain
-        frame[0] = (midOut + sideOut).toFloat()
-        frame[1] = (midOut - sideOut).toFloat()
+        val sideGain = 1.0 + 0.12 * wm * att
+        val sideOut = sideAligned * sideGain
+
+        // Smooth dry/wet crossfade below Soft attenuation avoids phase-jump clicks when toggling Karaoke on/off.
+        val wet = (mix / KaraokeStrength.Soft.attenuation).coerceIn(0f, 1f).toDouble()
+        val outL = midOut + sideOut
+        val outR = midOut - sideOut
+        frame[0] = (l + wet * (outL - l)).toFloat()
+        frame[1] = (r + wet * (outR - r)).toFloat()
         return true
     }
 

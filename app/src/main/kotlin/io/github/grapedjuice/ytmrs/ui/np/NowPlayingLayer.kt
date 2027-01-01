@@ -184,12 +184,13 @@ internal fun NowPlayingLayer(
                     )
                     Column(Modifier.padding(horizontal = 24.dp).fillMaxWidth().then(dim)) {
                         Meta(state, queue, ui, empty, song)
-                        if (look.visualizer) {
+                        val showVisualizer = look.visualizer && full?.on != true
+                        if (showVisualizer) {
                             Spacer(Modifier.height(8.dp))
                             AyanaSpectrumBar(playing = state.isPlaying && awake, enabled = true, height = 22.dp)
                         }
                         Spacer(
-                            Modifier.height(if (look.visualizer) 8.dp else 16.dp).onGloballyPositioned { gap ->
+                            Modifier.height(if (showVisualizer) 8.dp else 16.dp).onGloballyPositioned { gap ->
                                 root?.let { r -> if (r.isAttached) ui.npToastRoom = r.size.height - r.localPositionOf(gap, Offset.Zero).y }
                             },
                         )

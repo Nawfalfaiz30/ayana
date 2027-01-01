@@ -2,8 +2,11 @@ package io.github.grapedjuice.ytmrs.player.local
 
 import android.content.ContentUris
 import android.content.Context
+import android.database.ContentObserver
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
 import androidx.core.content.edit
 import io.github.grapedjuice.ytmrs.innertube.Link
@@ -11,13 +14,16 @@ import io.github.grapedjuice.ytmrs.innertube.Thumb
 import io.github.grapedjuice.ytmrs.innertube.Track
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** Prefix and URI helpers for local device audio items stored in MediaStore. */
 object LocalAudioIds {
@@ -60,6 +66,9 @@ class LocalAudioStore(context: Context) {
     private val _excludedFolders = MutableStateFlow<Set<String>>(emptySet())
     private val _scanning = MutableStateFlow(false)
     private val _scanned = MutableStateFlow(false)
+    private val observing = AtomicBoolean(false)
+    @Volatile private var lastUnknownArtist = "Unknown artist"
+    private var debounceScanJob: Job? = null
 
     val allEntries: StateFlow<List<LocalAudioEntry>> = _allEntries.asStateFlow()
     val excludedFolders: StateFlow<Set<String>> = _excludedFolders.asStateFlow()
@@ -70,6 +79,26 @@ class LocalAudioStore(context: Context) {
         scope.launch {
             _excludedFolders.value = prefs.getStringSet(EXCLUDED, emptySet())?.toSet().orEmpty()
         }
+    }
+
+    private fun ensureObserverRegistered() {
+        if (!observing.compareAndSet(false, true)) return
+        runCatching {
+            val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) {
+                    debounceScanJob?.cancel()
+                    debounceScanJob = scope.launch {
+                        delay(2_000)
+                        scanNow(lastUnknownArtist)
+                    }
+                }
+            }
+            app.contentResolver.registerContentObserver(
+                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                true,
+                observer,
+            )
+        }.onFailure { observing.set(false) }
     }
 
     fun folders(): List<String> = _allEntries.value.map { it.folder }.distinct().sortedBy { it.lowercase() }
@@ -106,6 +135,8 @@ class LocalAudioStore(context: Context) {
     }
 
     suspend fun scanNow(unknownArtist: String = "Unknown artist") = withContext(Dispatchers.IO) {
+        lastUnknownArtist = unknownArtist
+        ensureObserverRegistered()
         _scanning.value = true
         try {
             val found = queryMediaStore(unknownArtist)

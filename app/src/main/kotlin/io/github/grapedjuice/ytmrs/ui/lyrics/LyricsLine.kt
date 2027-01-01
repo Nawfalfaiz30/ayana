@@ -162,12 +162,17 @@ internal fun DrawScope.drawLyricsLine(
     line.background?.let { painter.words(canvas, it, pages, lit, style, ink, words, 1f, 0f) }
     // Lines far from the one being sung, where they are to be darker, take these along. They are never brighter than usual.
     val far = min(dim / LyricAlpha.UNSUNG, 1f)
-    // Only classic float scales lines at rest; steady karaoke sweep modes stay 1:1.
-    val classicScale = style.motion == LyricsMotion.SpringDepth || style.motion == LyricsMotion.Glide || style.motion == LyricsMotion.Spring
+    // Gentle whole-line focus scale (0.95 -> 1.00) keeps active lyrics crisp without per-letter bounce.
+    val lineFocusScale = style.motion != LyricsMotion.Fade && style.motion != LyricsMotion.TelemetrySnap
     val size = when {
-        !light.moves || !classicScale -> 1f
+        !light.moves || !lineFocusScale -> 1f
         picking -> mix(LyricShare.REST_SCALE, 1f, mark)
         else -> light.scale
+    }
+    val activeFocus = when {
+        picking -> mark
+        light.on && !light.leaving -> if (light.moves) ((light.scale - LyricShare.REST_SCALE) / (1f - LyricShare.REST_SCALE)).coerceIn(0f, 1f) else 1f
+        else -> 0f
     }
     line.roman?.let { pill ->
         val there = light.roman * far
@@ -178,7 +183,8 @@ internal fun DrawScope.drawLyricsLine(
     }
     line.translation?.let {
         val there = light.translation * far
-        painter.still(canvas, it, pages, ink.text, ink.share(LyricAlpha.TRANSLATION) * there, above(light, light.translation, it.body.font.size))
+        val share = if (style.synthesizeSweep) mix(LyricAlpha.TRANSLATION, 0.88f, activeFocus) else LyricAlpha.TRANSLATION
+        painter.still(canvas, it, pages, ink.text, ink.share(share) * there, above(light, light.translation, it.body.font.size))
     }
 }
 

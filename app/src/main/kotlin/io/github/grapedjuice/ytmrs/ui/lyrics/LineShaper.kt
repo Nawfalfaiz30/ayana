@@ -15,6 +15,7 @@ import io.github.grapedjuice.ytmrs.innertube.LyricWord
 import io.github.grapedjuice.ytmrs.innertube.Lyrics
 import io.github.grapedjuice.ytmrs.innertube.LyricsSync
 import io.github.grapedjuice.ytmrs.ui.LyricsTiming
+import io.github.grapedjuice.ytmrs.ui.LyricsTranslation
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -186,7 +187,13 @@ internal class LineShaper(private val style: LyricsStyle) {
     private fun sung(index: Int, line: LyricLine, timed: Boolean, ownTimes: Boolean, romanization: Boolean, under: String?, old: LaidLine?): LaidLine {
         val rtl = rtlBase(line.text)
         val align = sideOf(line.agent, style.align, rtl)
-        val tokens = (if (ownTimes && line.words.isNotEmpty()) line.words else staggered(line)).flatMap(::splitPart)
+        // Cap synthetic line-sync sweep at 4.2s so long LRC instrumental gaps still settle cleanly between lines.
+        val lineWindowEnd = if (line.endMs > line.startMs) min(line.endMs, line.startMs + 4_200) else line.startMs
+        val tokens = when {
+            ownTimes && line.words.isNotEmpty() -> line.words
+            style.synthesizeSweep && lineWindowEnd > line.startMs -> LyricsTranslation.spread(line.text, line.startMs, lineWindowEnd)
+            else -> staggered(line)
+        }.flatMap(::splitPart)
         val gap = em * LyricEm.DECO_GAP
         var y = style.pad
 
@@ -197,7 +204,19 @@ internal class LineShaper(private val style: LyricsStyle) {
         if (background != null) y = background.y + background.body.rows.height
 
         val sound = if (romanization) romanOf(line) else null
-        val pill = sound?.let { pillOf(it, if (ownTimes) line.romanWords else emptyList(), align, y + gap, old?.roman) }
+        val romanParts = when {
+            ownTimes && line.romanWords.isNotEmpty() -> line.romanWords
+            style.synthesizeSweep && sound != null -> {
+                val mainWords = if (ownTimes && line.words.isNotEmpty()) line.words.filterNot { it.background } else emptyList()
+                val spanStart = mainWords.firstOrNull()?.startMs ?: line.startMs
+                val spanEnd = mainWords.lastOrNull()?.endMs?.takeIf { it > spanStart }
+                    ?: lineWindowEnd.takeIf { it > spanStart }
+                    ?: spanStart
+                if (spanEnd > spanStart) LyricsTranslation.spread(sound, spanStart, spanEnd) else emptyList()
+            }
+            else -> emptyList()
+        }
+        val pill = sound?.let { pillOf(it, romanParts, align, y + gap, old?.roman) }
         if (pill != null) y = pill.y + pill.h
 
         val meaning = under?.trim()?.takeIf { it.isNotEmpty() && !it.equals(line.text.trim(), ignoreCase = true) }

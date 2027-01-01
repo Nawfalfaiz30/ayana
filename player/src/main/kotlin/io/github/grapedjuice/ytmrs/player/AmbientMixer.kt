@@ -96,6 +96,7 @@ class AmbientMixer(private val params: AmbientParams, rate: Int) {
     private var bIntL = 0f; private var bIntR = 0f
     private var bDcL = 0f; private var bDcR = 0f
     private var lfoPhase = 0f
+    private var lfoPhaseR = 0f
 
     // Fireplace warm rumble + wood ember crackle states
     private var fBedL = 0f; private var fBedR = 0f
@@ -106,6 +107,8 @@ class AmbientMixer(private val params: AmbientParams, rate: Int) {
     private var cLpL = 0f; private var cLpR = 0f
     private var cHpL = 0f; private var cHpR = 0f
     private var cafePhase = 0f
+    private var cafePhaseR = 0f
+    private val twoPi = (2.0 * PI).toFloat()
 
     private var bits = 0
     internal var activeKind: AmbientKind = AmbientKind.Off
@@ -225,9 +228,11 @@ class AmbientMixer(private val params: AmbientParams, rate: Int) {
                 fMidL += fireMidLp * (nL - fMidL)
                 fMidR += fireMidLp * (nR - fMidR)
                 lfoPhase += lfoStep * 2.3f
-                if (lfoPhase > 2f * PI.toFloat()) lfoPhase -= 2f * PI.toFloat()
+                if (lfoPhase >= twoPi) lfoPhase -= twoPi
+                lfoPhaseR += lfoStep * 2.3f * 1.37f
+                if (lfoPhaseR >= twoPi) lfoPhaseR -= twoPi
                 val flickerL = 0.72f + 0.28f * sin(lfoPhase)
-                val flickerR = 0.72f + 0.28f * sin(lfoPhase * 1.37f + 0.8f)
+                val flickerR = 0.72f + 0.28f * sin(lfoPhaseR + 0.8f)
 
                 if ((rngL and 0x3FFF) == 0) fCrackL = 0.68f
                 if ((rngR and 0x3FFF) == 0) fCrackR = 0.68f
@@ -257,9 +262,11 @@ class AmbientMixer(private val params: AmbientParams, rate: Int) {
                 cHpR += cafeHp * (cLpR - cHpR)
 
                 cafePhase += cafeLfoStep
-                if (cafePhase > 2f * PI.toFloat()) cafePhase -= 2f * PI.toFloat()
+                if (cafePhase >= twoPi) cafePhase -= twoPi
+                cafePhaseR += cafeLfoStep * 1.61f
+                if (cafePhaseR >= twoPi) cafePhaseR -= twoPi
                 val murmurL = 0.78f + 0.22f * sin(cafePhase)
-                val murmurR = 0.78f + 0.22f * sin(cafePhase * 1.61f + 1.4f)
+                val murmurR = 0.78f + 0.22f * sin(cafePhaseR + 1.4f)
 
                 l = (cLpL - cHpL) * murmurL * 0.85f + cLpL * 0.30f
                 r = (cLpR - cHpR) * murmurR * 0.85f + cLpR * 0.30f
@@ -366,7 +373,7 @@ class StandaloneAmbientPlayer(
                 }
                 hasFocus = true
             }
-            val rate = 32_000
+            val rate = 48_000
             val channels = 2
             val minBuf = runCatching {
                 AudioTrack.getMinBufferSize(

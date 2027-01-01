@@ -5,15 +5,15 @@
   <p>Built in Kotlin with Jetpack Compose, Media3, an in-process 32-bit Float PCM DSP chain, and embedded QuickJS-ng.<br>Maintained by <strong>Nawfal Ulinnuha Faiz</strong> under GNU GPL-3.0.</p>
 
   <p>
-    <a href="https://github.com/Nawfalfaiz30/ayana/releases/latest"><img src="https://img.shields.io/badge/Download_APK-v2.5.0_(arm64--v8a)-0284c7?style=for-the-badge&logo=android&logoColor=white" alt="Download Ayana v2.5.0 APK"></a>
+    <a href="https://github.com/Nawfalfaiz30/ayana/releases/latest"><img src="https://img.shields.io/badge/Download_APK-v2.6.0_(arm64--v8a)-0284c7?style=for-the-badge&logo=android&logoColor=white" alt="Download Ayana v2.6.0 APK"></a>
   </p>
 
   <p>
-    <a href="https://github.com/Nawfalfaiz30/ayana/releases/tag/v2.5.0"><img src="https://img.shields.io/badge/release-v2.5.0-38bdf8?style=flat-square" alt="Release: v2.5.0"></a>
+    <a href="https://github.com/Nawfalfaiz30/ayana/releases/tag/v2.6.0"><img src="https://img.shields.io/badge/release-v2.6.0-38bdf8?style=flat-square" alt="Release: v2.6.0"></a>
     <img src="https://img.shields.io/badge/Android-8.0%2B%20(SDK%2026--37)-1e293b?style=flat-square" alt="Platform: Android 8.0 to 17">
     <img src="https://img.shields.io/badge/ABI-arm64--v8a-1e293b?style=flat-square" alt="ABI: arm64-v8a">
-    <img src="https://img.shields.io/badge/APK-6.20%20MB-0f172a?style=flat-square" alt="APK Size: 6.20 MB">
-    <img src="https://img.shields.io/badge/i18n-ID%20%26%20EN%20(1%2C943%20strings)-1e293b?style=flat-square" alt="Languages: Indonesian and English">
+    <img src="https://img.shields.io/badge/APK-6.26%20MB-0f172a?style=flat-square" alt="APK Size: 6.26 MB">
+    <img src="https://img.shields.io/badge/i18n-ID%20%26%20EN%20(1%2C955%20strings)-1e293b?style=flat-square" alt="Languages: Indonesian and English">
     <img src="https://img.shields.io/badge/license-GPL--3.0-1e293b?style=flat-square" alt="License: GPL-3.0">
   </p>
 
@@ -62,24 +62,24 @@
 
 Every screen is rendered natively in **Jetpack Compose**, audio flows directly through **Media3** with custom in-process **32-bit Float internal PCM DSP** processors, and all personal data (Recap statistics, listening heatmaps, bookmarks, personal tags, offline lyrics, and backups) stays 100% on your device.
 
-| Specification | Ayana v2.5.0 |
+| Specification | Ayana v2.6.0 |
 | --- | --- |
 | Package ID | `app.ayana.music` |
-| Version | `2.5.0` (`versionCode 20500`) |
-| Signed Release Size | `6.20 MB` (`arm64-v8a`, R8 minified, APK Signature Scheme v2) |
+| Version | `2.6.0` (`versionCode 20600`) |
+| Signed Release Size | `6.26 MB` (`arm64-v8a`, R8 minified, APK Signature Scheme v2) |
 | Android Support | Android 8.0 (`minSdk 26`) through Android 17 (`targetSdk 37`) |
 | Core Stack | Kotlin 2.5, Jetpack Compose, Media3 1.11 (`32-bit Float DSP · 16-bit PCM`), QuickJS-ng (`NDK 27.3.13750724`) |
-| UI Languages | Full Indonesian (`values-in`) and English (`1,943` validated strings, `65` plurals) |
-| Privacy & Telemetry | Zero analytics, zero ads, zero crash reporters; private upstream proxies disconnected by default |
+| UI Languages | Full Indonesian (`values-in`) and English (`1,955` validated strings, `65` plurals) + in-app language picker on Android 13+ |
+| Privacy & Telemetry | Zero analytics, zero ads, zero automatic crash reporters; optional local diagnostic log export (512 KB cap, scrubbed) |
 | License | GNU General Public License v3.0 (`GPL-3.0`) |
 
 ---
 
 ## Comparison with Other Android Music Players
 
-How Ayana v2.5.0 compares against mainstream and popular open-source Android music players across streaming, local audio, lyrics, DSP, study tools, and analytics:
+How Ayana v2.6.0 compares against mainstream and popular open-source Android music players across streaming, local audio, lyrics, DSP, study tools, and analytics (reviewed 1 January 2027):
 
-| Capability | **Ayana v2.5.0** | **YouTube Music (Official)** | **OuterTune / InnerTune** | **Metrolist** | **Poweramp / Oto Music** |
+| Capability | **Ayana v2.6.0** | **YouTube Music (Official)** | **OuterTune / InnerTune** | **Metrolist** | **Poweramp / Oto Music** |
 | --- | :---: | :---: | :---: | :---: | :---: |
 | **YouTube Music Streaming + Local Files in 1 App** | Yes (InnerTube + `MediaStore.Audio` FLAC/MP3/WAV) | Streaming-first (basic device files tab) | Yes (OuterTune) / Streaming only (InnerTune) | Streaming-focused | Local audio only |
 | **Background Play & Ad-Free Without Subscription** | Yes + SponsorBlock skip | Requires Premium | Yes | Yes | N/A (offline) |
@@ -93,7 +93,7 @@ How Ayana v2.5.0 compares against mainstream and popular open-source Android mus
 | **Track Timestamp Bookmarks -> 1-Tap A-B Loop** | Yes (pinned on SeekBar, included in local backup) | No | No | No | A-B loop (Poweramp) |
 | **Distinct Structural Themes (Not Just Color Swaps)** | 6 Japanese themes (custom frames, SeekBars, visualizers, frosted glass) + Circle CD cover | Dark theme only | Material You colors | Material You colors | Skins / accent themes |
 | **Casting, Android Auto & Social Integrations** | Chromecast, DLNA, FCast, Android Auto, Listen Together Jam, Last.fm, ListenBrainz, Discord RPC, Shazam | Chromecast, Android Auto | Android Auto | Android Auto, Discord RPC, Last.fm | Chromecast, Android Auto |
-| **Zero Telemetry & Compact Native APK** | Yes (`6.20 MB`) | Proprietary Google telemetry (`~60+ MB`) | Yes (`~15-25 MB`) | Yes (`~15-25 MB`) | Offline / Play Store (`~15-30 MB`) |
+| **Zero Telemetry & Compact Native APK** | Yes (`6.26 MB`) | Proprietary Google telemetry (`~60+ MB`) | Yes (`~15-25 MB`) | Yes (`~15-25 MB`) | Offline / Play Store (`~15-30 MB`) |
 
 > **Honest Trade-Offs (Where Other Players Still Shine):**
 > - **Official YouTube Music** provides Play Store automatic updates, official server-side discovery/radio algorithms, and guaranteed official DRM/account support.
@@ -220,26 +220,26 @@ Every custom audio stage runs in-process inside `:player`'s Media3 `SoundChain` 
 
 Ayana requires **Android 8.0 or later** (`minSdk 26`). Prebuilt signed releases target 64-bit ARM (`arm64-v8a`), which covers virtually all modern Android phones.
 
-### Direct Download (Latest: `v2.5.0`)
+### Direct Download (Latest: `v2.6.0`)
 
 | File | Size | Architecture / Purpose | Link |
 | --- | --- | --- | --- |
-| `ayana-2.5.0-arm64-v8a.apk` | `6.20 MB` | Android 8.0+ 64-bit ARM (recommended) | [Download APK](https://github.com/Nawfalfaiz30/ayana/releases/download/v2.5.0/ayana-2.5.0-arm64-v8a.apk) |
-| `ayana-2.5.0-arm64-v8a.apk.sha256` | `92 B` | SHA-256 verification checksum | [Download Checksum](https://github.com/Nawfalfaiz30/ayana/releases/download/v2.5.0/ayana-2.5.0-arm64-v8a.apk.sha256) |
+| `ayana-2.6.0-arm64-v8a.apk` | `6.26 MB` | Android 8.0+ 64-bit ARM (recommended) | [Download APK](https://github.com/Nawfalfaiz30/ayana/releases/download/v2.6.0/ayana-2.6.0-arm64-v8a.apk) |
+| `ayana-2.6.0-arm64-v8a.apk.sha256` | `92 B` | SHA-256 verification checksum | [Download Checksum](https://github.com/Nawfalfaiz30/ayana/releases/download/v2.6.0/ayana-2.6.0-arm64-v8a.apk.sha256) |
 | All Releases | - | Browse complete version history on GitHub | [GitHub Releases](https://github.com/Nawfalfaiz30/ayana/releases) |
 
 <details open>
 <summary><b>How to Install or Upgrade on Android</b></summary>
 
-1. Download **`ayana-2.5.0-arm64-v8a.apk`** using the direct link above or from the [Releases page](https://github.com/Nawfalfaiz30/ayana/releases/latest).
+1. Download **`ayana-2.6.0-arm64-v8a.apk`** using the direct link above or from the [Releases page](https://github.com/Nawfalfaiz30/ayana/releases/latest).
 2. *(Optional)* Verify file integrity against the published SHA-256 checksum:
    ```text
-   51652fd3fa00f53561b338658f4db14a15226c2501c4050f624b45109979fee2  ayana-2.5.0-arm64-v8a.apk
+   4f9c65734f44a887984fd14585153bf1ddd4824e6dfc9c9e4e5810e4cfc2215e  ayana-2.6.0-arm64-v8a.apk
    ```
 3. Open the `.apk` file from your browser downloads or file manager.
 4. On first install, allow **Install unknown apps** for the browser or file manager, then tap **Install**.
 5. If Google Play Protect shows an "unrecognized developer" notice (standard for independently signed open-source APKs outside the Play Store), tap **More details > Install anyway**.
-6. **Upgrading in place:** Install directly over any earlier Ayana release (`v1.0.0` through `v2.4.0`). Because every release uses the same RSA-4096 signing key, your sign-in, downloads, Recap history, personal tags, bookmarks, and theme settings remain intact.
+6. **Upgrading in place:** Install directly over any earlier Ayana release (`v1.0.0` through `v2.5.0`). Because every release uses the same RSA-4096 signing key, your sign-in, downloads, Recap history, personal tags, bookmarks, and theme settings remain intact.
 
 </details>
 
@@ -380,8 +380,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-ayana.ps1 -Abi
 ## Changelog
 
 <details>
-<summary><b>Release History (v1.0.0 to v2.5.0)</b></summary>
+<summary><b>Release History (v1.0.0 to v2.6.0)</b></summary>
 
+- **`v2.6.0` (1 Jan 2027):** Merged 4 upstream commits (`cf153c7 -> c9fc974`: in-app **App language** picker in Settings `#132` with `values-in -> id` mapping, local 512 KB scrubbed diagnostic log export in **Settings > About** `#126`, Up Next half-height scroll fix `#113`, and seamless full-screen cover fade `#124`); upgraded **Karaoke Sweep Lyrics** to synchronize glowing left-to-right sweep across **both Kanji/Original and inside the Romaji pill** (`LineShaper.kt`), enabled soft white halo on active sweep styles (`LyricsPrepare.kt`), added gentle active-line focus scaling (`0.95 -> 1.00`) + brighter active translation without per-letter wobble, and added smooth line-synced sweep; fixed **4 verified DSP & visualizer bugs** with signal-level unit tests (`KaraokeFilter` matched-phase Side filtering + 2nd-order all-pass low alignment + click-free dry/wet ramp, `AmbientMixer` dedicated right-channel LFO accumulators fixing Fireplace/Cafe periodic jumps + 48 kHz standalone output, `SoundChain` per-channel HP-TPDF dither decorrelation, and `AudioSpectrum` upgraded to a 1024-pt in-place radix-2 FFT post-DSP tap with non-blocking crossfade try-lock, immutable UI snapshots, and cached `Brush` gradients in `AyanaSpectrumBar`); persisted Focus Mode **Pomodoro** state across overlay close/reopen (`AyanaPomodoroStore`) with gentle haptic + chime alerts on phase transitions and **±3 dp OLED pixel-shift** in Desk & Focus Mode; added async **ReplayGain & Opus R128** loudness normalization for local FLAC/Ogg/MP3/M4A files (`LocalReplayGain.kt`) + debounced `ContentObserver` auto-refresh in `LocalAudioStore`; tuned audio `DefaultLoadControl` (1s startup + 30s back-buffer), capped notification artwork to `512x512` with explicit Coil memory/disk cache bounds, and added `compose_compiler_config.conf` for smoother 120 Hz scrolling.
 - **`v2.5.0` (1 Jan 2027):** Rebuilt Portrait **Desk Mode** into a balanced 3-zone layout eliminating the empty vertical void (compact clock + non-clipped `Opus · 32-bit DSP` badge pill, adaptive `112-158 dp` centerpiece cover card with live progress hairline, and a contextual 3-beat lyric stage showing dim previous line, animated active 3-layer line, and upcoming preview line); fixed missing **Romaji** when launching Desk/Focus Mode directly without opening the Lyrics screen first (`LyricsView.kt` & `NowPlayingLayer.kt`); cleaned up lyrics chips to `"Translation"`/`"Terjemahan"` and `"Original"`/`"Asli"`, strictly honoring Settings language (`LyricsOptions.effectiveTarget`) and localizing all remaining theme eyebrows, ambient names, bookmark presets, and labels; redesigned **Home's top header** for zero greeting truncation, made the **Ayana logo tappable** to open the new interactive **`AyanaBrandSheet`** (active theme/DSP telemetry, 2x3 feature shortcuts, and About Ayana / GPL-3.0 card), reshaped `StudioCommandTile` into a 2-row bento tile so `"Lanjutkan"` never clips, and removed the redundant Speed Dial `>` button beside `Shuffle`; added fluid spring/slide/fade transitions app-wide across `DeskStandOverlay` entry/exit (coordinated with Now Playing cover fade), `Desk <-> Focus` mode switch, Focus Mode Show/Hide Lyrics in both Portrait and Landscape, lyric line glides, `RecapStoryOverlay` + 5-slide transitions, `TabbedTopSongsCard`, `DayByDayArtworkChart`, `SoundSheet` DSP panels, and active chips/tiles (with full Reduce Motion support).
 
 - **`v2.4.0` (1 Jan 2027):** Complete structural UI/UX overhaul breaking away from stock music-app templates across every primary screen: added Home **Studio Command Deck** (`Resume/Shuffle`, `Focus`, `Recap`), **3 alternating asymmetric editorial shelf layouts** (`AyanaHomeEditorial.kt`: Bento Spotlight + Stacked Ranked Queue, Japanese CD Obi-Case Horizontal Rack, and Edge-to-Edge 2x2 Record Grid), 2-row Artist Studio Capsules, and unified framed Top Chart panel; replaced Search's tilted-cover gradient boxes with **Japanese Record-Store Catalog Index Cards**, compact 2-column Recently Opened command history, horizontal Artist Capsules, landscape Editorial Chart cards, and accent-framed Shazam recognition button; redesigned Library into a **3-Tile Bento Vault Grid** (`Liked`, `Local`, `Tags`) with a unified single-row Search + Sort + Import + Grid/List toolbar; sharpened the Bottom Hi-Fi Deck active rail indicator in `NavPill.kt`; rebuilt Landscape **Focus Mode** into a **zero-scroll 2-column studio** (compact horizontal Pomodoro + unclipped 3x2 6-sound Ambient Mixer beside a full-height 3-Layer Synced Lyrics pane, or equal-height 2-column studio when lyrics are hidden); and polished Portrait **Recap** with a 4-column single-line period switcher, full-width segmented `Top songs | Never skipped` bar + footer `Show all` button (fixing narrow-screen text wrapping), horizontally scrollable 30-day artwork bars, and tighter 7x24 heatmap spacing.
@@ -400,7 +401,7 @@ Full specification and engineering history are maintained in [PRD.md](PRD.md).
 
 ## Attribution & License
 
-Ayana is a personal modified fork of [grapedjuice/aeri-mobile](https://github.com/grapedjuice/aeri-mobile) (upstream base commit `cf153c7`), maintained and customized by **Nawfal Ulinnuha Faiz**.
+Ayana is a personal modified fork of [grapedjuice/aeri-mobile](https://github.com/grapedjuice/aeri-mobile) (upstream base commit `c9fc974`), maintained and customized by **Nawfal Ulinnuha Faiz**.
 
 This repository is licensed under the **GNU General Public License v3.0 (GPL-3.0)**:
 - Full license text: [LICENSE](LICENSE)
