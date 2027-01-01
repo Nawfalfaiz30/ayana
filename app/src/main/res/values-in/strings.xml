@@ -323,6 +323,9 @@
     <string name="content_country">Negara</string>
     <string name="phone_default">Bawaan ponsel</string>
     <string name="region_note">Mengatur konten YouTube Music: teks, tangga lagu, dan saran. Bahasa aplikasi mengikuti setelan ponsel.</string>
+    <string name="region_note_app_language">Bahasa aplikasi mengatur teks antarmuka Ayana. Bahasa dan Negara mengatur konten YouTube Music: teks, tangga lagu, dan saran.</string>
+    <string name="app_language">Bahasa aplikasi</string>
+    <string name="app_language_percent">%1$d%% diterjemahkan</string>
     <string name="lyrics_text_size">Ukuran teks</string>
     <string name="lyrics_text_size_detail">Tersedia juga di Opsi lirik pada layar Lirik.</string>
     <string name="word_sync">Sinkron kata</string>
@@ -359,6 +362,13 @@
     <string name="license_text_failed">Teks ini gagal dibaca.</string>
     <string name="source_code">Kode sumber</string>
     <string name="about_note">Ayana adalah perangkat lunak bebas yang berbasis pada Aeri beserta para kontributornya. Tidak dibuat oleh atau terafiliasi dengan Google maupun YouTube.</string>
+    <string name="log_group">Log diagnostik</string>
+    <string name="logs_share">Bagikan log</string>
+    <string name="logs_share_detail">Untuk disertakan pada laporan bug. Menampilkan riwayat putar, tanpa data akun</string>
+    <string name="logs_save">Simpan log</string>
+    <string name="logs_save_detail">Sebagai berkas teks untuk dilampirkan ke isu GitHub</string>
+    <string name="toast_logs_saved">Log tersimpan</string>
+    <string name="toast_logs_failed">Gagal membuat berkas log</string>
     <string name="counting_downloads">Menghitung unduhan…</string>
     <plurals name="downloads_and_counting">
         <item quantity="other">%1$s unduhan dan terus bertambah</item>

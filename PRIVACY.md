@@ -31,7 +31,8 @@ Ayana has **no accounts of its own, no ads, no analytics, and no automatic crash
 
 - **Listening stats, Recap, Personal Tags, and Track Bookmarks:** computed and stored 100% locally on your device.
 - **Local audio files (`MediaStore.Audio`):** read strictly on-device when you grant audio file permission; local file paths and audio data are never uploaded.
+- **Local diagnostic log (max 512 KB):** Ayana keeps a small on-device log of errors, crashes, playback/connection events, and YouTube song IDs (along with device model, Android version, and sign-in/Premium flags) so issues can be diagnosed. Web addresses, sign-in tokens, and personal names are scrubbed before writing; the log never leaves your device unless you explicitly share or save it from **Settings > About**.
 - **Manual backups:** local backup files you export are unencrypted by default. Account sign-ins are excluded unless you explicitly opt in; keep backup files private if you include sign-ins.
-- **Uninstalling Ayana** removes all internal app data, caches, and encrypted tokens (except backup files, exported PNG cards, or downloaded audio files you chose to save in shared folders).
+- **Uninstalling Ayana** removes all internal app data, caches, and encrypted tokens (except backup files, saved logs, exported PNG cards, or downloaded audio files you chose to save in shared folders).
 
 Questions or issues: [Nawfalfaiz30/ayana/issues](https://github.com/Nawfalfaiz30/ayana/issues).
