@@ -1,7 +1,7 @@
 # Product Requirements Document (PRD): Ayana
 
 > [!IMPORTANT]
-> **Status:** Aktif - Implementasi v2.3.0
+> **Status:** Aktif - Implementasi v2.4.0
 > **Pemilik Produk:** Nawfal Ulinnuha Faiz
 > **Tanggal:** 1 Januari 2027
 > **Direktori Proyek:** `C:\Ayana` (branch aktif `ayana`, remote `upstream` ke `grapedjuice/aeri-mobile`)
@@ -404,3 +404,19 @@ Setiap rilis Ayana wajib melewati seluruh gerbang verifikasi berikut sebelum dis
   - **Performa & Stabilitas:** menghapus pembacaan state saat komposisi pada `AyanaParticles.kt` (+ auto-nonaktif saat mode Hemat Daya), `AyanaSpectrumBar.kt` (pre-alokasi `Path`), dan `DeskThemeCover`; mengisolasi token stop sesi + `AudioFocusRequest` + penghentian `ON_STOP` pada `StandaloneAmbientPlayer`; mengganti timer Pomodoro ke jam monotonik `SystemClock.elapsedRealtime()` + target sentuh minimal `48 dp`; menambah backup `.bak` saat `track_bookmarks.json` korup (`TrackBookmarks.kt`).
   - **Kepatuhan & Tata Kelola Repo:** `rootProject.name = "ayana"` di `settings.gradle.kts`, tautan kode sumber Ayana & proyek upstream terpisah di `AboutPage.kt`, pembaruan penuh `PRIVACY.md`, `.github/ISSUE_TEMPLATE/config.yml`, serta branch `ayana` pada `.github/workflows/{tests,advisories,release}.yml`.
 - **Rilis Terverifikasi (`v2.3.0`):** `rilis/ayana-2.3.0-arm64-v8a.apk` (6,14 MB, `versionCode 20300`, `SHA-256 3f021d7dbb85bd7ce5a8fb3ff361d13344604a583bacc59df8a831916dcd50b5`, signed keystore Ayana `CN=Ayana, O=Nawfal Ulinnuha Faiz, C=ID`, lulus `validate_strings.py` 1.906 string & 65 plural 0 error, `:jam:test`, `:player:testDebugUnitTest` 1.051/1.051, `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:lintVitalRelease`, `aapt2`, dan `apksigner`).
+
+---
+
+### Fase 8: Rombak Total Arsitektur UI/UX Editorial, Fokus Lanskap Bebas Scroll & Recap Potret (`v2.4.0`, Selesai 1 Januari 2027)
+
+- **Mode Fokus Lanskap Bebas Scroll (`AyanaFocusMode.kt` & `AyanaLandscape.kt`):**
+  - Merombak Mode Fokus Lanskap menjadi studio 2-kolom presisi tanpa scroll: kolom kiri (`54%`) menampung kartu Pomodoro horizontal kompak (`25/5 | 50/10 | 15/3` persegi bulat rapi, bukan lingkaran raksasa) sejajar tinggi dengan kartu Mixer Ambien 6-suara berbentuk kisi **3x2** (seluruh opsi `Mati`, `Hujan`, `Vinyl`, `Angin`, `Perapian`, `Kafe` tampil penuh tanpa terpotong horizontal) + kontrol lagu; kolom kanan (`46%`) menampilkan panggung Lirik 3 lapis penuh setinggi layar di samping kontrol. Saat lirik disembunyikan, Pomodoro dan Mixer berdiri berdampingan sama tinggi.
+- **Perapian Recap Mode Potret (`AyanaRecapUi.kt` & `StatsPage.kt`):**
+  - Memperbaiki teks tombol `Tampilkan semua` yang sebelumnya terlipat vertikal per huruf dengan memisahkan tab `Lagu teratas | Tak pernah dilewati` menjadi bilah tersegmentasi lebar penuh di atas dan memindahkan tombol `Tampilkan semua` ke footer lebar penuh di bawah daftar.
+  - Menambahkan pemilih periode 4-kolom 1-baris (`AyanaRecapPeriodBar`), grafik batang 30-hari yang dapat digeser horizontal dengan sampul mini 22 dp utuh per batang, serta perapian lebar label hari dan baris Insights pada layar potret sempit.
+- **Rombak Total UI/UX Beranda, Pencarian, Pustaka & Nav Dek (`AyanaHomeEditorial.kt`, `HomeHeader.kt`, `HomeChips.kt`, `Shelves.kt`, `OwnSections.kt`, `FollowedArtists.kt`, `TopSongs.kt`, `SearchBrowse.kt`, `SearchLanding.kt`, `SearchScreen.kt`, `AyanaLibraryQuickCards.kt`, `LibraryScreen.kt`, `NavPill.kt`):**
+  - **Beranda:** menambah **Studio Command Deck** 3-slot (`再生 Lanjutkan/Acak`, `集中 Fokus`, `回顧 Recap`) di bawah header, tab mood berbingkai, serta 3 pola rak asimetris bergantian (**Bento Spotlight #01 + Daftar Bertumpuk #02-#04**, **Rak CD Obi-Case Horizontal**, dan **Kisi Rekam 2x2 Edge-to-Edge**), kapsul Artis 2-baris, dan kartu **Top Chart** terpadu.
+  - **Pencarian:** menghapus total kotak gradien sampul miring ala YouTube Music, menggantinya dengan **Kartu Katalog Toko Musik Jepang** (pita warna kiri + foto bulat rapi + label `KATALOG`), kisi 2-kolom `Baru dibuka`, kapsul horizontal `Artis Anda`, poster `Chart` lanskap, dan tombol Shazam berbingkai aksen.
+  - **Pustaka:** membangun **Bento Vault 3-Ubin** (`Disukai`, `Lokal`, `Tag`) dengan hitungan langsung, menyatukan `Cari di pustaka` + `Urutkan` + `Impor` + `Grid/Daftar` ke dalam satu baris kontrol ramping.
+  - **Nav Dek:** menambahkan rel indikator aktif di sisi atas tab terpilih pada konsol bawah `NavPill`.
+- **Rilis Terverifikasi (`v2.4.0`):** `rilis/ayana-2.4.0-arm64-v8a.apk` (6,17 MB, `versionCode 20400`, `SHA-256 7d1ebcb722eb80d2620d278d9e907d3baac40502692bb341ebe5f9a7658f5320`, signed keystore Ayana `CN=Ayana, O=Nawfal Ulinnuha Faiz, C=ID`, lulus `validate_strings.py` 1.914 string & 65 plural 0 error, `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:lintVitalRelease`, `aapt2`, dan `apksigner`).

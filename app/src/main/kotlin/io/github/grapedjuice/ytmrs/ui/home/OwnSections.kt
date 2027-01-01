@@ -33,14 +33,14 @@ private const val FORGOTTEN_SHOWN = 20
 
 /** Songs heard a lot some time ago and hardly since. */
 internal val forgottenSection = HomeSection { feed ->
-    row(feed, "forgotten", R.string.forgotten_favorites, feed.own.forgotten.take(FORGOTTEN_SHOWN).map { it.asCard() }) { Route.Forgotten }
+    row(feed, "forgotten", R.string.forgotten_favorites, feed.own.forgotten.take(FORGOTTEN_SHOWN).map { it.asCard() }, variant = 1) { Route.Forgotten }
 }
 
 /** Songs and releases not played yet, by the artists heard lately. */
-internal val fromArtistsSection = HomeSection { feed -> row(feed, "from artists", R.string.from_your_artists, feed.own.artists) { title -> Route.Cards(title, feed.own.artists) } }
+internal val fromArtistsSection = HomeSection { feed -> row(feed, "from artists", R.string.from_your_artists, feed.own.artists, variant = 0) { title -> Route.Cards(title, feed.own.artists) } }
 
 /** [all] is the page with everything in the row, from its title. */
-private fun LazyListScope.row(feed: HomeFeed, key: String, title: Int, cards: List<Card>, all: (String) -> Route) {
+private fun LazyListScope.row(feed: HomeFeed, key: String, title: Int, cards: List<Card>, variant: Int = 1, all: (String) -> Route) {
     val ui = feed.ui
     val menu = feed.cardMenu
     val m = feed.next()
@@ -49,7 +49,15 @@ private fun LazyListScope.row(feed: HomeFeed, key: String, title: Int, cards: Li
         val words = stringResource(title)
         HomeHeading(words, head, feed.arrange) { ui.go(all(words)) }
     }
-    item(key = key, contentType = ShelfLook.Covers) { Box(m) { CardRow(cards, onLongPress = menu) { c, o -> openCard(c, ui, o) } } }
+    item(key = key, contentType = ShelfLook.Covers) {
+        Box(m) {
+            if (io.github.grapedjuice.ytmrs.ui.LocalSpec.current.style.isAyana) {
+                io.github.grapedjuice.ytmrs.ui.ayana.AyanaEditorialShelf(cards, variant, menu) { c, o -> openCard(c, ui, o) }
+            } else {
+                CardRow(cards, onLongPress = menu) { c, o -> openCard(c, ui, o) }
+            }
+        }
+    }
 }
 
 /** The page of forgotten favorites, played and downloaded like a playlist. */

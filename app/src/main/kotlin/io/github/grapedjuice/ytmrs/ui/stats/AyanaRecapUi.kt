@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -88,6 +89,51 @@ import io.github.grapedjuice.ytmrs.ui.routeFor
 import io.github.grapedjuice.ytmrs.ui.settings.Divider
 import io.github.grapedjuice.ytmrs.ui.tight
 import kotlinx.coroutines.delay
+
+/** Compact 4-equal-column Recap period switcher that stays crisp single-line even on narrow portrait phones. */
+@Composable
+internal fun AyanaRecapPeriodBar(
+    labels: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val style = LocalSpec.current.style
+    val craft = craftOf(style)
+    val trackShape = RoundedCornerShape(if (craft.cardRadiusDp <= 12) 10.dp else 14.dp)
+    val pillShape = RoundedCornerShape(if (craft.cardRadiusDp <= 12) 8.dp else 11.dp)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .ayanaSurface(shape = trackShape)
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        labels.forEachIndexed { i, label ->
+            val active = i == selectedIndex
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 36.dp)
+                    .clip(pillShape)
+                    .background(if (active) Ytm.accent else Color.Transparent)
+                    .clickable(role = Role.Tab) { onSelect(i) }
+                    .padding(horizontal = 4.dp, vertical = 7.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    label,
+                    color = if (active) Ytm.onAccent else Ytm.dim,
+                    style = tight(11.5.sp, if (active) FontWeight.ExtraBold else FontWeight.SemiBold),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+    }
+}
 
 /**
  * Hero summary matching Aeri Desktop's Recap header:
@@ -178,17 +224,18 @@ internal fun RecapHeroCard(
                     .clip(chipShape)
                     .background(Ytm.accent)
                     .clickable(role = Role.Button, onClick = onPlayStory)
-                    .padding(horizontal = 14.dp, vertical = 11.dp),
+                    .padding(horizontal = 10.dp, vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
-                Icon(Icons.Play, contentDescription = null, tint = Ytm.onAccent, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(7.dp))
+                Icon(Icons.Play, contentDescription = null, tint = Ytm.onAccent, modifier = Modifier.size(15.dp))
+                Spacer(Modifier.width(6.dp))
                 Text(
                     stringResource(R.string.recap_play_story),
                     color = Ytm.onAccent,
-                    style = tight(13.5.sp, FontWeight.ExtraBold),
+                    style = tight(12.5.sp, FontWeight.ExtraBold),
                     maxLines = 1,
+                    softWrap = false,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -200,17 +247,18 @@ internal fun RecapHeroCard(
                     .background(Ytm.surface2)
                     .border(1.dp, Ytm.line2, chipShape)
                     .clickable(role = Role.Button, onClick = onShareCard)
-                    .padding(horizontal = 14.dp, vertical = 11.dp),
+                    .padding(horizontal = 10.dp, vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
-                Icon(Icons.Share, contentDescription = null, tint = Ytm.text, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(7.dp))
+                Icon(Icons.Share, contentDescription = null, tint = Ytm.text, modifier = Modifier.size(15.dp))
+                Spacer(Modifier.width(6.dp))
                 Text(
                     stringResource(R.string.recap_share_card),
                     color = Ytm.text,
-                    style = tight(13.5.sp, FontWeight.Bold),
+                    style = tight(12.5.sp, FontWeight.Bold),
                     maxLines = 1,
+                    softWrap = false,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -452,68 +500,156 @@ internal fun DayByDayArtworkChart(
             }
         }
 
-        // Bar stage with dashed horizontal reference line + embedded mini covers at bar bases
+        // Bar stage: when > 12 bars (e.g. 30-day portrait view), use smooth horizontal scrollable bars (30dp each)
+        // so embedded mini covers & date labels never crush into unreadable slivers on narrow portrait phones.
         val barHeight = 148.dp
         val lineColor = Ytm.line2
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(barHeight),
-        ) {
-            // Subtle dashed reference lines
-            Canvas(Modifier.fillMaxSize()) {
-                val dash = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f)
-                val midY = size.height * 0.5f
-                drawLine(lineColor.copy(alpha = 0.45f), Offset(0f, midY), Offset(size.width, midY), 1.dp.toPx(), pathEffect = dash)
-                drawLine(lineColor.copy(alpha = 0.8f), Offset(0f, size.height - 1f), Offset(size.width, size.height - 1f), 1.dp.toPx())
+        val scrollableChart = bars.size > 12
+        if (scrollableChart) {
+            val rowState = rememberLazyListState()
+            LaunchedEffect(bars, peakIdx) {
+                val target = (if (peakIdx >= 0) peakIdx else bars.lastIndex).coerceIn(bars.indices)
+                rowState.scrollToItem((target - 4).coerceAtLeast(0))
             }
-
-            Row(
-                modifier = Modifier.fillMaxSize(),
-                horizontalArrangement = Arrangement.spacedBy(if (bars.size > 20) 2.dp else 5.dp),
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                for (i in bars.indices) {
-                    val b = bars[i]
-                    val fraction = if (b.heardMs <= 0L) 0f else (b.heardMs.toFloat() / maxMs.toFloat()).coerceIn(0.08f, 1f)
-                    val isSel = i == selectedIdx
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .clickable(interactionSource = null, indication = null) {
-                                if (b.heardMs > 0L) selectedIdx = i
-                            },
-                        contentAlignment = Alignment.BottomCenter,
-                    ) {
-                        if (fraction > 0f) {
-                            val barColor = if (isSel) Ytm.accent else Ytm.accent.copy(alpha = 0.46f)
+            Box(Modifier.fillMaxWidth().height(barHeight + 22.dp)) {
+                Canvas(Modifier.fillMaxWidth().height(barHeight)) {
+                    val dash = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f)
+                    val midY = size.height * 0.5f
+                    drawLine(lineColor.copy(alpha = 0.45f), Offset(0f, midY), Offset(size.width, midY), 1.dp.toPx(), pathEffect = dash)
+                    drawLine(lineColor.copy(alpha = 0.8f), Offset(0f, size.height - 1f), Offset(size.width, size.height - 1f), 1.dp.toPx())
+                }
+                LazyRow(
+                    state = rowState,
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    itemsIndexed(bars, key = { i, b -> "db-$i-${b.from}" }) { i, b ->
+                        val fraction = if (b.heardMs <= 0L) 0f else (b.heardMs.toFloat() / maxMs.toFloat()).coerceIn(0.14f, 1f)
+                        val isSel = i == selectedIdx
+                        Column(
+                            modifier = Modifier
+                                .width(30.dp)
+                                .fillMaxHeight()
+                                .clickable(interactionSource = null, indication = null) {
+                                    if (b.heardMs > 0L) selectedIdx = i
+                                },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
                             Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .fillMaxHeight(fraction)
-                                    .clip(RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp, bottomStart = 2.dp, bottomEnd = 2.dp))
-                                    .background(
-                                        Brush.verticalGradient(
-                                            listOf(
-                                                barColor,
-                                                barColor.copy(alpha = if (isSel) 0.72f else 0.28f),
-                                            ),
-                                        ),
-                                    ),
+                                modifier = Modifier.fillMaxWidth().height(barHeight),
                                 contentAlignment = Alignment.BottomCenter,
                             ) {
-                                // Embed mini album artwork at the base of tall/wide bars (Aeri Desktop signature!)
-                                if (b.topThumbs.isNotEmpty() && (bars.size <= 16 || isSel || fraction >= 0.24f)) {
-                                    val artSize = if (bars.size <= 10) 24.dp else if (bars.size <= 18) 18.dp else 11.dp
+                                if (fraction > 0f) {
+                                    val barColor = if (isSel) Ytm.accent else Ytm.accent.copy(alpha = 0.46f)
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .fillMaxHeight(fraction)
+                                            .clip(RoundedCornerShape(topStart = 7.dp, topEnd = 7.dp, bottomStart = 3.dp, bottomEnd = 3.dp))
+                                            .background(
+                                                Brush.verticalGradient(
+                                                    listOf(
+                                                        barColor,
+                                                        barColor.copy(alpha = if (isSel) 0.72f else 0.28f),
+                                                    ),
+                                                ),
+                                            ),
+                                        contentAlignment = Alignment.BottomCenter,
+                                    ) {
+                                        if (b.topThumbs.isNotEmpty()) {
+                                            Box(
+                                                Modifier
+                                                    .padding(bottom = 3.dp)
+                                                    .size(22.dp)
+                                                    .clip(RoundedCornerShape(4.dp))
+                                                    .border(0.75.dp, Color.White.copy(alpha = if (isSel) 0.8f else 0.3f), RoundedCornerShape(4.dp)),
+                                            ) {
+                                                Cover(b.topThumbs, 22.dp, Modifier.fillMaxSize(), RoundedCornerShape(4.dp))
+                                            }
+                                        }
+                                    }
+                                } else {
                                     Box(
                                         Modifier
-                                            .padding(bottom = 2.dp)
-                                            .size(artSize)
-                                            .clip(RoundedCornerShape(3.dp))
-                                            .border(0.75.dp, Color.White.copy(alpha = if (isSel) 0.7f else 0.25f), RoundedCornerShape(3.dp)),
-                                    ) {
-                                        Cover(b.topThumbs, artSize, Modifier.fillMaxSize(), RoundedCornerShape(3.dp))
+                                            .fillMaxWidth(0.55f)
+                                            .height(3.dp)
+                                            .clip(RoundedCornerShape(999.dp))
+                                            .background(Ytm.line.copy(alpha = 0.5f)),
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(5.dp))
+                            Text(
+                                words.shortDate(b.from).substringBefore(" "),
+                                color = if (isSel) Ytm.accentText else Ytm.dim,
+                                style = tight(9.5.sp, if (isSel) FontWeight.ExtraBold else FontWeight.Medium).copy(fontFamily = numFont),
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        }
+                    }
+                }
+            }
+        } else {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(barHeight),
+            ) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val dash = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f)
+                    val midY = size.height * 0.5f
+                    drawLine(lineColor.copy(alpha = 0.45f), Offset(0f, midY), Offset(size.width, midY), 1.dp.toPx(), pathEffect = dash)
+                    drawLine(lineColor.copy(alpha = 0.8f), Offset(0f, size.height - 1f), Offset(size.width, size.height - 1f), 1.dp.toPx())
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    for (i in bars.indices) {
+                        val b = bars[i]
+                        val fraction = if (b.heardMs <= 0L) 0f else (b.heardMs.toFloat() / maxMs.toFloat()).coerceIn(0.14f, 1f)
+                        val isSel = i == selectedIdx
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clickable(interactionSource = null, indication = null) {
+                                    if (b.heardMs > 0L) selectedIdx = i
+                                },
+                            contentAlignment = Alignment.BottomCenter,
+                        ) {
+                            if (fraction > 0f) {
+                                val barColor = if (isSel) Ytm.accent else Ytm.accent.copy(alpha = 0.46f)
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .fillMaxHeight(fraction)
+                                        .clip(RoundedCornerShape(topStart = 7.dp, topEnd = 7.dp, bottomStart = 3.dp, bottomEnd = 3.dp))
+                                        .background(
+                                            Brush.verticalGradient(
+                                                listOf(
+                                                    barColor,
+                                                    barColor.copy(alpha = if (isSel) 0.72f else 0.28f),
+                                                ),
+                                            ),
+                                        ),
+                                    contentAlignment = Alignment.BottomCenter,
+                                ) {
+                                    if (b.topThumbs.isNotEmpty()) {
+                                        val artSize = if (bars.size <= 8) 24.dp else 18.dp
+                                        Box(
+                                            Modifier
+                                                .padding(bottom = 3.dp)
+                                                .size(artSize)
+                                                .clip(RoundedCornerShape(4.dp))
+                                                .border(0.75.dp, Color.White.copy(alpha = if (isSel) 0.75f else 0.28f), RoundedCornerShape(4.dp)),
+                                        ) {
+                                            Cover(b.topThumbs, artSize, Modifier.fillMaxSize(), RoundedCornerShape(4.dp))
+                                        }
                                     }
                                 }
                             }
@@ -521,20 +657,21 @@ internal fun DayByDayArtworkChart(
                     }
                 }
             }
-        }
 
-        // Compact evenly spaced date axis labels below the chart
-        val tickCount = minOf(5, bars.size).coerceAtLeast(2)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            for (t in 0 until tickCount) {
-                val idx = ((bars.lastIndex) * t / (tickCount - 1).coerceAtLeast(1)).coerceIn(bars.indices)
-                val b = bars[idx]
-                Text(
-                    words.shortDate(b.from),
-                    color = Ytm.dim,
-                    style = tight(10.5.sp, FontWeight.Medium).copy(fontFamily = numFont),
-                    maxLines = 1,
-                )
+            // Compact evenly spaced date axis labels below non-scrolling chart
+            val tickCount = minOf(5, bars.size).coerceAtLeast(2)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                for (t in 0 until tickCount) {
+                    val idx = ((bars.lastIndex) * t / (tickCount - 1).coerceAtLeast(1)).coerceIn(bars.indices)
+                    val b = bars[idx]
+                    Text(
+                        words.shortDate(b.from),
+                        color = Ytm.dim,
+                        style = tight(10.5.sp, FontWeight.Medium).copy(fontFamily = numFont),
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
             }
         }
     }
@@ -664,23 +801,31 @@ internal fun TabbedTopSongsCard(
             .ayanaSurface(shape = cardShape)
             .padding(top = 14.dp, bottom = 10.dp),
     ) {
-        // Tab switcher row
+        // Clean full-width 2-tab segmented switcher (never collides with "Show all" on portrait!)
+        val tabShape = RoundedCornerShape(if (craftOf(style).cardRadiusDp <= 12) 8.dp else 12.dp)
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp)
+                .clip(tabShape)
+                .background(Ytm.surface2)
+                .border(1.dp, Ytm.line, tabShape)
+                .padding(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            RecapTabHeader(stringResource(R.string.stats_top_songs), selected = tab == 0) { tab = 0 }
-            RecapTabHeader(stringResource(R.string.recap_never_skipped), selected = tab == 1) { tab = 1 }
-            Spacer(Modifier.weight(1f))
-            if (activeList.size > 10) {
-                PillButton(
-                    label = stringResource(if (expanded) R.string.stats_show_less else R.string.stats_show_all),
-                    onClick = onToggleExpand,
-                    padding = 10.dp,
-                    fontSize = 11.5.sp,
-                )
-            }
+            RecapSegmentedTab(
+                label = stringResource(R.string.stats_top_songs),
+                selected = tab == 0,
+                shape = tabShape,
+                modifier = Modifier.weight(1f),
+            ) { tab = 0 }
+            RecapSegmentedTab(
+                label = stringResource(R.string.recap_never_skipped),
+                selected = tab == 1,
+                shape = tabShape,
+                modifier = Modifier.weight(1f),
+            ) { tab = 1 }
         }
         Spacer(Modifier.height(10.dp))
 
@@ -740,30 +885,57 @@ internal fun TabbedTopSongsCard(
                     RowMore { ui.openMenu(r.item) }
                 }
             }
+            if (activeList.size > 10) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 4.dp)
+                        .minTouchTarget()
+                        .clip(tabShape)
+                        .background(Ytm.surface2)
+                        .border(1.dp, Ytm.line2, tabShape)
+                        .clickable(role = Role.Button, onClick = onToggleExpand)
+                        .padding(horizontal = 14.dp, vertical = 9.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        stringResource(if (expanded) R.string.stats_show_less else R.string.stats_show_all),
+                        color = Ytm.accentText,
+                        style = tight(12.5.sp, FontWeight.ExtraBold),
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun RecapTabHeader(label: String, selected: Boolean, onClick: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .minTouchTarget()
-            .clickable(interactionSource = null, indication = null, role = Role.Tab, onClick = onClick),
-        horizontalAlignment = Alignment.Start,
+private fun RecapSegmentedTab(
+    label: String,
+    selected: Boolean,
+    shape: RoundedCornerShape,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = modifier
+            .heightIn(min = 38.dp)
+            .clip(shape)
+            .background(if (selected) Ytm.accent else Color.Transparent)
+            .clickable(role = Role.Tab, onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 7.dp),
+        contentAlignment = Alignment.Center,
     ) {
         Text(
             label,
-            color = if (selected) Ytm.text else Ytm.dim,
-            style = tight(15.5.sp, if (selected) FontWeight.ExtraBold else FontWeight.SemiBold),
-        )
-        Spacer(Modifier.height(4.dp))
-        Box(
-            Modifier
-                .width(if (selected) 32.dp else 0.dp)
-                .height(2.5.dp)
-                .clip(RoundedCornerShape(999.dp))
-                .background(Ytm.accent),
+            color = if (selected) Ytm.onAccent else Ytm.dim,
+            style = tight(12.5.sp, if (selected) FontWeight.ExtraBold else FontWeight.SemiBold),
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
         )
     }
 }
@@ -817,19 +989,20 @@ internal fun WhenYouListenCard(
         // 7 rows (Mon..Sun) x 24 hour cells drawn in a single lightweight Canvas
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.Top,
         ) {
             Column(
-                modifier = Modifier.width(34.dp).height(112.dp),
+                modifier = Modifier.width(28.dp).height(112.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 for (wd in 0 until 7) {
                     Text(
                         words.shortWeekday(wd),
                         color = Ytm.dim,
-                        style = tight(10.5.sp, FontWeight.Medium),
+                        style = tight(10.sp, FontWeight.Medium),
                         maxLines = 1,
+                        softWrap = false,
                     )
                 }
             }
@@ -849,7 +1022,7 @@ internal fun WhenYouListenCard(
                             }
                         },
                 ) {
-                    val gapX = 2.dp.toPx()
+                    val gapX = 1.5.dp.toPx()
                     val gapY = 2.5.dp.toPx()
                     val cellW = ((size.width - gapX * 23) / 24f).coerceAtLeast(2f)
                     val cellH = ((size.height - gapY * 6) / 7f).coerceAtLeast(4f)
@@ -946,15 +1119,18 @@ private fun BreakdownRow(label: String, value: String) {
         Text(
             label,
             color = Ytm.dim,
-            style = tight(13.5.sp, FontWeight.Medium),
+            style = tight(13.sp, FontWeight.Medium),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
         Text(
             value,
             color = Ytm.text,
-            style = tight(13.5.sp, FontWeight.ExtraBold).copy(fontFamily = numFont, fontFeatureSettings = "tnum"),
+            style = tight(13.sp, FontWeight.ExtraBold).copy(fontFamily = numFont, fontFeatureSettings = "tnum"),
             textAlign = TextAlign.End,
             maxLines = 1,
+            softWrap = false,
             overflow = TextOverflow.Ellipsis,
         )
     }

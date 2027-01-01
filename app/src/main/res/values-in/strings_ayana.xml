@@ -272,4 +272,14 @@
     <plurals name="recap_days_count">
         <item quantity="other">%1$d hari</item>
     </plurals>
+
+    <!-- v2.4.0: Total Editorial Redesign (Home Command Deck, Search Catalog, Library Vault) -->
+    <string name="home_deck_resume">Lanjutkan</string>
+    <string name="home_deck_focus">Fokus</string>
+    <string name="home_deck_recap">Recap</string>
+    <string name="home_featured_badge">PILIHAN</string>
+    <string name="search_mood_badge">KATALOG</string>
+    <string name="lib_vault_liked">Disukai</string>
+    <string name="lib_vault_local">Lokal</string>
+    <string name="lib_vault_tags">Tag</string>
 </resources>

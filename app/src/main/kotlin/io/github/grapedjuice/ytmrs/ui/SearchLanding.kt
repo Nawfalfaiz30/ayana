@@ -4,11 +4,16 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -89,8 +94,45 @@ internal fun LazyListScope.landingItems(l: Landing, model: AppModel, ui: Ui, onS
     if (l.opened.isNotEmpty()) {
         item(key = "opened-title") { SectionTitle(stringResource(R.string.opened_lately), title(0)) }
         item(key = "opened") {
-            CardStrip(l.opened) { c ->
-                CardItem(c, onLongClick = { ui.openOpenedMenu(c, model.searchMemory) }, width = 128.dp) { o -> openCard(c, ui, o) }
+            val style = LocalSpec.current.style
+            if (style.isAyana) {
+                // Compact 2-column command-history deck instead of YouTube square horizontal strip
+                val shape = io.github.grapedjuice.ytmrs.ui.ayana.ayanaCardShape(style)
+                val thumbShape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    for (row in l.opened.take(6).chunked(2)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            for (c in row) {
+                                Row(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .then(with(io.github.grapedjuice.ytmrs.ui.ayana.AyanaCardBridge) { Modifier.framedSurface(shape) })
+                                        .combinedClickable(onLongClick = { ui.openOpenedMenu(c, model.searchMemory) }) { openCard(c, ui, null) }
+                                        .padding(horizontal = 8.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                                ) {
+                                    Cover(c.thumbs, 40.dp, Modifier.size(40.dp), if (c.round) CircleShape else thumbShape)
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(c.title, color = Ytm.text, style = tight(12.5.sp, FontWeight.ExtraBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        val sub = cardLine(c, withKind = true)
+                                        if (sub.isNotEmpty()) {
+                                            Text(sub, color = Ytm.dim, style = tight(10.5.sp, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        }
+                                    }
+                                }
+                            }
+                            if (row.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
+            } else {
+                CardStrip(l.opened) { c ->
+                    CardItem(c, onLongClick = { ui.openOpenedMenu(c, model.searchMemory) }, width = 128.dp) { o -> openCard(c, ui, o) }
+                }
             }
         }
     }
@@ -105,7 +147,40 @@ internal fun LazyListScope.landingItems(l: Landing, model: AppModel, ui: Ui, onS
     if (l.artists.isNotEmpty()) {
         item(key = "artists-title") { SectionTitle(stringResource(R.string.your_artists), title(2)) }
         item(key = "artists") {
-            CardStrip(l.artists) { c -> CardItem(c, onLongClick = { ui.openYourArtistMenu(c, model.searchMemory) }) { o -> openCard(c, ui, o) } }
+            val style = LocalSpec.current.style
+            if (style.isAyana) {
+                // Sleek horizontal artist capsule pills instead of plain floating circles
+                val chipShape = io.github.grapedjuice.ytmrs.ui.ayana.ayanaChipShape(style)
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(l.artists, key = { "sa-${it.target.listKey}" }) { c ->
+                        Row(
+                            modifier = Modifier
+                                .then(with(io.github.grapedjuice.ytmrs.ui.ayana.AyanaCardBridge) { Modifier.framedSurface(chipShape) })
+                                .combinedClickable(onLongClick = { ui.openYourArtistMenu(c, model.searchMemory) }) { openCard(c, ui, null) }
+                                .padding(start = 6.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Box(
+                                Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .border(1.5.dp, Ytm.accent.copy(alpha = 0.6f), CircleShape)
+                                    .padding(1.5.dp),
+                            ) {
+                                Cover(c.thumbs, 34.dp, Modifier.fillMaxSize(), CircleShape)
+                            }
+                            Text(c.title, color = Ytm.text, style = tight(12.5.sp, FontWeight.ExtraBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Icon(Icons.ChevronRight, contentDescription = null, tint = Ytm.accentText, modifier = Modifier.size(13.dp))
+                        }
+                    }
+                }
+            } else {
+                CardStrip(l.artists) { c -> CardItem(c, onLongClick = { ui.openYourArtistMenu(c, model.searchMemory) }) { o -> openCard(c, ui, o) } }
+            }
         }
     }
 }

@@ -141,12 +141,31 @@ internal fun NavPill(selected: Tab, modifier: Modifier = Modifier, onSelect: (Ta
                 val left = (c - w / 2).coerceAtLeast(pad)
                 val right = (c + w / 2).coerceAtMost(pad + inner)
                 val top = 6.dp.toPx()
-                drawRoundRect(
-                    theme.color { it.navSel },
-                    Offset(left, top),
-                    Size(right - left, size.height - 2 * top),
-                    CornerRadius(22.dp.toPx() * corners.bar),
-                )
+                if (isAyana) {
+                    val tabRadius = if (style == LookStyle.Walkman) 8.dp.toPx() else 14.dp.toPx()
+                    drawRoundRect(
+                        theme.color { it.navSel },
+                        Offset(left, top),
+                        Size(right - left, size.height - 2 * top),
+                        CornerRadius(tabRadius),
+                    )
+                    // Signature Ayana Hi-Fi top active rail accent indicator
+                    val railW = ((right - left) * 0.42f).coerceIn(18.dp.toPx(), 34.dp.toPx())
+                    val railLeft = (left + right - railW) * 0.5f
+                    drawRoundRect(
+                        theme.color { it.accent },
+                        Offset(railLeft, 1.dp.toPx()),
+                        Size(railW, 2.5.dp.toPx()),
+                        CornerRadius(2.dp.toPx()),
+                    )
+                } else {
+                    drawRoundRect(
+                        theme.color { it.navSel },
+                        Offset(left, top),
+                        Size(right - left, size.height - 2 * top),
+                        CornerRadius(22.dp.toPx() * corners.bar),
+                    )
+                }
             }
             .border(1.dp, if (LocalSpec.current.style.isAyana) Ytm.line2 else Ytm.line, shape),
     ) {

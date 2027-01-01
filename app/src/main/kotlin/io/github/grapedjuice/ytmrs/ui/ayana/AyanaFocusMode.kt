@@ -7,18 +7,19 @@ import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -37,6 +38,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -207,7 +209,7 @@ internal fun ambientLabelRes(kind: AmbientKind): Int = when (kind) {
     AmbientKind.Cafe -> R.string.ambient_cafe
 }
 
-/** Focus / Study workspace rendered inside Desk & Focus Stand (adaptive for both portrait and landscape). */
+/** Focus / Study workspace rendered inside Desk & Focus Stand (zero-scroll 2-pane studio in landscape, crisp 3x2 grid in portrait). */
 @Composable
 internal fun FocusStandBody(
     pomodoro: PomodoroState,
@@ -218,34 +220,356 @@ internal fun FocusStandBody(
     hideLyrics: Boolean,
     onToggleHideLyrics: () -> Unit,
     landscape: Boolean,
+    lyricsSlot: (@Composable (Modifier) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val style = LocalSpec.current.style
     val craft = craftOf(style)
     val numFont = ayanaNumericFont(style)
     val cardShape = RoundedCornerShape(craft.cardRadiusDp.dp)
-    val chipShape = ayanaChipShape(style)
+    val pillShape = RoundedCornerShape(if (craft.cardRadiusDp <= 12) 8.dp else 12.dp)
     val ambientKind by soundPrefs.ambientKind.collectAsState()
     val ambientLevel by soundPrefs.ambientLevel.collectAsState()
+    val phaseText = if (pomodoro.phase == PomodoroPhase.Focus) {
+        stringResource(R.string.focus_phase_study)
+    } else {
+        stringResource(R.string.focus_phase_break)
+    }
 
-    val timerPanel: @Composable (Modifier) -> Unit = { mod ->
+    // Compact 3x2 grid so all 6 ambient sounds fit cleanly with zero horizontal clipping in both orientations
+    val ambientGrid: @Composable (Boolean) -> Unit = { tightMode ->
+        val rows = AmbientKind.entries.chunked(3)
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(if (tightMode) 5.dp else 7.dp)) {
+            for (row in rows) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (tightMode) 5.dp else 7.dp)) {
+                    for (opt in row) {
+                        val active = opt == ambientKind
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = if (tightMode) 32.dp else 38.dp)
+                                .clip(pillShape)
+                                .background(if (active) Ytm.accent else Ytm.npChip)
+                                .border(1.dp, if (active) Ytm.accent else Ytm.line, pillShape)
+                                .clickable { soundPrefs.setAmbientKind(opt) }
+                                .padding(horizontal = 6.dp, vertical = if (tightMode) 5.dp else 7.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                stringResource(ambientLabelRes(opt)),
+                                color = if (active) Ytm.onAccent else PText,
+                                style = tight(if (tightMode) 11.sp else 12.sp, if (active) FontWeight.ExtraBold else FontWeight.SemiBold),
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Clean segmented 3-preset strip (equal-width rounded rectangles, never giant circles)
+    val presetStrip: @Composable (Boolean) -> Unit = { tightMode ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (p in PomodoroPreset.entries) {
+                val active = p == pomodoro.preset
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = if (tightMode) 30.dp else 36.dp)
+                        .clip(pillShape)
+                        .background(if (active) Ytm.accentSoft else Ytm.npChip)
+                        .border(1.dp, if (active) Ytm.accent else Ytm.line, pillShape)
+                        .clickable { onPomodoro(pomodoro.selectPreset(p)) }
+                        .padding(horizontal = 6.dp, vertical = if (tightMode) 4.dp else 6.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        p.label,
+                        color = if (active) Ytm.accentText else PDim,
+                        style = tight(if (tightMode) 11.sp else 12.sp, FontWeight.Bold).copy(fontFamily = numFont),
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+            }
+        }
+    }
+
+    val actionButtons: @Composable (Boolean) -> Unit = { tightMode ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .weight(1.25f)
+                    .heightIn(min = if (tightMode) 34.dp else 42.dp)
+                    .clip(pillShape)
+                    .background(Ytm.accent)
+                    .clickable { onPomodoro(pomodoro.toggleRunning(SystemClock.elapsedRealtime())) }
+                    .padding(horizontal = 10.dp, vertical = if (tightMode) 6.dp else 9.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    stringResource(if (pomodoro.running) R.string.pause else R.string.focus_start),
+                    color = Ytm.onAccent,
+                    style = tight(if (tightMode) 12.sp else 13.sp, FontWeight.ExtraBold),
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .weight(0.9f)
+                    .heightIn(min = if (tightMode) 34.dp else 42.dp)
+                    .clip(pillShape)
+                    .background(Ytm.npChip)
+                    .border(1.dp, Ytm.line, pillShape)
+                    .clickable { onPomodoro(pomodoro.reset()) }
+                    .padding(horizontal = 8.dp, vertical = if (tightMode) 6.dp else 9.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    stringResource(R.string.focus_reset),
+                    color = PText,
+                    style = tight(if (tightMode) 11.5.sp else 12.5.sp, FontWeight.SemiBold),
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .weight(1.1f)
+                    .heightIn(min = if (tightMode) 34.dp else 42.dp)
+                    .clip(pillShape)
+                    .background(Ytm.npChip)
+                    .border(1.dp, Ytm.line, pillShape)
+                    .clickable { onPomodoro(pomodoro.skipPhase()) }
+                    .padding(horizontal = 8.dp, vertical = if (tightMode) 6.dp else 9.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    stringResource(R.string.focus_next_phase),
+                    color = PDim,
+                    style = tight(if (tightMode) 11.5.sp else 12.5.sp, FontWeight.SemiBold),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+
+    val trackRow: @Composable (Boolean) -> Unit = { tightMode ->
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    state.title ?: stringResource(R.string.nothing_playing),
+                    color = PText,
+                    style = tight(if (tightMode) 12.5.sp else 13.5.sp, FontWeight.Bold),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    if (state.isPlaying) {
+                        state.artist.orEmpty()
+                    } else if (ambientKind != AmbientKind.Off) {
+                        stringResource(R.string.focus_ambient_standalone_active)
+                    } else {
+                        stringResource(R.string.focus_music_paused)
+                    },
+                    color = PDim,
+                    style = tight(if (tightMode) 10.5.sp else 11.5.sp, FontWeight.Normal),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            val btnSm = if (tightMode) 30.dp else 36.dp
+            val btnLg = if (tightMode) 36.dp else 42.dp
+            Box(
+                Modifier.size(btnSm).clip(CircleShape).background(Ytm.npChip).clickable { ui.player.previousSong() },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.SkipBack, contentDescription = stringResource(R.string.previous), tint = PText, modifier = Modifier.size(if (tightMode) 15.dp else 18.dp))
+            }
+            Box(
+                Modifier.size(btnLg).clip(CircleShape).background(Ytm.accent).clickable { ui.player.togglePlayPause() },
+                contentAlignment = Alignment.Center,
+            ) {
+                PlayPauseGlyph(state.playWhenReady, Ytm.onAccent, if (tightMode) 16.dp else 20.dp, solid = true)
+            }
+            Box(
+                Modifier.size(btnSm).clip(CircleShape).background(Ytm.npChip).clickable { ui.player.next() },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.SkipForward, contentDescription = stringResource(R.string.next), tint = PText, modifier = Modifier.size(if (tightMode) 15.dp else 18.dp))
+            }
+        }
+    }
+
+    val lyricsTogglePill: @Composable (Boolean) -> Unit = { tightMode ->
+        Box(
+            Modifier
+                .clip(pillShape)
+                .background(if (hideLyrics) Ytm.accentSoft else Ytm.npChip)
+                .border(1.dp, if (hideLyrics) Ytm.accent else Ytm.line, pillShape)
+                .clickable(onClick = onToggleHideLyrics)
+                .padding(horizontal = if (tightMode) 9.dp else 12.dp, vertical = if (tightMode) 4.dp else 6.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                stringResource(if (hideLyrics) R.string.focus_lyrics_visible else R.string.focus_lyrics_hidden),
+                color = if (hideLyrics) Ytm.accentText else PDim,
+                style = tight(if (tightMode) 10.5.sp else 11.5.sp, FontWeight.SemiBold),
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+    }
+
+    if (landscape && !hideLyrics && lyricsSlot != null) {
+        // Zero-scroll 2-column Landscape Focus Studio:
+        // Left (54%): balanced compact Pomodoro (top) + 3x2 Ambient Mixer & Track (bottom)
+        // Right (46%): full-height 3-layer synced Lyrics stage right beside controls!
+        Row(
+            modifier = modifier.fillMaxSize(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(
+                modifier = Modifier.weight(0.54f).fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                // Compact horizontal-split Pomodoro card (equal height with mixer below)
+                Column(
+                    modifier = Modifier
+                        .weight(0.95f)
+                        .fillMaxWidth()
+                        .ayanaSurface(shape = cardShape, accented = pomodoro.running)
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(Modifier.weight(0.46f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(
+                                    phaseText.uppercase(),
+                                    color = Ytm.accentText,
+                                    style = tight(10.sp, FontWeight.ExtraBold).copy(fontFamily = numFont),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    "· ${stringResource(R.string.focus_sessions_count, pomodoro.completedSessions)}",
+                                    color = PDim,
+                                    style = tight(10.sp, FontWeight.SemiBold).copy(fontFamily = numFont),
+                                    maxLines = 1,
+                                )
+                            }
+                            Text(
+                                pomodoro.formattedTime,
+                                color = PText,
+                                style = TextStyle(
+                                    fontFamily = numFont,
+                                    fontSize = 36.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontFeatureSettings = "tnum",
+                                ),
+                                maxLines = 1,
+                            )
+                        }
+                        Column(Modifier.weight(0.54f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            presetStrip(true)
+                            actionButtons(true)
+                        }
+                    }
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(5.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(Ytm.npTrack),
+                    ) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth(pomodoro.progress.coerceAtLeast(0.01f))
+                                .height(5.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(Ytm.accent),
+                        )
+                    }
+                }
+
+                // Balanced 3x2 Ambient Mixer + Track Bar card (zero clipped chips)
+                Column(
+                    modifier = Modifier
+                        .weight(1.05f)
+                        .fillMaxWidth()
+                        .ayanaSurface(shape = cardShape)
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            stringResource(R.string.ambient_title),
+                            color = PText,
+                            style = tight(12.5.sp, FontWeight.ExtraBold),
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                        )
+                        if (ambientKind != AmbientKind.Off) {
+                            Text(
+                                "$ambientLevel%",
+                                color = Ytm.accentText,
+                                style = tight(11.sp, FontWeight.Bold).copy(fontFamily = numFont),
+                            )
+                        }
+                        lyricsTogglePill(true)
+                    }
+                    ambientGrid(true)
+                    if (ambientKind != AmbientKind.Off) {
+                        Slider(
+                            value = ambientLevel.toFloat(),
+                            onValueChange = { soundPrefs.setAmbientLevel(it.roundToInt()) },
+                            valueRange = 2f..AmbientParams.MAX_LEVEL.toFloat(),
+                            colors = SliderDefaults.colors(
+                                thumbColor = Ytm.accent,
+                                activeTrackColor = Ytm.accent,
+                                inactiveTrackColor = Ytm.line2,
+                            ),
+                            modifier = Modifier.height(20.dp),
+                        )
+                    }
+                    trackRow(true)
+                }
+            }
+
+            // Full-height dedicated Lyrics pane beside Pomodoro & Mixer — zero scroll required!
+            Box(Modifier.weight(0.46f).fillMaxHeight()) {
+                lyricsSlot(Modifier.fillMaxSize())
+            }
+        }
+        return
+    }
+
+    // Equal-height 2-column Landscape Focus (when lyrics hidden) OR clean Portrait vertical Focus
+    val timerCard: @Composable (Modifier) -> Unit = { mod ->
         Column(
             modifier = mod
                 .ayanaSurface(shape = cardShape, accented = pomodoro.running)
-                .padding(horizontal = 20.dp, vertical = 18.dp),
+                .padding(horizontal = 18.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                val phaseText = if (pomodoro.phase == PomodoroPhase.Focus) {
-                    stringResource(R.string.focus_phase_study)
-                } else {
-                    stringResource(R.string.focus_phase_break)
-                }
                 Text(
                     phaseText.uppercase(),
                     color = Ytm.accentText,
@@ -257,20 +581,18 @@ internal fun FocusStandBody(
                     style = tight(11.5.sp, FontWeight.SemiBold).copy(fontFamily = numFont),
                 )
             }
-
-            // Crisp large Pomodoro countdown
+            Spacer(Modifier.height(8.dp))
             Text(
                 pomodoro.formattedTime,
                 color = PText,
                 style = TextStyle(
                     fontFamily = numFont,
-                    fontSize = if (landscape) 54.sp else 64.sp,
+                    fontSize = if (landscape) 48.sp else 58.sp,
                     fontWeight = FontWeight.ExtraBold,
                     fontFeatureSettings = "tnum",
                 ),
             )
-
-            // Progress rail
+            Spacer(Modifier.height(10.dp))
             Box(
                 Modifier
                     .fillMaxWidth()
@@ -286,76 +608,21 @@ internal fun FocusStandBody(
                         .background(Ytm.accent),
                 )
             }
-
-            // Preset switcher + primary actions
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                for (p in PomodoroPreset.entries) {
-                    val active = p == pomodoro.preset
-                    Box(
-                        Modifier
-                            .minTouchTarget()
-                            .clip(chipShape)
-                            .background(if (active) Ytm.accentSoft else Ytm.npChip)
-                            .border(1.dp, if (active) Ytm.accent else Ytm.line, chipShape)
-                            .clickable { onPomodoro(pomodoro.selectPreset(p)) }
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                    ) {
-                        Text(
-                            p.label,
-                            color = if (active) Ytm.accentText else PDim,
-                            style = tight(12.sp, FontWeight.Bold).copy(fontFamily = numFont),
-                        )
-                    }
-                }
-            }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier
-                        .minTouchTarget()
-                        .clip(chipShape)
-                        .background(Ytm.accent)
-                        .clickable { onPomodoro(pomodoro.toggleRunning(SystemClock.elapsedRealtime())) }
-                        .padding(horizontal = 22.dp, vertical = 10.dp),
-                ) {
-                    Text(
-                        stringResource(if (pomodoro.running) R.string.pause else R.string.focus_start),
-                        color = Ytm.onAccent,
-                        style = tight(13.5.sp, FontWeight.ExtraBold),
-                    )
-                }
-                Box(
-                    Modifier
-                        .clip(chipShape)
-                        .background(Ytm.npChip)
-                        .border(1.dp, Ytm.line, chipShape)
-                        .clickable { onPomodoro(pomodoro.reset()) }
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                ) {
-                    Text(stringResource(R.string.focus_reset), color = PText, style = tight(13.sp, FontWeight.SemiBold))
-                }
-                Box(
-                    Modifier
-                        .clip(chipShape)
-                        .background(Ytm.npChip)
-                        .border(1.dp, Ytm.line, chipShape)
-                        .clickable { onPomodoro(pomodoro.skipPhase()) }
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                ) {
-                    Text(stringResource(R.string.focus_next_phase), color = PDim, style = tight(13.sp, FontWeight.SemiBold))
-                }
-            }
+            Spacer(Modifier.height(12.dp))
+            presetStrip(false)
+            Spacer(Modifier.height(10.dp))
+            actionButtons(false)
         }
     }
 
-    val ambientAndMusicPanel: @Composable (Modifier) -> Unit = { mod ->
+    val ambientCard: @Composable (Modifier) -> Unit = { mod ->
         Column(
             modifier = mod
                 .ayanaSurface(shape = cardShape)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     stringResource(R.string.ambient_title),
                     color = PText,
@@ -369,36 +636,12 @@ internal fun FocusStandBody(
                         style = tight(12.sp, FontWeight.Bold).copy(fontFamily = numFont),
                     )
                 }
+                lyricsTogglePill(false)
             }
-
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                for (opt in AmbientKind.entries) {
-                    val active = opt == ambientKind
-                    Box(
-                        Modifier
-                            .minTouchTarget()
-                            .clip(chipShape)
-                            .background(if (active) Ytm.accent else Ytm.npChip)
-                            .border(1.dp, if (active) Ytm.accent else Ytm.line, chipShape)
-                            .clickable { soundPrefs.setAmbientKind(opt) }
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                    ) {
-                        Text(
-                            stringResource(ambientLabelRes(opt)),
-                            color = if (active) Ytm.onAccent else PText,
-                            style = tight(12.sp, if (active) FontWeight.Bold else FontWeight.Medium),
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
-
+            Spacer(Modifier.height(10.dp))
+            ambientGrid(false)
             if (ambientKind != AmbientKind.Off) {
+                Spacer(Modifier.height(6.dp))
                 Slider(
                     value = ambientLevel.toFloat(),
                     onValueChange = { soundPrefs.setAmbientLevel(it.roundToInt()) },
@@ -411,95 +654,18 @@ internal fun FocusStandBody(
                     modifier = Modifier.height(26.dp),
                 )
             }
-
-            // Minimal distraction-free music strip + hide lyrics toggle
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        state.title ?: stringResource(R.string.nothing_playing),
-                        color = PText,
-                        style = tight(13.5.sp, FontWeight.Bold),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        if (state.isPlaying) {
-                            state.artist.orEmpty()
-                        } else if (ambientKind != AmbientKind.Off) {
-                            stringResource(R.string.focus_ambient_standalone_active)
-                        } else {
-                            stringResource(R.string.focus_music_paused)
-                        },
-                        color = PDim,
-                        style = tight(11.5.sp, FontWeight.Normal),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Box(
-                    Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(Ytm.npChip)
-                        .clickable { ui.player.previousSong() },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(Icons.SkipBack, contentDescription = stringResource(R.string.previous), tint = PText, modifier = Modifier.size(18.dp))
-                }
-                Box(
-                    Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .background(Ytm.accent)
-                        .clickable { ui.player.togglePlayPause() },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    PlayPauseGlyph(state.playWhenReady, Ytm.onAccent, 20.dp, solid = true)
-                }
-                Box(
-                    Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(Ytm.npChip)
-                        .clickable { ui.player.next() },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(Icons.SkipForward, contentDescription = stringResource(R.string.next), tint = PText, modifier = Modifier.size(18.dp))
-                }
-            }
-
-            // Distraction-free lyric visibility toggle (clear action label matching what tapping will do)
-            Row(
-                Modifier
-                    .clip(chipShape)
-                    .background(if (hideLyrics) Ytm.accentSoft else Ytm.npChip)
-                    .border(1.dp, if (hideLyrics) Ytm.accent else Ytm.line, chipShape)
-                    .clickable(onClick = onToggleHideLyrics)
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(
-                    stringResource(if (hideLyrics) R.string.focus_lyrics_visible else R.string.focus_lyrics_hidden),
-                    color = if (hideLyrics) Ytm.accentText else PDim,
-                    style = tight(11.5.sp, FontWeight.SemiBold),
-                )
-            }
+            Spacer(Modifier.height(10.dp))
+            trackRow(false)
         }
     }
 
     if (landscape) {
         Row(
-            modifier = modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            modifier = modifier.fillMaxSize(),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            timerPanel(Modifier.weight(1f))
-            ambientAndMusicPanel(Modifier.weight(1f))
+            timerCard(Modifier.weight(1f).fillMaxHeight())
+            ambientCard(Modifier.weight(1f).fillMaxHeight())
         }
     } else {
         Column(
@@ -507,8 +673,8 @@ internal fun FocusStandBody(
             verticalArrangement = Arrangement.spacedBy(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            timerPanel(Modifier.fillMaxWidth())
-            ambientAndMusicPanel(Modifier.fillMaxWidth())
+            timerCard(Modifier.fillMaxWidth())
+            ambientCard(Modifier.fillMaxWidth())
         }
     }
 }

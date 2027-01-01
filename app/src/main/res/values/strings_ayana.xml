@@ -275,4 +275,14 @@
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>
     </plurals>
+
+    <!-- v2.4.0: Total Editorial Redesign (Home Command Deck, Search Catalog, Library Vault) -->
+    <string name="home_deck_resume">Resume</string>
+    <string name="home_deck_focus">Focus</string>
+    <string name="home_deck_recap">Recap</string>
+    <string name="home_featured_badge">FEATURED</string>
+    <string name="search_mood_badge">CATALOG</string>
+    <string name="lib_vault_liked">Liked</string>
+    <string name="lib_vault_local">Local</string>
+    <string name="lib_vault_tags">Tags</string>
 </resources>

@@ -146,6 +146,7 @@ internal class HomeSection(val items: LazyListScope.(HomeFeed) -> Unit)
 /** Home, from the top. A new section goes in its place here, one line. */
 private val homeSections: List<HomeSection> = listOf(
     headerSection,
+    ayanaQuickDeckSection,
     offlineSection,
     chipsSection,
     personalTagMixSection,

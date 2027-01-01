@@ -361,30 +361,71 @@ fun MoodTile(title: String, color: Color, covers: List<Thumb>, modifier: Modifie
     }
     if (style.isAyana) {
         val craft = io.github.grapedjuice.ytmrs.ui.ayana.craftOf(style)
+        val numFont = io.github.grapedjuice.ytmrs.ui.ayana.ayanaNumericFont(style)
         val shape = Ytm.corners.thumb(craft.cardRadiusDp.coerceAtMost(16))
-        Box(
-            modifier.heightIn(min = 82.dp).clip(shape)
-                .drawBehind {
-                    val bg = theme.color { it.surface }
-                    drawRect(Brush.horizontalGradient(listOf(Palette.mix(bg, color, (strong * 0.72f).coerceAtLeast(0.18f)), Palette.mix(bg, color, 0.12f))))
-                }
-                .border(1.dp, color.copy(alpha = 0.38f), shape)
-                .clickable(onClick = onClick),
+        Row(
+            modifier = modifier
+                .heightIn(min = 68.dp)
+                .then(with(io.github.grapedjuice.ytmrs.ui.ayana.AyanaCardBridge) { Modifier.framedSurface(shape) })
+                .border(1.dp, color.copy(alpha = 0.34f), shape)
+                .clickable(onClick = onClick)
+                .padding(end = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Japanese record-store color spine bar on left edge
+            // Clean vertical Japanese catalog color spine (no YouTube tilted-cover gradient cliché)
             Box(
                 Modifier
-                    .align(Alignment.CenterStart)
-                    .width(4.dp)
-                    .height(48.dp)
-                    .padding(start = 0.dp)
+                    .width(5.dp)
+                    .height(44.dp)
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp))
                     .background(color),
             )
-            TiltedCovers(covers)
-            Text(
-                title, color = text, style = tight(14.5.sp, FontWeight.ExtraBold, (-0.015).em), maxLines = 2, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 14.dp, end = 64.dp, top = 11.dp, bottom = 10.dp),
-            )
+            Spacer(Modifier.width(9.dp))
+            if (covers.isNotEmpty()) {
+                Box(
+                    Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .border(1.5.dp, color.copy(alpha = 0.72f), CircleShape)
+                        .padding(2.dp),
+                ) {
+                    Cover(covers, 38.dp, Modifier.fillMaxSize(), CircleShape)
+                }
+            } else {
+                Box(
+                    Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(color.copy(alpha = 0.22f))
+                        .border(1.dp, color.copy(alpha = 0.55f), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        title.take(1).uppercase(),
+                        color = text,
+                        style = tight(14.sp, FontWeight.ExtraBold).copy(fontFamily = numFont),
+                    )
+                }
+            }
+            Spacer(Modifier.width(9.dp))
+            Column(Modifier.weight(1f).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    title,
+                    color = text,
+                    style = tight(13.sp, FontWeight.ExtraBold, (-0.01).em),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Box(Modifier.size(5.dp).clip(CircleShape).background(color))
+                    Text(
+                        stringResource(R.string.search_mood_badge),
+                        color = Ytm.dim,
+                        style = tight(9.sp, FontWeight.Bold, 0.08.em).copy(fontFamily = numFont),
+                        maxLines = 1,
+                    )
+                }
+            }
         }
         return
     }
@@ -416,6 +457,45 @@ private fun ChartRow(cards: List<Card>, ui: Ui) {
 /** A chart: a 150 square in its color, the playlist's art faint under it, its name at the bottom. */
 @Composable
 fun ChartCard(c: Card, color: Color, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
+    val style = LocalSpec.current.style
+    if (style.isAyana) {
+        val craft = io.github.grapedjuice.ytmrs.ui.ayana.craftOf(style)
+        val numFont = io.github.grapedjuice.ytmrs.ui.ayana.ayanaNumericFont(style)
+        val shape = Ytm.corners.card(craft.cardRadiusDp.coerceAtMost(18))
+        Box(
+            modifier
+                .size(width = 206.dp, height = 114.dp)
+                .then(with(io.github.grapedjuice.ytmrs.ui.ayana.AyanaCardBridge) { Modifier.framedSurface(shape) })
+                .border(1.dp, color.copy(alpha = 0.42f), shape)
+                .combinedClickable(onLongClick = onLongClick, onClick = onClick),
+        ) {
+            Cover(c.thumbs, 206.dp, Modifier.fillMaxSize().graphicsLayer { alpha = 0.34f }, shape)
+            Box(
+                Modifier.fillMaxSize().drawBehind {
+                    drawRect(Brush.horizontalGradient(listOf(color.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.65f))))
+                },
+            )
+            Box(Modifier.align(Alignment.CenterStart).width(5.dp).height(76.dp).background(color))
+            Column(
+                Modifier.fillMaxSize().padding(start = 14.dp, end = 12.dp, top = 10.dp, bottom = 11.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    stringResource(R.string.charts).uppercase(),
+                    color = Color.White.copy(alpha = 0.88f),
+                    style = tight(9.5.sp, FontWeight.ExtraBold, 0.1.em).copy(fontFamily = numFont),
+                    maxLines = 1,
+                )
+                Column {
+                    Text(c.title, color = Color.White, fontSize = 16.5.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.02).em, lineHeight = 1.08.em, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (c.detail.isNotEmpty()) {
+                        Text(c.detail, color = Color.White.copy(alpha = 0.82f), fontSize = 11.5.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+                    }
+                }
+            }
+        }
+        return
+    }
     val shape = Ytm.corners.card(20)
     Box(modifier.size(150.dp).clip(shape).background(color).combinedClickable(onLongClick = onLongClick, onClick = onClick)) {
         Cover(c.thumbs, 150.dp, Modifier.fillMaxSize().graphicsLayer { alpha = 0.55f }, shape)

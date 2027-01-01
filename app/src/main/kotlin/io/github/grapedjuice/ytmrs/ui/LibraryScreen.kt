@@ -438,8 +438,10 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
                     }
                     AyanaLibraryQuickCards(
                         activeChip = chip,
+                        likedCount = likedCount,
                         localCount = localTracks.size,
                         tagCount = tagSnap.tags.size,
+                        onPickLiked = { ui.go(Route.Liked) },
                         onPickLocal = {
                             instead = null
                             lib.view.setChip(LibChip.LocalFiles)
@@ -452,7 +454,7 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
                 } else {
                     PageTitle(stringResource(R.string.nav_library))
                 }
-                // On Ayana themes, LocalFiles and Tags already have dedicated quick cards above — avoid duplicate filter chips.
+                // On Ayana themes, LocalFiles and Tags already have dedicated vault tiles above — avoid duplicate filter chips.
                 val chips = LibChip.entries.filter {
                     it.there(signedIn, podcasts) && (!ayana || (it != LibChip.LocalFiles && it != LibChip.Tags))
                 }
@@ -467,7 +469,7 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
                     state = chipRow,
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.padding(top = 2.dp, bottom = 16.dp),
+                    modifier = Modifier.padding(top = 2.dp, bottom = if (ayana) 10.dp else 16.dp),
                 ) {
                     items(chips) { c ->
                         FilterChip(stringResource(c.label), c == chip) {
@@ -476,34 +478,67 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
                         }
                     }
                 }
-                Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    // With large text or on a narrow screen Import goes under the order; 14 apart, their 48 dp of touch don't overlap.
-                    FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        HeadPill(Icons.Sort, stringResource(sort.label)) {
-                            val next = LibSort.entries[(sort.ordinal + 1) % LibSort.entries.size]
-                            lib.sorts.set(chip.sortId, next.name.takeIf { next != LibSort.Recent })
-                        }
-                        if (chip == LibChip.Playlists) {
-                            val said = stringResource(R.string.import_playlists)
-                            HeadPill(Icons.PlaylistAdd, stringResource(R.string.import_short), Modifier.semantics { contentDescription = said; role = Role.Button }) { ui.go(Route.Import) }
-                        }
-                        if (chip == LibChip.Uploads) {
-                            val said = stringResource(R.string.upload_songs)
-                            HeadPill(Icons.Upload, stringResource(R.string.upload_short), Modifier.semantics { contentDescription = said; role = Role.Button }) { ui.pickUploads { songFiles.launch(SONG_FILES) } }
-                        }
-                    }
-                    if (!chip.songs) {
-                        IconButton(if (grid) Icons.ListIcon else Icons.Grid, stringResource(R.string.grid_or_list), { lib.view.setGrid(!grid) }, iconSize = 20.dp)
-                    } else if (songs.isNotEmpty()) {
-                        SelectButton { picks.start() }
-                    }
-                }
-                Spacer(Modifier.height(6.dp))
                 // With no network and only the phone's playlists to list, those are not "your downloads".
                 val phoneOnly = downloadsShown && !online && chip == LibChip.Playlists && kept.playlists.isEmpty() &&
                     kept.liked(if (signedIn) likedIds else localLiked.map { it.id }).isEmpty()
-                OfflineStatus(downloadsShown && !phoneOnly, noneKept, online, retry)
-                FindBox(find, R.string.find_in_library, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp).fillMaxWidth())
+                if (ayana) {
+                    // Unified single-row Search + Sort + Action toolbar on Ayana themes
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, bottom = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        FindBox(find, R.string.find_in_library, Modifier.weight(1f))
+                        IconButton(
+                            Icons.Sort,
+                            stringResource(sort.label),
+                            {
+                                val next = LibSort.entries[(sort.ordinal + 1) % LibSort.entries.size]
+                                lib.sorts.set(chip.sortId, next.name.takeIf { next != LibSort.Recent })
+                            },
+                            iconSize = 19.dp,
+                            tonal = sort != LibSort.Recent,
+                        )
+                        if (chip == LibChip.Playlists) {
+                            IconButton(Icons.PlaylistAdd, stringResource(R.string.import_playlists), { ui.go(Route.Import) }, iconSize = 19.dp)
+                        }
+                        if (chip == LibChip.Uploads) {
+                            IconButton(Icons.Upload, stringResource(R.string.upload_songs), { ui.pickUploads { songFiles.launch(SONG_FILES) } }, iconSize = 19.dp)
+                        }
+                        if (!chip.songs) {
+                            IconButton(if (grid) Icons.ListIcon else Icons.Grid, stringResource(R.string.grid_or_list), { lib.view.setGrid(!grid) }, iconSize = 19.dp)
+                        } else if (songs.isNotEmpty()) {
+                            SelectButton { picks.start() }
+                        }
+                    }
+                    OfflineStatus(downloadsShown && !phoneOnly, noneKept, online, retry)
+                } else {
+                    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        // With large text or on a narrow screen Import goes under the order; 14 apart, their 48 dp of touch don't overlap.
+                        FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            HeadPill(Icons.Sort, stringResource(sort.label)) {
+                                val next = LibSort.entries[(sort.ordinal + 1) % LibSort.entries.size]
+                                lib.sorts.set(chip.sortId, next.name.takeIf { next != LibSort.Recent })
+                            }
+                            if (chip == LibChip.Playlists) {
+                                val said = stringResource(R.string.import_playlists)
+                                HeadPill(Icons.PlaylistAdd, stringResource(R.string.import_short), Modifier.semantics { contentDescription = said; role = Role.Button }) { ui.go(Route.Import) }
+                            }
+                            if (chip == LibChip.Uploads) {
+                                val said = stringResource(R.string.upload_songs)
+                                HeadPill(Icons.Upload, stringResource(R.string.upload_short), Modifier.semantics { contentDescription = said; role = Role.Button }) { ui.pickUploads { songFiles.launch(SONG_FILES) } }
+                            }
+                        }
+                        if (!chip.songs) {
+                            IconButton(if (grid) Icons.ListIcon else Icons.Grid, stringResource(R.string.grid_or_list), { lib.view.setGrid(!grid) }, iconSize = 20.dp)
+                        } else if (songs.isNotEmpty()) {
+                            SelectButton { picks.start() }
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    OfflineStatus(downloadsShown && !phoneOnly, noneKept, online, retry)
+                    FindBox(find, R.string.find_in_library, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp).fillMaxWidth())
+                }
             }
         }
         when (chip) {

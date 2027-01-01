@@ -61,6 +61,33 @@ internal val headerSection = HomeSection { feed ->
     item { Header(model) }
 }
 
+/** Ayana Studio Command Deck right under Home's masthead: Resume/Shuffle, Desk & Focus Mode, and Recap. */
+internal val ayanaQuickDeckSection = HomeSection { feed ->
+    item(key = "ayana-studio-deck") {
+        if (!LocalSpec.current.style.isAyana) return@item
+        val ui = feed.ui
+        val hasTrack = feed.state.mediaId != null
+        val dialTracks = feed.layout?.dial.orEmpty()
+        io.github.grapedjuice.ytmrs.ui.ayana.AyanaStudioQuickBar(
+            hasActiveTrack = hasTrack,
+            isPlaying = feed.state.isPlaying,
+            onResumeOrShuffle = {
+                if (hasTrack) {
+                    feed.player.togglePlayPause()
+                } else if (dialTracks.isNotEmpty()) {
+                    val src = io.github.grapedjuice.ytmrs.player.PlaySource(
+                        io.github.grapedjuice.ytmrs.player.SourceKind.Songs,
+                        ui.string(R.string.speed_dial),
+                    )
+                    feed.player.playAll(dialTracks.shuffled(), src)
+                }
+            },
+            onOpenFocus = { ui.openDeskStand() },
+            onOpenRecap = { ui.go(Route.Stats) },
+        )
+    }
+}
+
 /** Says that there is no network, while there is none. */
 internal val offlineSection = HomeSection { feed ->
     val ui = feed.ui
@@ -113,31 +140,13 @@ private fun Header(model: AppModel) {
         }
         if (style.isAyana) {
             val chipShape = io.github.grapedjuice.ytmrs.ui.ayana.ayanaChipShape(style)
-            // 1-tap Recap / Statistics shortcut right in Home header
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(chipShape)
-                    .background(Ytm.surface)
-                    .border(1.dp, Ytm.line2, chipShape)
-                    .clickable { ui.go(Route.Stats) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    Icons.Stats,
-                    contentDescription = stringResource(R.string.recap_nav_label),
-                    tint = Ytm.accentText,
-                    modifier = Modifier.size(16.dp),
-                )
-            }
-            Spacer(Modifier.width(6.dp))
             Row(
                 modifier = Modifier
                     .clip(chipShape)
                     .background(Ytm.accentSoft)
                     .border(1.dp, Ytm.line2, chipShape)
                     .clickable { ui.go(Route.Settings(SettingsPage.Theme)) }
-                    .padding(horizontal = 9.dp, vertical = 5.dp),
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
             ) {

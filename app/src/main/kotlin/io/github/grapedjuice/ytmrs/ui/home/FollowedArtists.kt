@@ -29,7 +29,11 @@ internal val artistsSection = HomeSection { feed ->
         val shown: List<Card> = remember(artists) { artists.take(ARTISTS_SHOWN) }
         val word = stringResource(R.string.kind_artist)
         Box(m) {
-            CardStrip(shown) { c -> CardItem(c, onLongClick = { menu(c) }, under = word, onClick = { o -> openCard(c, ui, o) }) }
+            if (io.github.grapedjuice.ytmrs.ui.LocalSpec.current.style.isAyana) {
+                io.github.grapedjuice.ytmrs.ui.ayana.AyanaArtistStudioStrip(shown, onLongPress = menu) { c, o -> openCard(c, ui, o) }
+            } else {
+                CardStrip(shown) { c -> CardItem(c, onLongClick = { menu(c) }, under = word, onClick = { o -> openCard(c, ui, o) }) }
+            }
         }
     }
 }

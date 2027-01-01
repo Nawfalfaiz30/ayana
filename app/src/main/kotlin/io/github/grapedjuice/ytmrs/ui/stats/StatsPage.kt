@@ -160,7 +160,12 @@ fun StatsPage(model: AppModel) {
                         )
                     }
                     Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) {
-                        Segmented(listOf(R.string.stats_week, R.string.stats_month, R.string.stats_year, R.string.stats_all).map { stringResource(it) }, period.ordinal) { period = StatsPeriod.entries[it] }
+                        val periodLabels = listOf(R.string.stats_week, R.string.stats_month, R.string.stats_year, R.string.stats_all).map { stringResource(it) }
+                        if (style.isAyana) {
+                            AyanaRecapPeriodBar(periodLabels, period.ordinal, onSelect = { period = StatsPeriod.entries[it] })
+                        } else {
+                            Segmented(periodLabels, period.ordinal) { period = StatsPeriod.entries[it] }
+                        }
                     }
                 }
             }

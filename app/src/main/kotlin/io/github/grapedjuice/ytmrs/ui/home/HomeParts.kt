@@ -168,6 +168,7 @@ internal object HomeParts {
 
 /** Home's parts, one after another. */
 internal val partsSection = HomeSection { feed ->
+    var shelfVariant = 0
     for (p in feed.parts) {
         feed.part = p
         when (p.kind) {
@@ -178,7 +179,7 @@ internal val partsSection = HomeSection { feed ->
             PartKind.Forgotten -> forgottenSection.items(this, feed)
             PartKind.Artists -> fromArtistsSection.items(this, feed)
             PartKind.TopSongs -> topSongsSection.items(this, feed)
-            PartKind.Shelf -> p.shelf?.let { shelf(feed, it, p.shelfKey) }
+            PartKind.Shelf -> p.shelf?.let { shelf(feed, it, p.shelfKey, shelfVariant++) }
         }
     }
     feed.part = null

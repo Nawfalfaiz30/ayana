@@ -121,8 +121,18 @@ internal val topSongsSection = HomeSection { feed ->
     item(key = "top songs") {
         val listed = LocalListedId.current
         val tracks = remember(top) { top.songs.map { it.value } }
-        Column(m) {
+        val style = io.github.grapedjuice.ytmrs.ui.LocalSpec.current.style
+        val containerMod = if (style.isAyana) {
+            val shape = io.github.grapedjuice.ytmrs.ui.ayana.ayanaCardShape(style)
+            m.padding(horizontal = 16.dp).then(with(io.github.grapedjuice.ytmrs.ui.ayana.AyanaCardBridge) { Modifier.framedSurface(shape) }).padding(vertical = 4.dp)
+        } else {
+            m
+        }
+        Column(containerMod) {
             top.songs.take(TopSongs.SHOWN).forEachIndexed { i, (place, t) ->
+                if (style.isAyana && i > 0) {
+                    io.github.grapedjuice.ytmrs.ui.settings.Divider()
+                }
                 RankRow(place + 1, t, live = t.id == feed.state.mediaId || t.id == listed, ui) { ui.player.play(tracks, i, PlaySource(SourceKind.Songs, title)) }
             }
         }

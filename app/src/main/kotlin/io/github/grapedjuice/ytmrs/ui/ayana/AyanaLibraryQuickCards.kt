@@ -18,7 +18,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,41 +37,56 @@ private val LocalFolderIcon = icon(
 )
 
 /**
- * Top 2 quick-access feature cards surfaced at the top of Library on Ayana themes:
- * Local Files (MediaStore.Audio) and Personal Tags (Instant Mix + 1-tap offline download).
+ * Top 3-Tile Bento Vault Grid at the top of Library on Ayana themes:
+ * Liked Songs, Local Files (MediaStore.Audio), and Personal Tags (Instant Mix + 1-tap offline download).
  */
 @Composable
 internal fun AyanaLibraryQuickCards(
     activeChip: LibChip,
+    likedCount: Int?,
     localCount: Int,
     tagCount: Int,
+    onPickLiked: () -> Unit,
     onPickLocal: () -> Unit,
     onPickTags: () -> Unit,
 ) {
     val style = LocalSpec.current.style
     val craft = craftOf(style)
-    val shape = RoundedCornerShape(craft.cardRadiusDp.coerceAtMost(18).dp)
+    val numFont = ayanaNumericFont(style)
+    val shape = RoundedCornerShape(craft.cardRadiusDp.coerceAtMost(16).dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        QuickFeatureCard(
+        VaultBentoTile(
+            icon = io.github.grapedjuice.ytmrs.ui.Icons.Heart,
+            title = stringResource(R.string.lib_vault_liked),
+            metric = likedCount?.toString() ?: "-",
+            selected = activeChip == LibChip.Songs,
+            shape = shape,
+            numFont = numFont,
+            modifier = Modifier.weight(1f),
+            onClick = onPickLiked,
+        )
+        VaultBentoTile(
             icon = LocalFolderIcon,
-            title = stringResource(R.string.lib_local_files),
-            subtitle = if (localCount > 0) pluralStringResource(R.plurals.songs_count, localCount, localCount) else stringResource(R.string.lib_quick_local_sub),
+            title = stringResource(R.string.lib_vault_local),
+            metric = if (localCount > 0) localCount.toString() else "FLAC",
             selected = activeChip == LibChip.LocalFiles,
             shape = shape,
+            numFont = numFont,
             modifier = Modifier.weight(1f),
             onClick = onPickLocal,
         )
-        QuickFeatureCard(
+        VaultBentoTile(
             icon = TagIcon,
-            title = stringResource(R.string.lib_tags),
-            subtitle = if (tagCount > 0) "$tagCount · ${stringResource(R.string.tag_mix_play)}" else stringResource(R.string.lib_quick_tags_sub),
+            title = stringResource(R.string.lib_vault_tags),
+            metric = if (tagCount > 0) "#$tagCount" else "Mix",
             selected = activeChip == LibChip.Tags,
             shape = shape,
+            numFont = numFont,
             modifier = Modifier.weight(1f),
             onClick = onPickTags,
         )
@@ -80,53 +94,54 @@ internal fun AyanaLibraryQuickCards(
 }
 
 @Composable
-private fun QuickFeatureCard(
+private fun VaultBentoTile(
     icon: ImageVector,
     title: String,
-    subtitle: String,
+    metric: String,
     selected: Boolean,
     shape: RoundedCornerShape,
+    numFont: androidx.compose.ui.text.font.FontFamily,
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
     val iconShape = ayanaChipShape()
-    Row(
+    Column(
         modifier = modifier
             .ayanaSurface(shape = shape, accented = selected)
             .clickable(onClick = onClick)
-            .padding(horizontal = 11.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Box(
-            Modifier
-                .size(34.dp)
-                .clip(iconShape)
-                .background(if (selected) Ytm.accent else Ytm.accentSoft),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = if (selected) Ytm.onAccent else Ytm.accentText,
-                modifier = Modifier.size(17.dp),
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Box(
+                Modifier
+                    .size(28.dp)
+                    .clip(iconShape)
+                    .background(if (selected) Ytm.accent else Ytm.accentSoft),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = if (selected) Ytm.onAccent else Ytm.accentText,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+            Text(
+                metric,
+                color = if (selected) Ytm.accentText else Ytm.dim,
+                style = tight(12.sp, FontWeight.ExtraBold).copy(fontFamily = numFont),
+                maxLines = 1,
+                softWrap = false,
             )
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                title,
-                color = if (selected) Ytm.accentText else Ytm.text,
-                style = tight(13.sp, FontWeight.Bold),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                subtitle,
-                color = Ytm.dim,
-                style = tight(10.5.sp, FontWeight.Medium),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        Text(
+            title,
+            color = if (selected) Ytm.accentText else Ytm.text,
+            style = tight(12.5.sp, FontWeight.ExtraBold),
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

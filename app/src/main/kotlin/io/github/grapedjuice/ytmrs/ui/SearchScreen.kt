@@ -452,6 +452,21 @@ private fun SearchField(state: TextFieldState, stuck: Boolean, onSearch: () -> U
         }
         if (state.text.isNotEmpty()) {
             IconButton(Icons.Close, stringResource(R.string.clear_search), onClick = onClear, size = 40.dp, iconSize = 20.dp)
+        } else if (style.isAyana) {
+            val badgeShape = io.github.grapedjuice.ytmrs.ui.ayana.ayanaChipShape(style)
+            val label = stringResource(R.string.recognize)
+            Box(
+                Modifier
+                    .padding(end = 4.dp)
+                    .size(36.dp)
+                    .clip(badgeShape)
+                    .background(Ytm.accentSoft)
+                    .border(1.dp, Ytm.accent.copy(alpha = 0.4f), badgeShape)
+                    .clickable(onClickLabel = label, onClick = onListen),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(LyricsIcons.Listen, contentDescription = label, tint = Ytm.accentText, modifier = Modifier.size(18.dp))
+            }
         } else {
             IconButton(LyricsIcons.Listen, stringResource(R.string.recognize), onClick = onListen, size = 40.dp, iconSize = 20.dp)
         }

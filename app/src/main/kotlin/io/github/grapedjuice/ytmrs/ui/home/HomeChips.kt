@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -38,12 +39,37 @@ internal val chipsSection = HomeSection { feed ->
 
 @Composable
 private fun Chips(chips: List<Chip>, onPick: (String?) -> Unit) {
+    val style = LocalSpec.current.style
     LazyRow(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(chips) { chip ->
-            if (LocalSpec.current.style != LookStyle.Aeri) {
+            if (style.isAyana) {
+                val chipShape = io.github.grapedjuice.ytmrs.ui.ayana.ayanaChipShape(style)
+                androidx.compose.foundation.layout.Row(
+                    modifier = Modifier
+                        .heightIn(min = 34.dp)
+                        .then(with(io.github.grapedjuice.ytmrs.ui.ayana.AyanaCardBridge) { Modifier.framedSurface(chipShape, accented = chip.selected) })
+                        .clickable { onPick(chip.params) }
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (chip.selected) {
+                        Box(Modifier.size(6.dp).clip(CircleShape).tokenBackground(Ytm.theme) { it.accent })
+                    }
+                    Text(
+                        chip.title,
+                        color = if (chip.selected) Ytm.accentText else Ytm.text,
+                        fontSize = 12.5.sp,
+                        fontWeight = if (chip.selected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                        maxLines = 1,
+                    )
+                }
+                return@items
+            }
+            if (style != LookStyle.Aeri) {
                 FilterChip(chip.title, chip.selected) { onPick(chip.params) }
                 return@items
             }

@@ -866,37 +866,59 @@ internal fun DeskStandOverlay(
             }
 
             if (standMode == StandMode.Focus) {
-                // Focus / Study Workspace (Pomodoro + Ambient Mixer + Distraction-free toggle)
-                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        if (!landscape) {
-                            DeskLiveClock(quality = quality, compact = true, style = style)
-                        }
-                        FocusStandBody(
-                            pomodoro = pomodoro,
-                            onPomodoro = { pomodoro = it },
-                            soundPrefs = services.soundPrefs,
-                            state = state,
-                            ui = ui,
-                            hideLyrics = focusHideLyrics,
-                            onToggleHideLyrics = { focusHideLyrics = !focusHideLyrics },
-                            landscape = landscape,
-                        )
-                        if (!focusHideLyrics) {
+                // Focus / Study Workspace: zero-scroll balanced 2-column studio in landscape; clean scrollable stack in portrait
+                if (landscape) {
+                    FocusStandBody(
+                        pomodoro = pomodoro,
+                        onPomodoro = { pomodoro = it },
+                        soundPrefs = services.soundPrefs,
+                        state = state,
+                        ui = ui,
+                        hideLyrics = focusHideLyrics,
+                        onToggleHideLyrics = { focusHideLyrics = !focusHideLyrics },
+                        landscape = true,
+                        lyricsSlot = { mod ->
                             DeskLyricCard(
                                 ui = ui,
                                 state = state,
                                 song = song,
-                                compact = true,
+                                compact = false,
                                 cardShape = cardShape,
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = mod,
                             )
+                        },
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                    )
+                } else {
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            DeskLiveClock(quality = quality, compact = true, style = style)
+                            FocusStandBody(
+                                pomodoro = pomodoro,
+                                onPomodoro = { pomodoro = it },
+                                soundPrefs = services.soundPrefs,
+                                state = state,
+                                ui = ui,
+                                hideLyrics = focusHideLyrics,
+                                onToggleHideLyrics = { focusHideLyrics = !focusHideLyrics },
+                                landscape = false,
+                            )
+                            if (!focusHideLyrics) {
+                                DeskLyricCard(
+                                    ui = ui,
+                                    state = state,
+                                    song = song,
+                                    compact = true,
+                                    cardShape = cardShape,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
                         }
                     }
                 }
