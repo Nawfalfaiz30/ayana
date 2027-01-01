@@ -41,7 +41,7 @@ class LyricsChoiceTest {
     @Test
     fun `syllable sources are told apart from word ones`() {
         val syllable = LyricsProvider.entries.filter { it.syllable }
-        assertEquals(listOf(LyricsProvider.BetterRich, LyricsProvider.UnisonRich, LyricsProvider.BiniRich), syllable)
+        assertEquals(listOf(LyricsProvider.BetterRich, LyricsProvider.UnisonRich, LyricsProvider.BiniRich, LyricsProvider.LegatoRich), syllable)
         assertTrue(syllable.all { it.sync == LyricsSync.Word })
         assertEquals(R.string.sync_syllable, LyricsSync.Word.label(LyricsProvider.UnisonRich))
         assertEquals(R.string.sync_word, LyricsSync.Word.label(LyricsProvider.UnisonWord))

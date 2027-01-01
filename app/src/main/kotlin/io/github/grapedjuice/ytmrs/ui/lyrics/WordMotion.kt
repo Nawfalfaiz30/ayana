@@ -113,6 +113,54 @@ internal fun letterFloat(e: Double, delay: Double, length: Double, long: Boolean
     }
 }
 
+/**
+ * Smooth rise-and-return wave pose for Ayana karaoke sweep presets: each letter gently rises up
+ * as it is sung, stays softly buoyed across sustained held syllables, and glides all the way
+ * back down to baseline (`lift = 0f`, `scale = 1f`) once passed.
+ */
+internal fun waveLetterPose(
+    e: Double,
+    delay: Double,
+    length: Double,
+    long: Boolean,
+    peak: Float,
+    out: LetterPose,
+) {
+    val riseWindow = (length * LyricShare.CREST).coerceAtLeast(0.14)
+    val crestAt = delay + riseWindow
+    val riseStart = if (riseWindow > 0.36) delay else crestAt - 0.24
+    val riseSpan = ((crestAt - riseStart) * 0.55).coerceIn(0.12, 0.24)
+    val riseEnd = (riseStart + riseSpan).coerceAtMost(crestAt)
+    val fallDur = if (long) 0.38 else 0.32
+    val fallEnd = crestAt + fallDur
+    if (e <= riseStart || e >= fallEnd || peak <= 0f) {
+        out.lift = 0f
+        out.scale = 1f
+        return
+    }
+    val swellPeak = if (long) 1.032f else 1.012f
+    when {
+        e < riseEnd -> {
+            val span = (riseEnd - riseStart).coerceAtLeast(1e-4)
+            val k = Curves.EASE_IN_OUT.at(((e - riseStart) / span).coerceIn(0.0, 1.0))
+            out.lift = peak * k
+            out.scale = mix(1f, swellPeak, k)
+        }
+        e <= crestAt -> {
+            val holdSpan = crestAt - riseEnd
+            val p = if (holdSpan > 1e-4) ((e - riseEnd) / holdSpan).coerceIn(0.0, 1.0) else 1.0
+            val arch = kotlin.math.sin(p * Math.PI).toFloat() * 0.14f
+            out.lift = peak * (1f + arch)
+            out.scale = mix(1f, swellPeak, 1f + arch * 0.5f)
+        }
+        else -> {
+            val k = Curves.EASE_IN_OUT.at(((e - crestAt) / fallDur).coerceIn(0.0, 1.0))
+            out.lift = peak * (1f - k)
+            out.scale = mix(swellPeak, 1f, k)
+        }
+    }
+}
+
 /** A group [e] seconds after its first word's start: a quick pop to the right and wider, and back. */
 internal fun groupPop(e: Double, out: GroupPop) {
     out.shift = 0f

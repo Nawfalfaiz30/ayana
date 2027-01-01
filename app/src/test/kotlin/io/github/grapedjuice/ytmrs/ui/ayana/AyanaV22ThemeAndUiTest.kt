@@ -188,20 +188,30 @@ class AyanaV22ThemeAndUiTest {
     }
 
     @Test
-    fun karaokeLyricsPose_staysSteadyWithoutDizzyBounceAcrossSweepModes() {
-        // Karaoke sweep modes keep letters completely steady (scale = 1.0, lift = 0.0) so sweep never causes dizziness
+    fun karaokeLyricsPose_liftsGentlyWhileSungAndReturnsToZeroWithoutDizzyBounce() {
+        // Active karaoke sweep modes lift gently while sung (<= 0.09 em, <= 1.04x scale) and settle back to 0 once passed
         for (mode in listOf(
             LyricsMotion.FluidSweep,
             LyricsMotion.SoftBloom,
             LyricsMotion.CinemaSpotlight,
             LyricsMotion.TelemetrySnap,
-            LyricsMotion.Fade,
         )) {
-            val pose = LetterPose()
-            calmLetterPose(mode, e = 0.25, delay = 0.0, length = 0.60, long = true, out = pose)
-            assertEquals("Expected steady 1.0x scale for $mode", 1f, pose.scale, 0.001f)
-            assertEquals("Expected zero vertical bounce for $mode", 0f, pose.lift, 0.001f)
+            val active = LetterPose()
+            calmLetterPose(mode, e = 0.24, delay = 0.0, length = 0.60, long = true, out = active)
+            assertTrue("Expected gentle active lift in (0, 0.09] em for $mode, got ${active.lift}", active.lift > 0.02f && active.lift <= 0.09f)
+            assertTrue("Expected calm bounded scale <= 1.04f for $mode, got ${active.scale}", active.scale in 1.0f..1.04f)
+
+            val passed = LetterPose()
+            calmLetterPose(mode, e = 1.20, delay = 0.0, length = 0.60, long = true, out = passed)
+            assertEquals("Expected passed letter to return all the way to 0 lift for $mode", 0f, passed.lift, 0.001f)
+            assertEquals("Expected passed letter scale back to 1.0f for $mode", 1f, passed.scale, 0.001f)
         }
+
+        // Fade (animation OFF) stays completely flat
+        val fade = LetterPose()
+        calmLetterPose(LyricsMotion.Fade, e = 0.24, delay = 0.0, length = 0.60, long = true, out = fade)
+        assertEquals(1f, fade.scale, 0.001f)
+        assertEquals(0f, fade.lift, 0.001f)
 
         // Classic SpringDepth applies only a gentle bounded float (scale <= 1.06f)
         val classic = LetterPose()

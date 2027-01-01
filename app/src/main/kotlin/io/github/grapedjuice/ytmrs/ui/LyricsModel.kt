@@ -157,7 +157,8 @@ class LyricsModel(private val context: Context, api: InnerTube, private val scop
     private val diskCache = DiskLyricsCache({ File(context.cacheDir, "lyrics") }, shown = { id, set -> pick(set, id) })
     private val own = OwnLyrics({ File(context.filesDir, "lyrics") })
     private val downloaded = DownloadedLyricsStore({ File(context.filesDir, "downloaded_lyrics") })
-    private val defaultSources = if (lyricsAccess() != null) LyricsSources.DEFAULT else LyricsSources.AYANA_DEFAULT
+    private val hasProxy = lyricsAccess() != null
+    private val defaultSources = if (hasProxy) LyricsSources.DEFAULT else LyricsSources.AYANA_DEFAULT
     private val _sources = MutableStateFlow(defaultSources)
 
     /** Optional hook invoked when a downloaded song's lyrics should also be written as a `.lrc` sidecar file. */
@@ -165,7 +166,14 @@ class LyricsModel(private val context: Context, api: InnerTube, private val scop
 
     /** The sources in the person's own order, some of them off. */
     val sources: StateFlow<LyricsSources> = _sources.asStateFlow()
-    private val client = LyricsClient(api, cache = diskCache, access = lyricsAccess(), netease = { _sources.value.netease })
+    private val client = LyricsClient(
+        api,
+        cache = diskCache,
+        access = lyricsAccess(),
+        netease = { _sources.value.netease },
+        binimum = { !hasProxy && _sources.value.binimum },
+        kugou = { _sources.value.kugouDirect },
+    )
     private val translator = Translator(api.http)
 
     /** Machine translations and romanizations kept for the session, by song, lines and language (a failed answer is not kept). */
@@ -224,7 +232,19 @@ class LyricsModel(private val context: Context, api: InnerTube, private val scop
                     saveLrcBesideDownloads = prefs.getBoolean(SAVE_LRC, false),
                 )
                 val savedSources = prefs.getString(SOURCES, null)
-                val parsedSources = if (savedSources == null) defaultSources else LyricsSources.parse(savedSources)
+                var parsedSources = if (savedSources == null) defaultSources else LyricsSources.parse(savedSources)
+                if (!hasProxy && savedSources != null && !prefs.getBoolean(DIRECT_WORD_MIGRATED, false)) {
+                    // One-time upgrade migration so installs from v2.6.0 get direct BiniLyrics TTML & KuGou KRC enabled.
+                    parsedSources = parsedSources
+                        .set(LyricsProvider.BiniRich, true)
+                        .set(LyricsProvider.BiniSynced, true)
+                        .set(LyricsProvider.LegatoRich, true)
+                        .set(LyricsProvider.NeteaseWord, true)
+                    prefs.edit {
+                        putString(SOURCES, parsedSources.save())
+                        putBoolean(DIRECT_WORD_MIGRATED, true)
+                    }
+                }
                 Triple(o, SongLyricsPrefs.read(prefs.all), parsedSources)
             }
             _options.value = o
@@ -385,8 +405,10 @@ class LyricsModel(private val context: Context, api: InnerTube, private val scop
         if (now == before) return
         _sources.value = now
         scope.launch(disk) { prefs.edit { putString(SOURCES, now.save()) } }
-        // Songs looked up without NetEase are asked for again with it.
-        if (now.netease && !before.netease) lookAgain()
+        // Songs looked up without NetEase, BiniLyrics, or KuGou KRC are asked for again when newly switched on.
+        if ((now.netease && !before.netease) || (now.binimum && !before.binimum) || (now.kugouDirect && !before.kugouDirect)) {
+            lookAgain()
+        }
     }
 
     /** Lyrics for the song [videoId] by a typed title and artist, from every source, best first. Throws when no source answered. */
@@ -499,5 +521,6 @@ class LyricsModel(private val context: Context, api: InnerTube, private val scop
         const val GLOBAL_OFS = "globalOffset"
         const val SAVE_LRC = "saveLrcBesideDownloads"
         const val SOURCES = "sources"
+        const val DIRECT_WORD_MIGRATED = "directWordSourcesV1"
     }
 }

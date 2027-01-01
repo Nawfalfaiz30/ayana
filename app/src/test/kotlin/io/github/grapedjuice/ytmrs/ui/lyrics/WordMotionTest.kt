@@ -151,6 +151,32 @@ class WordMotionTest {
         assertEquals(true, wordBusy(WordTime(10.0, 2.0), 16.59))
     }
 
+    @Test
+    fun waveLetterPoseLiftsWhileSungAndReturnsToZeroOncePassed() {
+        val pose = LetterPose()
+        // Fast 0.25 s syllable: rests at 0 before sung, rises cleanly while lit, and settles all the way back to 0.
+        val fastWaves = letterWaves(1, 0.25)
+        calmLetterPose(io.github.grapedjuice.ytmrs.ui.LyricsMotion.FluidSweep, -0.4, fastWaves[0], fastWaves[1], false, pose)
+        assertEquals(0f, pose.lift, 0.0001f)
+        calmLetterPose(io.github.grapedjuice.ytmrs.ui.LyricsMotion.FluidSweep, 0.25, fastWaves[0], fastWaves[1], false, pose)
+        assertTrue("Sung letter must lift noticeably: ${pose.lift}", pose.lift >= 0.05f)
+        calmLetterPose(io.github.grapedjuice.ytmrs.ui.LyricsMotion.FluidSweep, 1.0, fastWaves[0], fastWaves[1], false, pose)
+        assertEquals("Passed letter must return all the way to baseline", 0f, pose.lift, 0.0001f)
+        assertEquals(1f, pose.scale, 0.0001f)
+
+        // Held 1.6 s syllable stays gently lifted through mid-hold and lowers smoothly afterward.
+        val heldWaves = letterWaves(1, 1.6)
+        calmLetterPose(io.github.grapedjuice.ytmrs.ui.LyricsMotion.FluidSweep, 0.85, heldWaves[0], heldWaves[1], true, pose)
+        assertTrue("Held syllable stays elevated mid-note: ${pose.lift}", pose.lift >= 0.07f)
+        calmLetterPose(io.github.grapedjuice.ytmrs.ui.LyricsMotion.FluidSweep, 3.0, heldWaves[0], heldWaves[1], true, pose)
+        assertEquals(0f, pose.lift, 0.0001f)
+
+        // Fade (animation OFF) stays completely flat.
+        calmLetterPose(io.github.grapedjuice.ytmrs.ui.LyricsMotion.Fade, 0.25, fastWaves[0], fastWaves[1], false, pose)
+        assertEquals(0f, pose.lift, 0.0001f)
+        assertEquals(1f, pose.scale, 0.0001f)
+    }
+
     private companion object {
         const val LINE_START = 10.0
     }

@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -185,15 +186,19 @@ internal fun NowPlayingLayer(
                     Column(Modifier.padding(horizontal = 24.dp).fillMaxWidth().then(dim)) {
                         Meta(state, queue, ui, empty, song)
                         val showVisualizer = look.visualizer && full?.on != true
-                        if (showVisualizer) {
-                            Spacer(Modifier.height(8.dp))
-                            AyanaSpectrumBar(playing = state.isPlaying && awake, enabled = true, height = 22.dp)
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(16.dp)
+                                .onGloballyPositioned { gap ->
+                                    root?.let { r -> if (r.isAttached) ui.npToastRoom = r.size.height - r.localPositionOf(gap, Offset.Zero).y }
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (showVisualizer) {
+                                AyanaSpectrumBar(playing = state.isPlaying && awake, enabled = true, height = 14.dp)
+                            }
                         }
-                        Spacer(
-                            Modifier.height(if (showVisualizer) 8.dp else 16.dp).onGloballyPositioned { gap ->
-                                root?.let { r -> if (r.isAttached) ui.npToastRoom = r.size.height - r.localPositionOf(gap, Offset.Zero).y }
-                            },
-                        )
                         SeekBar(state, ui, visible = awake, jump = jump)
                         NowPlayingBookmarkStrip(state = state, ui = ui, modifier = Modifier.padding(top = 4.dp))
                     }

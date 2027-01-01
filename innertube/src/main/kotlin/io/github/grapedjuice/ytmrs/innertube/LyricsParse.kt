@@ -555,10 +555,24 @@ object LyricsParse {
         return TtmlLyrics(insertInstrumentals(lines, song).map { it.out() }, wordSynced, language, dedup(writers))
     }
 
-    /** [lines] with the instrumental ones added. */
+    /** [lines] with the instrumental ones added, keeping translations and romanization intact. */
     internal fun withInstrumentals(lines: List<LyricLine>, songMs: Int): List<LyricLine> {
         fun part(w: LyricWord) = MPart(w.startMs, w.endMs - w.startMs, w.text, w.background)
-        return insertInstrumentals(lines.mapTo(mutableListOf()) { MLine(it.startMs, it.endMs - it.startMs, it.text, it.words.mapTo(mutableListOf(), ::part), it.agent) }, songMs).map { it.out() }
+        return insertInstrumentals(
+            lines.mapTo(mutableListOf()) {
+                MLine(
+                    start = it.startMs,
+                    dur = it.endMs - it.startMs,
+                    text = it.text,
+                    parts = it.words.mapTo(mutableListOf(), ::part),
+                    agent = it.agent,
+                    translations = it.translations.toMutableMap(),
+                    romanization = it.romanization,
+                    romanParts = it.romanWords.map(::part),
+                )
+            },
+            songMs,
+        ).map { it.out() }
     }
 
     /** Instrumental lines for long gaps before, between and after the sung lines. */

@@ -191,7 +191,7 @@ internal class LineShaper(private val style: LyricsStyle) {
         val lineWindowEnd = if (line.endMs > line.startMs) min(line.endMs, line.startMs + 4_200) else line.startMs
         val tokens = when {
             ownTimes && line.words.isNotEmpty() -> line.words
-            style.synthesizeSweep && lineWindowEnd > line.startMs -> LyricsTranslation.spread(line.text, line.startMs, lineWindowEnd)
+            style.synthesizeSweep && lineWindowEnd > line.startMs -> LyricsTranslation.weightedSpread(line.text, line.startMs, lineWindowEnd)
             else -> staggered(line)
         }.flatMap(::splitPart)
         val gap = em * LyricEm.DECO_GAP
@@ -212,7 +212,13 @@ internal class LineShaper(private val style: LyricsStyle) {
                 val spanEnd = mainWords.lastOrNull()?.endMs?.takeIf { it > spanStart }
                     ?: lineWindowEnd.takeIf { it > spanStart }
                     ?: spanStart
-                if (spanEnd > spanStart) LyricsTranslation.spread(sound, spanStart, spanEnd) else emptyList()
+                if (mainWords.size > 1) {
+                    LyricsTranslation.warp(sound, mainWords, spanStart, spanEnd)
+                } else if (spanEnd > spanStart) {
+                    LyricsTranslation.spread(sound, spanStart, spanEnd)
+                } else {
+                    emptyList()
+                }
             }
             else -> emptyList()
         }

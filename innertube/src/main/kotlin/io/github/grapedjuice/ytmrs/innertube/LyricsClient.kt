@@ -46,6 +46,14 @@ class LyricsClient(
     private val neteaseUrl: String = NETEASE,
     /** Whether NetEase Cloud Music is asked too: only while one of its sources is on. */
     private val netease: () -> Boolean = { false },
+    private val binimumUrl: String = LyricsBinimum.API,
+    /** Whether direct BiniLyrics / lrc.red TTML is asked (enabled by default when proxy is off). */
+    private val binimum: () -> Boolean = { !useProxy },
+    private val kugouSongUrl: String = LyricsKugou.SONG_SEARCH_URL,
+    private val kugouSearchUrl: String = LyricsKugou.KRC_SEARCH_URL,
+    private val kugouDownloadUrl: String = LyricsKugou.KRC_DOWNLOAD_URL,
+    /** Whether direct KuGou KRC syllable lyrics is asked (enabled by default when proxy is off). */
+    private val kugou: () -> Boolean = { !useProxy },
 ) {
     private val proxy = LyricsProxy(http, proxyUrl, userAgent, access)
 
@@ -90,6 +98,8 @@ class LyricsClient(
                 }
                 launch { got.ask { got.add(unison(q)) } }
                 launch { got.ask { youtube(track.id, durMs, got) } }
+                if (binimum()) launch { got.ask { got.add(binimum(q)) } }
+                if (kugou()) launch { got.ask { got.add(kugou(q)) } }
                 if (withNetease) launch { got.ask { got.add(netease(q)) } }
             }
             LyricsRetime.lookup(q, got.sources())?.let { (title, edit) ->
@@ -136,6 +146,8 @@ class LyricsClient(
             }
             launch { ask { unison(q) } }
             launch { ask { if (song.isEmpty()) emptyList() else fromLrclibSearch(searchLrclib(song, by, q.album), q.duration) } }
+            if (binimum()) launch { ask { binimum(q) } }
+            if (kugou()) launch { ask { kugou(q) } }
             if (netease()) launch { ask { netease(q) } }
         }
         val usable = found.filter { it.usable }
@@ -296,6 +308,90 @@ class LyricsClient(
             }
         }.awaitAll().firstNotNullOfOrNull { it }
         first + listOfNotNull(word)
+    }
+
+    /** Direct Binimum / lrc.red TTML syllable-synced lyrics lookup. */
+    private suspend fun binimum(q: LyricsQuery): List<Lyrics> {
+        val title = q.bareSong.trim()
+        if (title.isEmpty()) return emptyList()
+        val artist = q.mainArtist.trim()
+        val queryTitle = LyricsNetease.titleBeforeTranslation(title) ?: title
+        val url = binimumUrl.toHttpUrl().newBuilder()
+            .addQueryParameter("title", queryTitle)
+            .apply { if (artist.isNotEmpty()) addQueryParameter("artist", artist) }
+            .build()
+        val resp = get(url) ?: return emptyList()
+        val body = resp.use { it.body.wholeText() }
+        val results = InnerTube.json.parseToJsonElement(body)["results"].items
+        val cand = LyricsBinimum.pick(results, title, artist, q.duration) ?: return emptyList()
+        val ttmlUrl = cand.lyricsUrl.toHttpUrl()
+        val ttmlResp = get(ttmlUrl) ?: return emptyList()
+        val ttml = ttmlResp.use { it.body.wholeText() }
+        val durMs = (q.duration ?: cand.durationSec ?: 0) * 1000
+        return listOfNotNull(LyricsBinimum.parse(ttml, cand.timingType, durMs))
+    }
+
+    /** Direct KuGou KRC syllable-synced lyrics lookup (direct KRC search, with song-hash fallback for cross-script artist names). */
+    private suspend fun kugou(q: LyricsQuery): List<Lyrics> {
+        val durMs = (q.duration ?: return emptyList()) * 1000
+        if (durMs <= 0) return emptyList()
+        val title = LyricsNetease.titleBeforeTranslation(q.bareSong) ?: q.bareSong
+        val artist = q.mainArtist.trim()
+        if (title.isBlank()) return emptyList()
+
+        suspend fun searchKrc(keyword: String, hash: String? = null, targetDurMs: Int = durMs): LyricsKugou.Candidate? {
+            val url = kugouSearchUrl.toHttpUrl().newBuilder()
+                .addQueryParameter("ver", "1")
+                .addQueryParameter("man", "yes")
+                .addQueryParameter("client", "mobi")
+                .addQueryParameter("keyword", keyword)
+                .addQueryParameter("duration", targetDurMs.toString())
+                .apply { if (!hash.isNullOrBlank()) addQueryParameter("hash", hash) }
+                .build()
+            val req = Request.Builder().url(url).header("User-Agent", "Mozilla/5.0").build()
+            val json = http.newCall(req).await(5_000).use { resp ->
+                if (!resp.isSuccessful) throw ApiError(resp.code, "")
+                InnerTube.json.parseToJsonElement(resp.body.wholeText())
+            }
+            return LyricsKugou.pickCandidate(json["candidates"].items, q.bareSong, durMs)
+        }
+
+        val directKeyword = if (artist.isNotEmpty()) "$artist - $title" else title
+        var cand = searchKrc(directKeyword)
+        if (cand == null) {
+            // Fallback: resolve native-script artist & exact song hash (e.g. "aimyon" -> "あいみょん", "Yorushika" -> "ヨルシカ").
+            val songUrl = kugouSongUrl.toHttpUrl().newBuilder()
+                .addQueryParameter("format", "json")
+                .addQueryParameter("keyword", if (artist.isNotEmpty()) "$title $artist" else title)
+                .addQueryParameter("page", "1")
+                .addQueryParameter("pagesize", "6")
+                .build()
+            val req = Request.Builder().url(songUrl).header("User-Agent", "Mozilla/5.0").build()
+            val songJson = http.newCall(req).await(5_000).use { resp ->
+                if (!resp.isSuccessful) throw ApiError(resp.code, "")
+                InnerTube.json.parseToJsonElement(resp.body.wholeText())
+            }
+            val hit = LyricsKugou.pickSong(songJson["data"]["info"].items, q.bareSong, artist, durMs)
+            if (hit != null) {
+                cand = searchKrc("${hit.singerName} - ${hit.songName}", hit.hash, hit.durationMs)
+            }
+        }
+        val chosen = cand ?: return emptyList()
+        val dlUrl = kugouDownloadUrl.toHttpUrl().newBuilder()
+            .addQueryParameter("ver", "1")
+            .addQueryParameter("client", "pc")
+            .addQueryParameter("id", chosen.id)
+            .addQueryParameter("accesskey", chosen.accessKey)
+            .addQueryParameter("fmt", "krc")
+            .addQueryParameter("charset", "utf8")
+            .build()
+        val dlReq = Request.Builder().url(dlUrl).header("User-Agent", "Mozilla/5.0").build()
+        val content = http.newCall(dlReq).await(6_000).use { resp ->
+            if (!resp.isSuccessful) throw ApiError(resp.code, "")
+            InnerTube.json.parseToJsonElement(resp.body.wholeText())["content"].str
+        } ?: return emptyList()
+        val decoded = LyricsKugou.decodeBase64(content) ?: return emptyList()
+        return listOfNotNull(LyricsKugou.parse(decoded, durMs, q.bareSong, artist))
     }
 
     companion object {

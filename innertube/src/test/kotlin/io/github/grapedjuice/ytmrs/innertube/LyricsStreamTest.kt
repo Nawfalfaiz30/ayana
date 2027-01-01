@@ -223,7 +223,7 @@ class LyricsStreamTest {
         assertEquals(
             listOf(
                 "bLyrics-richsynced", "unison-richsynced", "binimum-richsynced", "unison-wordsynced", "portato-richsynced",
-                "netease-wordsynced", "bLyrics-synced", "unison-synced", "binimum-synced", "lrclib-synced", "legato-synced", "netease-synced", "original-retimed",
+                "legato-richsynced", "netease-wordsynced", "bLyrics-synced", "unison-synced", "binimum-synced", "lrclib-synced", "legato-synced", "netease-synced", "original-retimed",
                 "yt-synced",
                 "unison-plain", "lrclib-plain", "netease-plain", "yt-lyrics",
             ),

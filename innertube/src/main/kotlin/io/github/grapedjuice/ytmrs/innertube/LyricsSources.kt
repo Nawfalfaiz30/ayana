@@ -18,6 +18,12 @@ data class LyricsSources(val list: List<Pair<LyricsProvider, Boolean>>) {
     /** NetEase is asked: one of its sources is on. */
     val netease: Boolean get() = list.any { (p, on) -> on && p.netease }
 
+    /** Direct BiniLyrics TTML is asked: one of its sources is on. */
+    val binimum: Boolean get() = list.any { (p, on) -> on && p.binimum }
+
+    /** Direct KuGou KRC syllable lyrics is asked: its source is on. */
+    val kugouDirect: Boolean get() = list.any { (p, on) -> on && p.kugouDirect }
+
     /** The sources that have lyrics in [set], best first: the switched-on ones in order, then a file from the phone. */
     fun available(set: LyricsSet): List<Lyrics> {
         // Lyrics picked by hand show whatever is off here.

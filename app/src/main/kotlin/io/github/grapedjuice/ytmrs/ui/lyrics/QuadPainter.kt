@@ -164,9 +164,12 @@ internal class QuadPainter {
     }
 
     /**
-     * Computes each letter's resting or calm pose. Karaoke sweep presets stay rock-steady
-     * (zero bounce/scale jitter so eyes never tire); only [LyricsMotion.SpringDepth] adds the
-     * subtle classic float on sung letters.
+     * Computes each letter's resting or active pose.
+     * - [LyricsMotion.Fade]: completely static (`lift = 0f`, `scale = 1f`).
+     * - [LyricsMotion.SpringDepth] / [LyricsMotion.Glide] / [LyricsMotion.Spring]: upstream classic float + group pop.
+     * - Ayana karaoke sweep presets ([LyricsMotion.FluidSweep], [LyricsMotion.SoftBloom],
+     *   [LyricsMotion.CinemaSpotlight], [LyricsMotion.TelemetrySnap]): silky rise-and-return wave lift
+     *   that buoys each sung letter slightly upward and smoothly lowers it all the way back to baseline once passed.
      */
     private fun place(body: LaidWords, page: GlyphPage, light: LineLight?, style: LyricsStyle) {
         val rows = body.rows
@@ -180,8 +183,11 @@ internal class QuadPainter {
         if (pops.size < rows.words.size * 3) pops = FloatArray(rows.words.size * 3)
         val t = light?.t ?: 0.0
         val moves = light != null && light.live && light.moves
+        val leaving = light != null && light.leaving && light.moves
         val on = light != null && moves && light.on
         val classicFloat = style.motion == LyricsMotion.SpringDepth || style.motion == LyricsMotion.Glide || style.motion == LyricsMotion.Spring
+        val waveLift = style.motion != LyricsMotion.Fade && !classicFloat
+        val leaveFade = if (leaving) exitLight(light!!.exitFor) else 1f
         for (group in rows.groups) {
             if (moves && classicFloat && group.pops) {
                 groupPop(t - rows.words[group.first].start, pop)
@@ -194,11 +200,12 @@ internal class QuadPainter {
                 pops[i * 3] = group.mid
                 pops[i * 3 + 1] = pop.width
                 pops[i * 3 + 2] = pop.shift * size
-                val animateUnits = on && classicFloat && word.letters
+                val animateClassic = on && classicFloat && word.letters
+                val animateWave = (on || leaving) && waveLift && !word.whole
                 for (n in word.units.indices) {
                     val unit = word.units[n]
                     val k = page.firsts[i] + n
-                    if (animateUnits) {
+                    if (animateClassic) {
                         calmLetterPose(
                             motion = style.motion,
                             e = t - word.start,
@@ -207,6 +214,21 @@ internal class QuadPainter {
                             long = word.long,
                             out = pose,
                         )
+                    } else if (animateWave) {
+                        val delay = if (word.letters && 2 * n + 1 < word.waves.size) word.waves[2 * n] else 0.0
+                        val length = if (word.letters && 2 * n + 1 < word.waves.size) word.waves[2 * n + 1] else max(word.dur, 0.25) / LyricShare.CREST
+                        calmLetterPose(
+                            motion = style.motion,
+                            e = t - word.start,
+                            delay = delay,
+                            length = length,
+                            long = word.long,
+                            out = pose,
+                        )
+                        if (leaving) {
+                            pose.lift *= leaveFade
+                            pose.scale = mix(1f, pose.scale, leaveFade)
+                        }
                     } else {
                         pose.lift = 0f
                         pose.scale = 1f
@@ -430,11 +452,11 @@ internal class QuadPainter {
 
 /**
  * Computes calm, eye-friendly letter pose for [motion].
- * All karaoke sweep presets ([LyricsMotion.FluidSweep], [LyricsMotion.SoftBloom],
- * [LyricsMotion.CinemaSpotlight], [LyricsMotion.TelemetrySnap]) and [LyricsMotion.Fade] keep
- * letters completely steady (`scale = 1f`, `lift = 0f`) so the synchronized dim-to-bright highlight
- * sweep stays crystal clear without causing dizziness. Only [LyricsMotion.SpringDepth] adds the
- * gentle classic float.
+ * - [LyricsMotion.Fade]: completely static (`scale = 1f`, `lift = 0f`).
+ * - [LyricsMotion.SpringDepth] / [LyricsMotion.Glide] / [LyricsMotion.Spring]: upstream classic float.
+ * - Karaoke sweep presets ([LyricsMotion.FluidSweep], [LyricsMotion.SoftBloom],
+ *   [LyricsMotion.CinemaSpotlight], [LyricsMotion.TelemetrySnap]): silky rise-and-return wave lift
+ *   that raises sung characters slightly upward and lowers them smoothly back to baseline (`0f`) once passed.
  */
 internal fun calmLetterPose(
     motion: LyricsMotion,
@@ -445,14 +467,23 @@ internal fun calmLetterPose(
     out: LetterPose,
 ) {
     when (motion) {
+        LyricsMotion.Fade -> {
+            out.lift = 0f
+            out.scale = 1f
+        }
         LyricsMotion.SpringDepth, LyricsMotion.Glide, LyricsMotion.Spring -> {
             letterFloat(e, delay, max(length, 0.22), long, out)
             // Cap swell gently so even long held syllables stay calm and readable
             out.scale = out.scale.coerceAtMost(1.06f)
         }
-        else -> {
-            out.lift = 0f
-            out.scale = 1f
+        LyricsMotion.FluidSweep, LyricsMotion.SoftBloom, LyricsMotion.Auto -> {
+            waveLetterPose(e, delay, length, long, peak = 0.075f, out = out)
+        }
+        LyricsMotion.CinemaSpotlight -> {
+            waveLetterPose(e, delay, length, long, peak = 0.062f, out = out)
+        }
+        LyricsMotion.TelemetrySnap -> {
+            waveLetterPose(e, delay, length, long, peak = 0.052f, out = out)
         }
     }
 }

@@ -7,7 +7,7 @@ Ayana has **no accounts of its own, no ads, no analytics, and no automatic crash
 ## Services connected during normal use
 
 - **YouTube Music, YouTube, and Google:** browsing, search, playback, and optional Google sign-in. When signed in, your likes, playlists, uploads, and account history sync with your Google account. Session cookies are stored encrypted on your device and excluded from Android cloud backup.
-- **Lyrics providers (direct, no upstream proxy):** song metadata (title, artist, album, duration, and YouTube ID) is sent directly to the lyrics providers you leave enabled in **Settings > Lyrics > Sources** (such as LRCLIB, Unison, YouTube, and optionally NetEase). Local downloaded songs keep their synced lyrics on-device.
+- **Lyrics providers (direct, no upstream proxy):** song metadata (title, artist, album, duration, and YouTube ID) is sent directly to the lyrics providers you leave enabled in **Settings > Lyrics > Sources** (such as BiniLyrics / `lrc.red`, KuGou KRC, Unison, LRCLIB, YouTube, and NetEase). Local downloaded songs keep their synced lyrics on-device.
 - **Translation and romanization:** when enabled, lyric lines are sent to the configured translation/romanization provider (such as Google Translate or Unison). Translation is off by default.
 - **GitHub (only when you pick an online EQ curve or check updates):** headphone AutoEQ curves are fetched from public GitHub repositories when selected. Automatic update checks are disabled by default in personal builds unless `AYANA_UPDATE_REPO` is configured at build time.
 

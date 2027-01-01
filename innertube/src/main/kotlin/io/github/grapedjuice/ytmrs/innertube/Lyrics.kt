@@ -21,6 +21,7 @@ enum class LyricsProvider(
     BiniRich("binimum-richsynced", LyricsSync.Word),
     UnisonWord("unison-wordsynced", LyricsSync.Word),
     PortatoRich("portato-richsynced", LyricsSync.Word),
+    LegatoRich("legato-richsynced", LyricsSync.Word),
     NeteaseWord("netease-wordsynced", LyricsSync.Word),
     BetterSynced("bLyrics-synced", LyricsSync.Line),
     UnisonSynced("unison-synced", LyricsSync.Line),
@@ -50,14 +51,20 @@ enum class LyricsProvider(
     val local: Boolean get() = this == LocalSynced || this == LocalPlain
 
     /** Word-timed lyrics that go syllable by syllable. */
-    val syllable: Boolean get() = this == BetterRich || this == UnisonRich || this == BiniRich
+    val syllable: Boolean get() = this == BetterRich || this == UnisonRich || this == BiniRich || this == LegatoRich
 
     /** NetEase is only asked while one of these is on. */
     val netease: Boolean get() = this == NeteaseWord || this == NeteaseSynced || this == NeteasePlain
 
+    /** BiniLyrics (lrc.red) direct public TTML sources. */
+    val binimum: Boolean get() = this == BiniRich || this == BiniSynced
+
+    /** KuGou direct public KRC syllable source. */
+    val kugouDirect: Boolean get() = this == LegatoRich
+
     /** Providers that only arrive through the private lyrics proxy. */
     val proxyOnly: Boolean
-        get() = this == BetterRich || this == BetterSynced || this == BiniRich || this == BiniSynced || this == PortatoRich || this == LegatoSynced
+        get() = this == BetterRich || this == BetterSynced || this == PortatoRich || this == LegatoSynced
 
     companion object {
         /** Highest priority first. */
@@ -160,11 +167,11 @@ data class KeptLyrics(
      * easy on the lyrics services.
      */
     private fun current(shown: (String, LyricsSet) -> Lyrics?): Boolean = version == VERSION ||
-        version == 1 && shown(videoId, set).let { it != null && it.sync == LyricsSync.Word && it.provider != LyricsProvider.UnisonWord }
+        version in 1 until VERSION && shown(videoId, set).let { it != null && it.sync == LyricsSync.Word && it.provider != LyricsProvider.UnisonWord }
 
     companion object {
-        /** Goes up when what is kept changes, so older ones are fetched anew (see [current]). */
-        const val VERSION = 2
+        /** Goes up when what is kept changes, so older line/plain caches refresh automatically with new word-synced sources. */
+        const val VERSION = 3
 
         /** Found lyrics: 28 days. Some sources' may not be kept for 30. */
         const val FOUND_S = 28L * 24 * 3600

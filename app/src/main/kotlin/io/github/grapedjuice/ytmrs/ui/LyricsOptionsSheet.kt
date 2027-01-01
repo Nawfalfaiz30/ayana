@@ -275,7 +275,7 @@ internal fun LyricsProvider.family(): Int = when (this) {
     LyricsProvider.UnisonRich, LyricsProvider.UnisonWord, LyricsProvider.UnisonSynced, LyricsProvider.UnisonPlain -> R.string.source_unison
     LyricsProvider.BiniRich, LyricsProvider.BiniSynced -> R.string.source_bini_lyrics
     LyricsProvider.PortatoRich -> R.string.source_portato
-    LyricsProvider.LegatoSynced -> R.string.source_legato
+    LyricsProvider.LegatoRich, LyricsProvider.LegatoSynced -> R.string.source_legato
     LyricsProvider.OriginalRetimed -> R.string.source_original
     LyricsProvider.LrclibSynced, LyricsProvider.LrclibPlain -> R.string.source_lrclib
     LyricsProvider.YoutubeSynced, LyricsProvider.YoutubePlain -> R.string.source_youtube

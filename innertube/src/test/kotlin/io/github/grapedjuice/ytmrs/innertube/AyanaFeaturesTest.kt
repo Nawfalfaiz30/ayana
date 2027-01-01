@@ -45,9 +45,11 @@ class AyanaFeaturesTest {
     }
 
     @Test
-    fun ayanaDefaultLyricsSourcesEnablesNeteaseAndDisablesProxyOnly() {
+    fun ayanaDefaultLyricsSourcesEnablesDirectSyllableSourcesAndDisablesProxyOnly() {
         val def = LyricsSources.AYANA_DEFAULT
         assertTrue(def.netease, "NetEase should be enabled by default in Ayana")
+        assertTrue(def.binimum, "Direct BiniLyrics TTML should be enabled by default in Ayana")
+        assertTrue(def.kugouDirect, "Direct KuGou KRC should be enabled by default in Ayana")
         assertTrue(def.list.filter { it.first.proxyOnly }.all { !it.second }, "Proxy-only providers should be disabled by default")
     }
 

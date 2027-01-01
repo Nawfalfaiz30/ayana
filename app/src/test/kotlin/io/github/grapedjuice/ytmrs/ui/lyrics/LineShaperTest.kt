@@ -362,4 +362,27 @@ class LineShaperTest {
         assertEquals(0.5, mWords.first().start, 0.02)
         assertEquals(2.5, mWords.last().start + mWords.last().dur, 0.02)
     }
+
+    @Test
+    fun romajiPillWarpsNonLinearlyToFastStartAndLongHeldEnding() {
+        val sweepStyle = style.copy(motion = io.github.grapedjuice.ytmrs.ui.LyricsMotion.FluidSweep, synthesizeSweep = true)
+        // Fast start ("君" 200ms, "の" 150ms) followed by long held ending ("花" 2000ms), with mismatched word count (3 -> 4 Romaji tokens).
+        val uneven = shape(
+            LyricLine(
+                1000,
+                3350,
+                "君の花",
+                words = listOf(part(1000, 200, "君"), part(1200, 150, "の"), part(1350, 2000, "花")),
+                romanization = "kimi no ha na",
+            ),
+            sweepStyle,
+        )
+        val rWords = uneven.roman!!.words!!.body.rows.words
+        assertEquals(listOf("kimi", "no", "ha", "na"), rWords.map { it.text })
+        // "kimi" must stay fast (~0.20 s) instead of linearly inflated to ~0.94 s.
+        assertTrue("Fast opening word should stay fast: ${rWords[0].dur}", rWords[0].dur < 0.35)
+        // Held ending "ha"+"na" must absorb the long ~2.0 s vocal sustain.
+        val heldTotal = rWords[2].dur + rWords[3].dur
+        assertTrue("Held ending should stretch over vocal sustain: $heldTotal", heldTotal > 1.75)
+    }
 }

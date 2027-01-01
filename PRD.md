@@ -1,7 +1,7 @@
 # Product Requirements Document (PRD): Ayana
 
 > [!IMPORTANT]
-> **Status:** Aktif - Implementasi v2.6.0
+> **Status:** Aktif - Implementasi v2.6.1
 > **Pemilik Produk:** Nawfal Ulinnuha Faiz
 > **Tanggal:** 1 Januari 2027
 > **Direktori Proyek:** `C:\Ayana` (branch aktif `ayana`, remote `upstream` ke `grapedjuice/aeri-mobile`)
@@ -465,3 +465,17 @@ Setiap rilis Ayana wajib melewati seluruh gerbang verifikasi berikut sebelum dis
   - Menambahkan `app/compose_compiler_config.conf` untuk stabilitas model `:innertube` & `:player` agar scroll 120 Hz lebih hemat recomposition.
   - Menambahkan pembaca tag **ReplayGain & Opus R128** (`LocalReplayGain.kt` untuk FLAC/Ogg/MP3/M4A) secara asinkron agar loudness file lokal setara `-14 LUFS` YouTube Music, serta `ContentObserver` ber-debounce 2 detik di `LocalAudioStore.kt` agar file lokal baru muncul otomatis.
 - **Rilis Terverifikasi Lokal (`v2.6.0`):** `rilis/ayana-2.6.0-arm64-v8a.apk` (6,26 MB / `6.560.940` byte, `versionCode 20600`, `SHA-256 4f9c65734f44a887984fd14585153bf1ddd4824e6dfc9c9e4e5810e4cfc2215e`, signed keystore Ayana `CN=Ayana, O=Nawfal Ulinnuha Faiz, C=ID`, lulus `validate_strings.py` 1.955 string & 65 plural 0 error, seluruh uji unit `:player` dan `:app` termasuk `KaraokeFilterTest`, `AmbientMixerTest`, `AudioSpectrumTest`, `LocalReplayGainTest`, `LineShaperTest`, `AyanaPomodoroStoreTest`, `AppLanguageTest`, `:app:lintDebug` 0 error, `:app:lintVitalRelease`, `aapt2`, dan `apksigner`).
+
+### Fase 11: Lirik Per Suku Kata Langsung, Romaji Non-Linear & Wave Lift (`v2.6.1`, Selesai 1 Januari 2027)
+
+- **Sumber Lirik Per Suku Kata Langsung (Tanpa Proxy Privat):**
+  - `LyricsBinimum.kt`: lookup TTML langsung ke `lyrics-api.binimum.org` / `lrc.red` dengan validasi host HTTPS ketat, pencocokan judul lintas aksara / akhiran tanda hubung, serta dukungan Romaji per suku kata bawaan.
+  - `LyricsKugou.kt`: decoder & parser KRC langsung (XOR + zlib) dari `krcs.kugou.com` dengan fallback pencocokan hash di `mobileservice.kugou.com`, penyaringan kredit/judul, serta penolakan timing seragam palsu.
+  - `KeptLyrics.VERSION = 3` dan migrasi satu kali `directWordSourcesV1` di `LyricsModel.kt` agar cache baris/polos lama otomatis menyegarkan diri ke sumber per suku kata.
+- **Sinkronisasi Romaji Non-Linear (`LyricsTranslation.kt`, `LineShaper.kt`):**
+  - `warp()` memetakan kata Romaji ke kurva waktu non-linear berdasarkan timestamp asli baris utama (bobot mora Kanji/Kana/chōonpu), dan `weightedSpread()` memperhalus estimasi pada lagu LRC baris murni.
+- **Animasi Angkat-Turun Halus (`WordMotion.kt`, `QuadPainter.kt`):**
+  - `waveLetterPose()` mengangkat huruf yang sedang dibaca (`~0,052-0,075 em`, bertahan lembut saat vokal panjang) dan menurunkannya kembali tepat ke garis dasar `0` setelah lewat; mode `Fade` tetap diam total.
+- **Stabilitas Visualizer Now Playing (`NowPlayingLayer.kt`):**
+  - Slot visualizer dibuat tetap `16 dp` agar posisi judul dan tombol tidak bergeser saat berpindah sampul Kotak vs Penuh.
+- **Rilis Terverifikasi Lokal (`v2.6.1`):** `rilis/ayana-2.6.1-arm64-v8a.apk` (`6,27 MB` / `6.570.652` byte, `versionCode 20601`, `SHA-256 2cf952f7b0cf6a36749a83c7427c5c5865caa21f98ef2052497a6147efda52fa`, signed keystore Ayana `CN=Ayana, O=Nawfal Ulinnuha Faiz, C=ID`, lulus `validate_strings.py` 1.955 string & 65 plural 0 error, `:innertube:test`, suite uji `:app:testDebugUnitTest` terkait, `:app:lintDebug` 0 error, `:app:lintVitalRelease`, `aapt2`, dan `apksigner`).
