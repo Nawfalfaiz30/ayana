@@ -59,7 +59,7 @@ internal fun rememberLyricsStyle(width: Dp, options: LyricsOptions, language: St
         language = language,
         moves = effectiveMotion != LyricsMotion.Fade && !motion.still,
         snaps = motion.still,
-        glows = !motion.lite && Ytm.litGlow.alpha > 0f && effectiveMotion != LyricsMotion.TelemetrySnap,
+        glows = !motion.lite && Ytm.litGlow.alpha > 0f && (effectiveMotion == LyricsMotion.SoftBloom || effectiveMotion == LyricsMotion.SpringDepth),
         lite = motion.lite,
         motion = effectiveMotion,
     )

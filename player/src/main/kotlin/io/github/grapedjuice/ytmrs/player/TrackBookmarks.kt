@@ -4,6 +4,7 @@ import io.github.grapedjuice.ytmrs.innertube.get
 import io.github.grapedjuice.ytmrs.innertube.items
 import io.github.grapedjuice.ytmrs.innertube.long
 import io.github.grapedjuice.ytmrs.innertube.str
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -33,14 +34,35 @@ data class TrackBookmark(
 class TrackBookmarkStore(private val fileProvider: () -> File) {
     private val disk = Dispatchers.IO.limitedParallelism(1)
     private val scope = CoroutineScope(SupervisorJob() + disk)
+    private val loaded = CompletableDeferred<Unit>()
     private val _state = MutableStateFlow<Map<String, List<TrackBookmark>>>(emptyMap())
     val state: StateFlow<Map<String, List<TrackBookmark>>> = _state.asStateFlow()
 
     init {
         scope.launch {
-            val loaded = readFromDisk()
-            if (loaded.isNotEmpty() && _state.value.isEmpty()) _state.value = loaded
+            val fromDisk = readFromDisk()
+            if (fromDisk.isNotEmpty()) {
+                val current = _state.value
+                if (current.isEmpty()) {
+                    _state.value = fromDisk
+                } else {
+                    val merged = LinkedHashMap<String, List<TrackBookmark>>(fromDisk)
+                    for ((tid, list) in current) {
+                        val combined = (merged[tid].orEmpty() + list)
+                            .distinctBy { it.id }
+                            .sortedBy { it.positionMs }
+                        merged[tid] = combined
+                    }
+                    _state.value = merged
+                }
+            }
+            loaded.complete(Unit)
         }
+    }
+
+    /** Suspends until initial disk load has completed (useful in tests and backup flows). */
+    suspend fun awaitLoaded() {
+        loaded.await()
     }
 
     /** Returns bookmarks for [trackId] sorted ascending by [TrackBookmark.positionMs]. */
@@ -86,15 +108,17 @@ class TrackBookmarkStore(private val fileProvider: () -> File) {
     }
 
     private fun persist(map: Map<String, List<TrackBookmark>>) {
-        val snapshot = map.mapValues { it.value.toList() }
         scope.launch {
+            loaded.await()
+            val snapshot = _state.value.mapValues { it.value.toList() }
             try {
                 val f = fileProvider()
                 f.parentFile?.mkdirs()
                 val tmp = File(f.parentFile, "${f.name}.tmp")
-                tmp.writeText(encode(snapshot))
+                val encoded = encode(snapshot)
+                tmp.writeText(encoded)
                 if (!tmp.renameTo(f)) {
-                    f.writeText(encode(snapshot))
+                    f.writeText(encoded)
                     tmp.delete()
                 }
             } catch (_: Throwable) {
@@ -103,11 +127,22 @@ class TrackBookmarkStore(private val fileProvider: () -> File) {
         }
     }
 
-    private fun readFromDisk(): Map<String, List<TrackBookmark>> = runCatching {
+    private fun readFromDisk(): Map<String, List<TrackBookmark>> {
         val f = fileProvider()
         if (!f.exists()) return emptyMap()
-        decode(f.readText())
-    }.getOrDefault(emptyMap())
+        val raw = runCatching { f.readText() }.getOrNull() ?: return emptyMap()
+        if (raw.isBlank()) return emptyMap()
+        val parsed = decodeStrict(raw)
+        if (parsed != null) return parsed
+        // Preserve corrupt file as `.bak` so subsequent saves never silently erase user data.
+        try {
+            val bak = File(f.parentFile, "${f.name}.bak")
+            f.copyTo(bak, overwrite = true)
+        } catch (_: Throwable) {
+            // Best-effort backup
+        }
+        return emptyMap()
+    }
 
     internal companion object {
         fun encode(map: Map<String, List<TrackBookmark>>): String {
@@ -139,9 +174,11 @@ class TrackBookmarkStore(private val fileProvider: () -> File) {
             return obj.toString()
         }
 
-        fun decode(raw: String): Map<String, List<TrackBookmark>> = runCatching {
+        fun decode(raw: String): Map<String, List<TrackBookmark>> = decodeStrict(raw).orEmpty()
+
+        internal fun decodeStrict(raw: String): Map<String, List<TrackBookmark>>? = runCatching {
             val root = Json.parseToJsonElement(raw)
-            val tracksObj = root["tracks"] as? JsonObject ?: return emptyMap()
+            val tracksObj = root["tracks"] as? JsonObject ?: return null
             val out = LinkedHashMap<String, List<TrackBookmark>>()
             for ((trackId, el) in tracksObj) {
                 val list = el.items.mapNotNull { item ->
@@ -153,6 +190,6 @@ class TrackBookmarkStore(private val fileProvider: () -> File) {
                 if (list.isNotEmpty()) out[trackId] = list
             }
             out
-        }.getOrDefault(emptyMap())
+        }.getOrNull()
     }
 }

@@ -1,6 +1,7 @@
 package io.github.grapedjuice.ytmrs.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.LocalIndication
@@ -221,16 +222,29 @@ internal fun LazyListScope.filteredItems(load: Load<Paged<Unit, *>>?, playing: S
 @Composable
 fun CardListRow(c: Card, onClick: (Origin?) -> Unit) {
     val ui = LocalUi.current
+    val style = LocalSpec.current.style
     // Where the cover is, so an album or playlist can fly from it into its page.
     val spot = remember { CoverSpot() }
     val rowPx = coverPx(48.dp)
-    Row(
+    val rowMod = if (style.isAyana) {
+        val shape = io.github.grapedjuice.ytmrs.ui.ayana.ayanaCardShape(style)
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .then(with(io.github.grapedjuice.ytmrs.ui.ayana.AyanaCardBridge) { Modifier.framedSurface(shape) })
+            .heightIn(min = 64.dp)
+            .combinedClickable(onLongClick = { ui.openCardMenu(c) }) {
+                val at = spot.box()
+                onClick(if (c.round || at.width <= 0f) null else Origin(at, coverUrl(c.thumbs, rowPx), 12f))
+            }
+            .padding(start = 10.dp, end = 4.dp, top = 7.dp, bottom = 7.dp)
+    } else {
         Modifier.fillMaxWidth().heightIn(min = 64.dp).combinedClickable(onLongClick = { ui.openCardMenu(c) }) {
             val at = spot.box()
             onClick(if (c.round || at.width <= 0f) null else Origin(at, coverUrl(c.thumbs, rowPx), 12f))
-        }.padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+        }.padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)
+    }
+    Row(rowMod, verticalAlignment = Alignment.CenterVertically) {
         Cover(c.thumbs, 48.dp, Modifier.size(48.dp).onPlaced { spot.at = it }, if (c.round) CircleShape else Ytm.corners.thumb(12))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -286,10 +300,24 @@ fun LazyListScope.browseItems(b: Browse, ui: Ui) {
 /** A group of moods: its name, then its tiles. [entrance] moves both in as one. */
 private fun LazyListScope.moodGroup(g: MoodGroup, covers: State<Map<String, List<Thumb>>>, ui: Ui, entrance: Modifier) {
     item(key = "mg-${g.title}") {
-        Text(
-            g.title, color = Ytm.dim, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.02.em,
-            modifier = entrance.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
-        )
+        val ayana = LocalSpec.current.style.isAyana
+        if (ayana) {
+            Row(
+                entrance.padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+            ) {
+                Box(Modifier.size(6.dp).clip(CircleShape).background(Ytm.accent))
+                Text(
+                    g.title.uppercase(), color = Ytm.accentText, fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.08.em,
+                )
+            }
+        } else {
+            Text(
+                g.title, color = Ytm.dim, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.02.em,
+                modifier = entrance.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
+            )
+        }
     }
     item(key = "mgt-${g.title}") {
         val open = remember { mutableStateMapOf<String, Boolean>() }
@@ -324,11 +352,41 @@ fun MoodTile(title: String, color: Color, covers: List<Thumb>, modifier: Modifie
     val theme = Ytm.theme
     val text = Ytm.text
     val page = Ytm.bg
+    val style = LocalSpec.current.style
     // Less of the color where the name would not read on it.
     val strong = remember(color, text, page) {
         var share = 0.55f
         while (share > 0.16f && Palette.contrast(text, Palette.mix(page, color, share)) < 4.5) share -= 0.05f
         share
+    }
+    if (style.isAyana) {
+        val craft = io.github.grapedjuice.ytmrs.ui.ayana.craftOf(style)
+        val shape = Ytm.corners.thumb(craft.cardRadiusDp.coerceAtMost(16))
+        Box(
+            modifier.heightIn(min = 82.dp).clip(shape)
+                .drawBehind {
+                    val bg = theme.color { it.surface }
+                    drawRect(Brush.horizontalGradient(listOf(Palette.mix(bg, color, (strong * 0.72f).coerceAtLeast(0.18f)), Palette.mix(bg, color, 0.12f))))
+                }
+                .border(1.dp, color.copy(alpha = 0.38f), shape)
+                .clickable(onClick = onClick),
+        ) {
+            // Japanese record-store color spine bar on left edge
+            Box(
+                Modifier
+                    .align(Alignment.CenterStart)
+                    .width(4.dp)
+                    .height(48.dp)
+                    .padding(start = 0.dp)
+                    .background(color),
+            )
+            TiltedCovers(covers)
+            Text(
+                title, color = text, style = tight(14.5.sp, FontWeight.ExtraBold, (-0.015).em), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 14.dp, end = 64.dp, top = 11.dp, bottom = 10.dp),
+            )
+        }
+        return
     }
     Box(
         modifier.heightIn(min = 76.dp).clip(Ytm.corners.thumb(14))

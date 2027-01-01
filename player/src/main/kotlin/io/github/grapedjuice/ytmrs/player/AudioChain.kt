@@ -18,7 +18,7 @@ data class AudioPipelineInfo(
     val isFloat: Boolean = false,
     val channels: Int = 0,
 ) {
-    val bitLabel: String get() = if (isFloat) "32-bit Float" else "16-bit PCM"
+    val bitLabel: String get() = if (isFloat) "32-bit Float PCM" else "32-bit Float DSP · 16-bit PCM"
     val khzLabel: String? get() = sampleRate.takeIf { it > 0 }?.let { r ->
         if (r % 1000 == 0) "${r / 1000} kHz" else "${r / 1000.0} kHz"
     }
@@ -52,13 +52,18 @@ internal object AudioChain {
         SoundAudioProcessor(services.soundPrefs.params),
     )
 
-    /** The player's renderers, with [processors] and native 32-bit Float PCM enabled for clean DSP headroom on Android 8+. */
+    /**
+     * The player's renderers, keeping Media3's [enableFloatOutput] flag intact so [DefaultAudioSink]
+     * always routes decoded PCM through [SoundAudioProcessor] (Media3 skips [AudioProcessorChain]
+     * when float output is forced on high-resolution PCM streams). Internal DSP math still runs in
+     * 32-bit floating point with TPDF dither inside [SoundChain].
+     */
     fun renderers(context: Context, services: YtmServices): DefaultRenderersFactory {
         val chain = processors(services)
         return object : DefaultRenderersFactory(context) {
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink =
                 DefaultAudioSink.Builder(context)
-                    .setEnableFloatOutput(true)
+                    .setEnableFloatOutput(enableFloatOutput)
                     .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
                     .setAudioProcessors(chain)
                     .build()

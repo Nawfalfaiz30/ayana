@@ -1,38 +1,37 @@
-# Privacy
+# Privacy Policy (Ayana)
 
-Aeri for Android has no accounts of its own, no ads, no analytics and no crash reporting. It only talks to the services below, and each of them sees your IP address.
+Ayana is a personal Android music client maintained by Nawfal Ulinnuha Faiz, forked from [Aeri for Android](https://github.com/grapedjuice/aeri-mobile) under GPL-3.0.
 
-## What it connects to
+Ayana has **no accounts of its own, no ads, no analytics, and no automatic crash reporting**. Upstream private infrastructure (`lyrics.aerimusic.app` and upstream auto-updaters) is disabled by default in Ayana builds. Every network request goes directly from your device to the services below, each of which sees your IP address.
 
-- **YouTube Music, YouTube and Google:** browsing, search, playback and sign-in. Signed in, your likes, playlists and history change in your account. Songs you pick to upload go to that account with their file name, and so does a picture you pick as a playlist's cover, without its name or where it was taken.
-- **Lyrics:** the details of the song playing, and of songs you download (title, artist, album, length and YouTube ID) go to `lyrics.aerimusic.app`, a cache I run in front of Better Lyrics, with the app's version and processor type. Unison and LRCLib get song details too, and NetEase if you turn it on.
-- **Translation and romanization:** Unison or Google Translate gets the lyric lines. Translation is off until you turn it on; romanization is on by default.
-- **GitHub:** app updates, once a day unless you turn it off, and headphone EQ curves when you pick one.
+## Services connected during normal use
 
-Only when you use the feature:
+- **YouTube Music, YouTube, and Google:** browsing, search, playback, and optional Google sign-in. When signed in, your likes, playlists, uploads, and account history sync with your Google account. Session cookies are stored encrypted on your device and excluded from Android cloud backup.
+- **Lyrics providers (direct, no upstream proxy):** song metadata (title, artist, album, duration, and YouTube ID) is sent directly to the lyrics providers you leave enabled in **Settings > Lyrics > Sources** (such as LRCLIB, Unison, YouTube, and optionally NetEase). Local downloaded songs keep their synced lyrics on-device.
+- **Translation and romanization:** when enabled, lyric lines are sent to the configured translation/romanization provider (such as Google Translate or Unison). Translation is off by default.
+- **GitHub (only when you pick an online EQ curve or check updates):** headphone AutoEQ curves are fetched from public GitHub repositories when selected. Automatic update checks are disabled by default in personal builds unless `AYANA_UPDATE_REPO` is configured at build time.
 
-- **SponsorBlock:** the start of a hash of the video's ID, so it doesn't learn which video is playing.
-- **Recognize a song:** Shazam gets a fingerprint of what the microphone hears, never the recording. Nothing else uses the microphone.
-- **Last.fm and ListenBrainz:** what you play.
-- **Discord:** if you sign in with Discord, Aeri reads your Discord display name and profile picture (to show in Settings and the preview), stores your OAuth tokens encrypted on your phone (never backed up), and revokes/deletes them when you disconnect. Discord gets what you're playing (title, artist, album, cover link, playback time, and your Jam room link if you enable the **Listen together** button, depending on your settings) to show on your profile. Turning it on downloads the Discord Social SDK component from my server at `files.aerimusic.app`.
-- **Listen together:** my server at `jam.aerimusic.app` gets the room code, the queue, the place in the song and your name, which is your YouTube account name unless you type another. Others in the room see it. No audio goes through it.
-- **Audio sources you add:** the title and artist of your songs, at the address you gave.
-- **Animated covers:** off until you turn them on. While Now Playing is open, Apple Music gets the title, artist and album of the song playing, and the clip is downloaded from Apple.
-- **Links and playlist import:** Spotify, Apple, Shazam or TikTok, to read the link.
-- **Signing in to Spotify:** you sign in on Spotify's own page. The app keeps only Spotify's sign-in cookie, encrypted on your phone. It goes to Spotify alone, is only used to read your name, playlists and Liked Songs for an import, and is never put in a backup. **Sign out of Spotify** on the import page removes it.
+## Optional features (only when you turn them on)
 
-My two servers run on Cloudflare, which may log requests. For Listen together, that can include your name.
+- **SponsorBlock:** sends a short prefix of the hashed video ID so SponsorBlock cannot tell which exact video is playing.
+- **Recognize a song (Shazam):** uses the microphone only while listening to generate an audio fingerprint; raw microphone recordings are never sent or saved.
+- **Last.fm and ListenBrainz:** sends your listening scrobbles when you connect an account.
+- **Discord Rich Presence:** when enabled and signed in, sends currently playing metadata (title, artist, album, cover link, playback timestamps) to Discord. OAuth tokens are stored encrypted locally and never included in backups.
+- **Listen Together (Jam):** when you start or join a room, connects to the relay server (`wss://jam.aerimusic.app`) and shares the room code, queue, playback position, and your display name with room members. No audio is transmitted through the relay.
+- **Animated covers (Apple Music):** off by default; when enabled while Now Playing is open, sends song title, artist, and album to Apple Music to fetch animated artwork clips.
+- **Link parsing and playlist import:** contacts Spotify, Apple Music, Shazam, or TikTok only when you open or import a link from those platforms. Spotify sign-in cookies are stored encrypted on-device, used solely to import playlists/liked songs, and excluded from backups.
+- **Custom audio sources:** sends song title and artist only to external audio source endpoints you explicitly add.
 
-## On your local network
+## Local network
 
-- **Speakers and TVs** get the song you send them, with its title, artist and cover.
-- **Aeri Link:** a computer you pair with gets what's playing, the queue, equalizer settings and hidden songs, and your playback and list settings, your audio sources and the plays of your listening history only if you share them, each with that computer alone. The connection is encrypted.
+- **Chromecast, DLNA, and FCast:** sends the active stream metadata and audio target to the speaker or TV you select on your local Wi-Fi network.
+- **Desktop Link:** shares playback state, queue, equalizer, and optionally listening history only with a desktop device you explicitly pair over an encrypted local connection.
 
-## On your phone
+## Data stored on your phone
 
-- Sign-ins are encrypted. History, settings and downloads stay in the app and are left out of Android's cloud backup.
-- Backups you make are unencrypted files. Sign-ins are left out unless you include them; if you do, anyone with the file can use your accounts.
-- Songs saved as files, if you turn that on, go in the folder you choose. Any app allowed to read that folder can read them.
-- Uninstalling the app removes everything except backup files and songs you saved as files.
+- **Listening stats, Recap, Personal Tags, and Track Bookmarks:** computed and stored 100% locally on your device.
+- **Local audio files (`MediaStore.Audio`):** read strictly on-device when you grant audio file permission; local file paths and audio data are never uploaded.
+- **Manual backups:** local backup files you export are unencrypted by default. Account sign-ins are excluded unless you explicitly opt in; keep backup files private if you include sign-ins.
+- **Uninstalling Ayana** removes all internal app data, caches, and encrypted tokens (except backup files, exported PNG cards, or downloaded audio files you chose to save in shared folders).
 
-Questions or problems: [open an issue](https://github.com/grapedjuice/aeri-mobile/issues).
+Questions or issues: [Nawfalfaiz30/ayana/issues](https://github.com/Nawfalfaiz30/ayana/issues).

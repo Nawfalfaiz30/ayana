@@ -63,6 +63,10 @@ private fun AboutPage(model: AppModel) {
                 openInBrowser(context, REPO)
             }
             Divider()
+            NavRow(Icons.Link, stringResource(R.string.upstream_project), UPSTREAM_REPO.removePrefix("https://"), trailing = Icons.External) {
+                openInBrowser(context, UPSTREAM_REPO)
+            }
+            Divider()
             NavRow(Icons.CirclePlay, stringResource(R.string.steps_again), stringResource(R.string.steps_again_detail), chevron = false) {
                 model.firstSteps.start()
                 ui.nav.select(Tab.Home)
@@ -112,5 +116,6 @@ internal fun DownloadCounter(downloads: Long?) {
     }
 }
 
-/** This app's own code. */
-private const val REPO = "https://github.com/grapedjuice/aeri-mobile"
+/** This app's own source repository (Ayana) and upstream Aeri attribution. */
+private const val REPO = "https://github.com/Nawfalfaiz30/ayana"
+private const val UPSTREAM_REPO = "https://github.com/grapedjuice/aeri-mobile"

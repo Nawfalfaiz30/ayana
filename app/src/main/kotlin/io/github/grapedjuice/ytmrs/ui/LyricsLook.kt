@@ -44,14 +44,14 @@ object LyricsLook {
     /** The room between lines, times the usual. */
     val SPACINGS = listOf(0.6f, 1f, 1.6f)
 
-    /** The movements offered in Settings & Lyrics Look sheet (Auto first, then 6 distinct presets). */
+    /** The movements offered in Settings & Lyrics Look sheet (Auto first, then calm karaoke presets + Off). */
     val MOTIONS = listOf(
         LyricsMotion.Auto,
-        LyricsMotion.SpringDepth,
         LyricsMotion.FluidSweep,
+        LyricsMotion.SoftBloom,
         LyricsMotion.CinemaSpotlight,
         LyricsMotion.TelemetrySnap,
-        LyricsMotion.SoftBloom,
+        LyricsMotion.SpringDepth,
         LyricsMotion.Fade,
     )
 

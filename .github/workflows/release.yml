@@ -130,6 +130,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           # Makes app/build.gradle.kts fail instead of falling back to the debug key.
           REQUIRE_RELEASE_KEY: "true"
+          AYANA_UPDATE_REPO: ${{ github.repository }}
           # These three go into the APK, masked. For this step alone, like the signing key.
           YTM_LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
           YTM_LASTFM_API_SECRET: ${{ secrets.LASTFM_API_SECRET }}
@@ -160,7 +161,7 @@ jobs:
             ./gradlew assembleRelease -PaeriAbi="$abi"
             apks=(app/build/outputs/apk/release/*.apk)
             [ "${#apks[@]}" -eq 1 ] || { echo "::error::Expected one release APK, found ${#apks[@]}"; exit 1; }
-            cp "${apks[0]}" "dist/aeri-mobile-$VERSION-$abi.apk"
+            cp "${apks[0]}" "dist/ayana-$VERSION-$abi.apk"
           done
 
       - name: Remove the signing key
@@ -174,7 +175,7 @@ jobs:
         run: |
           apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
           for abi in arm64-v8a armeabi-v7a; do
-            name="aeri-mobile-$VERSION-$abi.apk"
+            name="ayana-$VERSION-$abi.apk"
             python3 scripts/check-apk-abi.py "dist/$name" "$abi"
             certs=$("$apksigner" verify --verbose --print-certs "dist/$name")
             echo "$certs"
@@ -228,7 +229,7 @@ jobs:
           ls -l
           [ "$(ls | wc -l)" -eq 4 ] || { echo "::error::Expected two APKs and their checksums"; exit 1; }
           for abi in arm64-v8a armeabi-v7a; do
-            sha256sum -c "aeri-mobile-$VERSION-$abi.apk.sha256"
+            sha256sum -c "ayana-$VERSION-$abi.apk.sha256"
           done
 
       # Attestations in a private repository need GitHub Enterprise Cloud, so this runs
@@ -255,7 +256,7 @@ jobs:
           # One line per release with this tag: true for a draft, false for a published one.
           drafts=$(awk -v tag="$TAG" '$1 == tag { print $2 }' <<< "$releases")
           case "$drafts" in
-            "") gh release create "$TAG" dist/* --draft --verify-tag --prerelease --title "Aeri mobile $VERSION" --notes "" ;;
+            "") gh release create "$TAG" dist/* --draft --verify-tag --title "Ayana $VERSION" --notes "" ;;
             true) gh release upload "$TAG" dist/* --clobber ;;
             false) echo "::error::The release for $TAG is already published; nothing was changed"; exit 1 ;;
             *) echo "::error::More than one release has the tag $TAG; delete the extra ones and re-run"; exit 1 ;;

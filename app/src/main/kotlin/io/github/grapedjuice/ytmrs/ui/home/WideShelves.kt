@@ -134,6 +134,38 @@ internal fun VideoRow(cards: List<Card>, lengths: VideoLengths, onLongPress: (Ca
 @Composable
 private fun VideoCard(c: Card, seconds: Int?, onLongPress: (Card) -> Unit, onOpen: (Card, Origin?) -> Unit) {
     val corners = Ytm.corners
+    val style = io.github.grapedjuice.ytmrs.ui.LocalSpec.current.style
+    if (style.isAyana) {
+        val craft = craftOf(style)
+        val radiusDp = craft.cardRadiusDp.coerceAtMost(18)
+        val shape = corners.card(radiusDp)
+        Column(
+            Modifier
+                .width(VIDEO_WIDTH)
+                .ayanaSurface(shape = shape)
+                .combinedClickable(onLongClick = { onLongPress(c) }) { onOpen(c, null) },
+        ) {
+            Box(Modifier.size(VIDEO_WIDTH, VIDEO_HEIGHT)) {
+                CoverPx(c.thumbs, VIDEO_PX, Modifier.fillMaxSize(), androidx.compose.ui.graphics.RectangleShape)
+                if (seconds != null) {
+                    Text(
+                        formatTime(seconds * 1000L), color = Color.White, fontSize = 11.sp, lineHeight = 1.2.em, fontWeight = FontWeight.Bold, maxLines = 1,
+                        fontFamily = io.github.grapedjuice.ytmrs.ui.ayana.ayanaNumericFont(style),
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 8.dp)
+                            .background(Color.Black.copy(alpha = 0.72f), io.github.grapedjuice.ytmrs.ui.ayana.ayanaChipShape(style)).padding(horizontal = 8.dp, vertical = 3.dp),
+                    )
+                }
+            }
+            Box(Modifier.size(VIDEO_WIDTH, 2.dp).background(Ytm.accent.copy(alpha = 0.65f)))
+            Column(Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
+                Text(c.title, color = Ytm.text, style = CardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (c.detail.isNotEmpty()) {
+                    Text(c.detail, color = Ytm.dim, style = CardLine, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
+                }
+            }
+        }
+        return
+    }
     val shape = corners.card(20)
     Column(Modifier.width(VIDEO_WIDTH).clip(corners.cardPress(20)).combinedClickable(onLongClick = { onLongPress(c) }) { onOpen(c, null) }) {
         Box(

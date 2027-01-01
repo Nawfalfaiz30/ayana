@@ -201,13 +201,15 @@
     <string name="seek_style_ruler">Mistar Pitch (Walkman)</string>
     <string name="seek_style_classic">Garis Klasik</string>
 
-    <string name="lyrics_motion_spring_depth">Kedalaman Pegas (DoF)</string>
-    <string name="lyrics_motion_fluid_sweep">Sapuan Fluida</string>
+    <string name="lyrics_motion_spring_depth">Apung Halus (Klasik)</string>
+    <string name="lyrics_motion_fluid_sweep">Sapuan Karaoke</string>
     <string name="lyrics_motion_cinema">Sorot Sinema</string>
-    <string name="lyrics_motion_telemetry">Telemetri Presisi</string>
-    <string name="lyrics_motion_bloom">Mekar Lembut</string>
+    <string name="lyrics_motion_telemetry">Rel Telemetri</string>
+    <string name="lyrics_motion_bloom">Karaoke Berkilau</string>
+    <string name="lyrics_karaoke_sweep">Animasi sorot karaoke</string>
+    <string name="lyrics_karaoke_sweep_detail">Huruf mulai redup lalu menyala terang berurutan secara sinkron saat dinyanyikan. Matikan untuk sorotan baris polos tanpa animasi.</string>
 
-    <string name="ayana_settings_audio_ready">DSP 32-bit Float siap</string>
+    <string name="ayana_settings_audio_ready">DSP Float 32-bit · 16-bit PCM</string>
     <string name="sound_pipeline">Jalur audio</string>
     <string name="ambient_fireplace">Perapian</string>
     <string name="ambient_cafe">Kafe</string>
@@ -231,4 +233,43 @@
     <string name="player_cover_circle">Lingkaran</string>
     <string name="studio_short">Studio</string>
     <string name="studio_sheet_title">Studio &amp; Suara</string>
+
+    <!-- v2.3.0: Recap, Story, Tag delete, Library header & GPL upstream attribution -->
+    <string name="upstream_project">Proyek upstream (Aeri)</string>
+    <string name="tag_delete">Hapus tag</string>
+    <string name="tag_clear">Kosongkan tag</string>
+    <string name="toast_tag_deleted">Tag %1$s dihapus</string>
+    <string name="library_kicker_jp">蔵書 · KOLEKSI MUSIK</string>
+    <string name="recap_nav_label">Recap</string>
+    <string name="recap_kicker_jp">回顧 · RECAP MUSIK</string>
+    <string name="recap_this_device">Perangkat ini</string>
+    <plurals name="recap_hero_narrative">
+        <item quantity="other">dari musik, dipimpin oleh %1$s. Kamu kembali ke %2$s sebanyak %3$d kali.</item>
+    </plurals>
+    <string name="recap_hero_narrative_artist">dari musik, dipimpin oleh %1$s.</string>
+    <string name="recap_hero_narrative_plain">dari musik yang didengarkan di perangkat ini.</string>
+    <plurals name="recap_active_days">
+        <item quantity="other">musik pada %1$d dari %2$d hari</item>
+    </plurals>
+    <string name="recap_play_story">Putar cerita</string>
+    <string name="recap_share_card">Bagikan kartu</string>
+    <string name="recap_mostly_subject">Sebagian besar %1$s</string>
+    <string name="recap_never_skipped">Tak pernah dilewati</string>
+    <string name="recap_never_skipped_empty">Belum ada lagu tanpa lewati pada periode ini.</string>
+    <string name="recap_when_you_listen">Kapan kamu mendengarkan</string>
+    <string name="recap_peak_hours">Jam puncak</string>
+    <string name="recap_biggest_day">Hari terlama</string>
+    <string name="recap_longest_streak">Rekor beruntun</string>
+    <string name="recap_played_to_end">Diputar sampai akhir</string>
+    <string name="recap_skipped">Dilewati</string>
+    <string name="recap_mostly_from">Sering dimulai dari</string>
+    <string name="recap_source_radio">Radio</string>
+    <string name="recap_source_queue">Antrean</string>
+    <string name="recap_story_total_kicker">TOTAL WAKTU DENGAR</string>
+    <string name="recap_story_rhythm_kicker">RITME MENDENGARKANMU</string>
+    <string name="recap_story_end_kicker">RINGKASAN RECAP KAMU</string>
+    <string name="recap_story_tap_hint">Ketuk kiri atau kanan untuk berpindah</string>
+    <plurals name="recap_days_count">
+        <item quantity="other">%1$d hari</item>
+    </plurals>
 </resources>

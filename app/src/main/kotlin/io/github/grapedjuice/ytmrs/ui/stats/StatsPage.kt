@@ -47,6 +47,8 @@ import io.github.grapedjuice.ytmrs.player.PlaySource
 import io.github.grapedjuice.ytmrs.player.PlayedAlbum
 import io.github.grapedjuice.ytmrs.player.PlayedArtist
 import io.github.grapedjuice.ytmrs.player.Ranked
+import io.github.grapedjuice.ytmrs.player.RecapDetails
+import io.github.grapedjuice.ytmrs.player.RecapDetailsMath
 import io.github.grapedjuice.ytmrs.player.Recaps
 import io.github.grapedjuice.ytmrs.player.SourceKind
 import io.github.grapedjuice.ytmrs.player.StatsMath
@@ -91,29 +93,46 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** What the page shows once the plays are read. [stats] is null when nothing was heard in the period. */
-private class Shown(val stats: ListenStats?, val any: Boolean, val recaps: List<Int>)
+private class Shown(
+    val stats: ListenStats?,
+    val details: RecapDetails?,
+    val any: Boolean,
+    val recaps: List<Int>,
+)
 
-/** The listening statistics: a period at a time, all worked out on the phone from its own listening history. */
+/** The listening statistics & Aeri Desktop-grade Recap page, computed 100% locally on-device. */
 @Composable
 fun StatsPage(model: AppModel) {
     val ui = LocalUi.current
     val listening = model.services.listening
     val changes by listening.changes.collectAsState()
     val today = rememberToday()
-    var period by rememberSaveable { mutableStateOf(StatsPeriod.Week) }
+    var period by rememberSaveable { mutableStateOf(StatsPeriod.Month) }
     var shown by remember { mutableStateOf<Shown?>(null) }
+    var showStory by remember { mutableStateOf(false) }
     LaunchedEffect(changes, period, today) {
         val plays = listening.plays()
-        shown = withContext(Dispatchers.Default) { Shown(StatsMath.of(plays, period, today), plays.isNotEmpty(), Recaps.years(plays, today)) }
+        shown = withContext(Dispatchers.Default) {
+            val s = StatsMath.of(plays, period, today)
+            val d = s?.let { RecapDetailsMath.of(plays, period, today, it) }
+            Shown(s, d, plays.isNotEmpty(), Recaps.years(plays, today))
+        }
     }
     val arrival = rememberArrival(shown != null)
     val words = rememberStatsWords(today)
-    // Which of the three lists are open past their first five.
+    // Which of the lists are expanded past their initial preview.
     var open by rememberSaveable { mutableStateOf("") }
     val hideExplicit = LocalContentFilter.current.explicit
     val playing by ui.player.state.collectAsState()
 
-    val title = stringResource(R.string.stats)
+    val style = LocalSpec.current.style
+    val title = stringResource(R.string.recap_nav_label)
+    val periodLabel = when (period) {
+        StatsPeriod.Week -> stringResource(R.string.stats_week)
+        StatsPeriod.Month -> stringResource(R.string.stats_month)
+        StatsPeriod.Year -> stringResource(R.string.stats_year)
+        StatsPeriod.All -> stringResource(R.string.stats_all)
+    }
     val list = rememberLazyListState()
     val scrolled by remember { derivedStateOf { list.headerScroll() > 6f } }
     val collapsed by remember { derivedStateOf { list.headerScroll() > 60f } }
@@ -121,7 +140,25 @@ fun StatsPage(model: AppModel) {
         LazyColumn(state = list, modifier = Modifier.underGlass().fillMaxSize(), contentPadding = pageEndPadding()) {
             item(key = "title") {
                 Column(Modifier.padding(top = statusTop() + 60.dp)) {
+                    if (style.isAyana) {
+                        Text(
+                            stringResource(R.string.recap_kicker_jp),
+                            color = Ytm.accentText,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.08.em,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 2.dp),
+                        )
+                    }
                     PageTitle(title)
+                    shown?.stats?.let { st ->
+                        Text(
+                            "${words.range(st.from, st.to)} · ${stringResource(R.string.recap_this_device)}",
+                            color = Ytm.dim,
+                            fontSize = 12.5.sp,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+                        )
+                    }
                     Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) {
                         Segmented(listOf(R.string.stats_week, R.string.stats_month, R.string.stats_year, R.string.stats_all).map { stringResource(it) }, period.ordinal) { period = StatsPeriod.entries[it] }
                     }
@@ -129,9 +166,10 @@ fun StatsPage(model: AppModel) {
             }
             val now = shown
             val s = now?.stats
+            val d = now?.details
             when {
                 now == null -> skeletonItem { StatsSkeleton() }
-                s == null -> item(key = "none") {
+                s == null || d == null -> item(key = "none") {
                     if (now.any && period != StatsPeriod.All) {
                         EmptyPage(Icons.Stats, stringResource(R.string.stats_none_now), stringResource(R.string.stats_none_line), action = stringResource(R.string.stats_see_all)) { period = StatsPeriod.All }
                     } else {
@@ -139,43 +177,79 @@ fun StatsPage(model: AppModel) {
                     }
                 }
                 else -> {
-                    item(key = "mini_recap") {
-                        val periodLabel = when (period) {
-                            StatsPeriod.Week -> stringResource(R.string.stats_week)
-                            StatsPeriod.Month -> stringResource(R.string.stats_month)
-                            StatsPeriod.Year -> stringResource(R.string.stats_year)
-                            StatsPeriod.All -> stringResource(R.string.stats_all)
-                        }
+                    item(key = "hero") {
                         Box(Modifier.arrive(arrival, 0)) {
-                            Panel {
-                                NavRow(
-                                    Icons.Share,
-                                    stringResource(R.string.mini_recap_open),
-                                    stringResource(R.string.mini_recap_open_detail),
-                                ) {
-                                    ui.openSheet { MiniRecapSheet(s, words, periodLabel, ui) }
-                                }
+                            RecapHeroCard(
+                                stats = s,
+                                details = d,
+                                words = words,
+                                onPlayStory = { showStory = true },
+                                onShareCard = { ui.openSheet { MiniRecapSheet(s, words, periodLabel, ui) } },
+                            )
+                        }
+                    }
+                    if (s.topAlbums.isNotEmpty()) {
+                        item(key = "albums_collage") {
+                            Box(Modifier.arrive(arrival, 1)) {
+                                TopAlbumsCollage(s.topAlbums, ui)
                             }
                         }
                     }
-                    for (year in now.recaps.take(1)) item(key = "recap") { Box(Modifier.arrive(arrival, 0)) { RecapCard(year, ui) } }
-                    item(key = "sum") { Box(Modifier.arrive(arrival, 1)) { Summary(s, words) } }
-                    item(key = "time") { Panel(Modifier.arrive(arrival, 2)) { BarChart(stringResource(words.barsTitle(s.bars)), remember(s, words) { words.overTime(s.bars) }, words::time) } }
-                    item(key = "hours") { Panel(Modifier.arrive(arrival, 3)) { BarChart(stringResource(R.string.stats_by_hour), remember(s, words) { words.byHour(s.byHour) }, words::time) } }
-                    if (s.period != StatsPeriod.Week) {
-                        item(key = "weekdays") { Panel { BarChart(stringResource(R.string.stats_by_weekday), remember(s, words) { words.byWeekday(s.byWeekday) }, words::time) } }
+                    item(key = "day_by_day") {
+                        Box(Modifier.arrive(arrival, 2)) {
+                            DayByDayArtworkChart(
+                                title = stringResource(words.barsTitle(s.bars)),
+                                bars = d.dailyBars,
+                                words = words,
+                            )
+                        }
                     }
-                    insightItems(s, words, ui)
+                    if (s.topArtists.isNotEmpty()) {
+                        item(key = "top_artists_carousel") {
+                            Box(Modifier.arrive(arrival, 3)) {
+                                TopArtistsCarousel(s.topArtists, ui)
+                            }
+                        }
+                    }
                     val songs = if (hideExplicit) s.topSongs.filter { !it.item.explicit } else s.topSongs
-                    topSongs(songs, words, ui, playing.mediaId, "songs" in open) { open = flip(open, "songs") }
-                    topArtists(s.topArtists, words, ui, "artists" in open) { open = flip(open, "artists") }
-                    topAlbums(s.topAlbums, words, ui, "albums" in open) { open = flip(open, "albums") }
+                    val neverSkipped = if (hideExplicit) d.neverSkipped.filter { !it.item.explicit } else d.neverSkipped
+                    if (songs.isNotEmpty() || neverSkipped.isNotEmpty()) {
+                        item(key = "tabbed_songs") {
+                            TabbedTopSongsCard(
+                                topSongs = songs,
+                                neverSkipped = neverSkipped,
+                                playingId = playing.mediaId,
+                                ui = ui,
+                                expanded = "songs" in open,
+                                onToggleExpand = { open = flip(open, "songs") },
+                            )
+                        }
+                    }
+                    item(key = "when_you_listen") {
+                        WhenYouListenCard(details = d, words = words)
+                    }
+                    for (year in now.recaps.take(1)) item(key = "recap") { RecapCard(year, ui) }
+                    insightItems(s, words, ui)
                     for (year in now.recaps.drop(1)) item(key = "recap$year") { Box(Modifier.padding(top = 14.dp)) { RecapCard(year, ui) } }
                     item(key = "note") { Box(Modifier.padding(top = 18.dp)) { Note(stringResource(R.string.stats_note)) } }
                 }
             }
         }
         GlassHeader(title, scrolled, collapsed, onBack = { ui.nav.pop() }, onMore = null)
+
+        val st = shown?.stats
+        val dt = shown?.details
+        if (showStory && st != null && dt != null) {
+            RecapStoryOverlay(
+                stats = st,
+                details = dt,
+                words = words,
+                periodLabel = periodLabel,
+                ui = ui,
+                onShareCard = { ui.openSheet { MiniRecapSheet(st, words, periodLabel, ui) } },
+                onDismiss = { showStory = false },
+            )
+        }
     }
 }
 
@@ -185,7 +259,12 @@ private fun flip(open: String, list: String): String = if (list in open) open.re
 @Composable
 internal fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val placed = modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
-    if (LocalSpec.current.style == LookStyle.Material) return MaterialPanel(placed, content)
+    val style = LocalSpec.current.style
+    if (style == LookStyle.Material) return MaterialPanel(placed, content)
+    if (style.isAyana) {
+        val shape = io.github.grapedjuice.ytmrs.ui.ayana.ayanaCardShape(style)
+        return Column(placed.fillMaxWidth().then(with(io.github.grapedjuice.ytmrs.ui.ayana.AyanaCardBridge) { Modifier.framedSurface(shape) }), content = content)
+    }
     Column(placed.fillMaxWidth().clip(Ytm.corners.panel(24)).background(Ytm.surface), content = content)
 }
 

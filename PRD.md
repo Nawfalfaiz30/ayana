@@ -1,9 +1,9 @@
 # Product Requirements Document (PRD): Ayana
 
 > [!IMPORTANT]
-> **Status:** Siap Ditinjau (Draft v1.0)
+> **Status:** Aktif - Implementasi v2.3.0
 > **Pemilik Produk:** Nawfal Ulinnuha Faiz
-> **Tanggal:** 31 Desember 2026
+> **Tanggal:** 1 Januari 2027
 > **Direktori Proyek:** `C:\Ayana` (branch aktif `ayana`, remote `upstream` ke `grapedjuice/aeri-mobile`)
 > **Basis Kode Upstream:** `grapedjuice/aeri-mobile` branch `main`, commit `cf153c7` (pasca tag `v0.0.3`, GNU GPL v3.0)
 > **Target Perangkat Utama:** Android 8.0+ (`minSdk 26`, `targetSdk 37`), prioritas harian **Poco X7 Pro** (`arm64-v8a`)
@@ -383,3 +383,24 @@ Setiap rilis Ayana wajib melewati seluruh gerbang verifikasi berikut sebelum dis
   - **Optimasi Zero-Allocation Spektrum (`AudioSpectrum.kt`):** prekomputasi jendela Hann, koefisien Goertzel per sample rate, dan double-buffer emit tanpa alokasi `FloatArray` berulang di thread audio.
   - **Kontrol Belajar Bahasa di Layar Lirik (`AyanaLyricsBar.kt`):** tombol 1-ketuk `Ulangi baris` (set A-B Loop otomatis pada baris lirik aktif minimal 2,2 dtk) dan chip kecepatan cepat (`1×`, `0,85×`, `0,75×`).
 - **Rilis Terverifikasi (`v2.2.0`):** `rilis/ayana-2.2.0-arm64-v8a.apk` (6,10 MB, `versionCode 20200`, `SHA-256 b7a72a7355a9a2b4d0ab7ccd0f1b25d37f6270b4af6efbe8dda8e4be545f2154`, signed keystore Ayana `CN=Ayana, O=Nawfal Ulinnuha Faiz, C=ID`, lulus `validate_strings.py` 1.876 string 0 error, `:player:test`, `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:lintVitalRelease`, `aapt2`, dan `apksigner`).
+
+---
+
+### Fase 7: Sapuan Karaoke Sinkron, Editorial Menyeluruh Beranda/Cari/Pustaka, Recap Ala Desktop & Perbaikan Audit (`v2.3.0`, Selesai 1 Januari 2027)
+
+- **Sapuan Karaoke Sinkron & Sakelar ON/OFF (`QuadPainter.kt`, `LyricsStage.kt`, `LyricsColumn.kt`, `LyricsOptionsSheet.kt`, `LyricsPage.kt`):**
+  - Melepas animasi perbesaran/denyut huruf berbasis energi spektrum yang membuat pusing serta blur DoF berlebih.
+  - Mengganti ke `calmLetterPose()` (skala stabil `1.0x`) dengan sorotan redup-ke-terang kiri-ke-kanan yang sinkron per suku kata/kata (`Sapuan Karaoke`, `Karaoke Berkilau`, `Sorot Sinema`, `Rel Telemetri`, plus opsi `Apung Halus` klasik dan `Pudar` polos).
+  - Menambahkan sakelar cepat 1-ketuk **`Animasi sorot karaoke` (ON/OFF)** di lembar opsi Lirik maupun **Setelan > Lirik** (terindeks di `SettingsIndex.kt`).
+- **Rombakan Editorial Menyeluruh Beranda Bawah, Cari & Pustaka:**
+  - **Beranda (`HomeHeading.kt`, `Components.kt`, `WideShelves.kt`, `HomeHeader.kt`):** tajuk seksi diberi batang aksen vertikal dan tombol panah pil bertema; seluruh kartu rak bawah (`Cover dan remix`, `Lagu trending`, artis, kartu video 16:9) dibingkai `ayanaSurface` mengikuti karakter 6 tema; tombol pintasan **Recap** 1-ketuk ditambahkan di tajuk Beranda, Pustaka, dan rel navigasi lanskap (`AyanaNavRail`).
+  - **Cari (`SearchBrowse.kt`):** baris hasil dibingkai `ayanaSurface`, tajuk grup suasana diberi aksen kapital, dan `MoodTile` didesain ulang dengan pita warna samping ala rak kaset/CD Jepang.
+  - **Pustaka (`LibraryScreen.kt`, `ListTools.kt`, `PersonalTagsUi.kt`):** tajuk editorial Kanji (`蔵書 · KOLEKSI MUSIK`) + tombol `Recap`, menghapus duplikasi chip `File lokal`/`Tag pribadi` di bawah kartu pintasan atas pada tema Ayana, membingkai `LibRow`/`LibTile`/`NewPlaylistRow`/`FindBox` dengan `ayanaSurface`, dan menghubungkan tombol hapus tag pribadi (`deleteTag`).
+- **Recap & Cerita Interaktif Ala Aeri Desktop (`RecapDetails.kt`, `AyanaRecapUi.kt`, `StatsPage.kt`, `StatsWords.kt`):**
+  - Perhitungan 100% lokal dari riwayat `Play` perangkat tanpa migrasi database baru: pemilih periode (`7 hari`, `30 hari`, `Tahun ini`, `Semua`), kartu Hero total waktu & narasi top artis/lagu, pemutar **Putar cerita** layar penuh 5 slide interaktif + tombol **Bagikan kartu** (`1080x1350` PNG), kolase **Album teratas** (#1 besar + 2x2 #2-#5), grafik batang interaktif **Hari demi hari** dengan sampul mini di dasar batang + tooltip ketuk, karusel **Artis teratas** berbingkai #1, tab **Lagu teratas** | **Tak pernah dilewati**, serta heatmap **Kapan kamu mendengarkan** 7x24 Senin-Minggu + tabel metrik (Jam puncak, Hari terlama, Rekor beruntun, Diputar sampai akhir %, Dilewati %, Sering dimulai dari %).
+- **Perbaikan Audit Teknis Terverifikasi (P0/P1):**
+  - **Bypass DSP Media3 (`AudioChain.kt`):** diverifikasi via bytecode `DefaultAudioSink.configure()` bahwa `setEnableFloatOutput(true)` melewati `audioProcessorChain` saat menerima PCM resolusi tinggi; dikembalikan ke `setEnableFloatOutput(enableFloatOutput)` dengan label jujur `DSP Float 32-bit · 16-bit PCM` agar `AmbientMixer`, `KaraokeFilter`, `Eq`, dan `AudioSpectrum` selalu aktif.
+  - **Deep Link `ayana://jam` (`JamCodes.kt`):** menerima skema `"ayana"` maupun `"aeri"`.
+  - **Performa & Stabilitas:** menghapus pembacaan state saat komposisi pada `AyanaParticles.kt` (+ auto-nonaktif saat mode Hemat Daya), `AyanaSpectrumBar.kt` (pre-alokasi `Path`), dan `DeskThemeCover`; mengisolasi token stop sesi + `AudioFocusRequest` + penghentian `ON_STOP` pada `StandaloneAmbientPlayer`; mengganti timer Pomodoro ke jam monotonik `SystemClock.elapsedRealtime()` + target sentuh minimal `48 dp`; menambah backup `.bak` saat `track_bookmarks.json` korup (`TrackBookmarks.kt`).
+  - **Kepatuhan & Tata Kelola Repo:** `rootProject.name = "ayana"` di `settings.gradle.kts`, tautan kode sumber Ayana & proyek upstream terpisah di `AboutPage.kt`, pembaruan penuh `PRIVACY.md`, `.github/ISSUE_TEMPLATE/config.yml`, serta branch `ayana` pada `.github/workflows/{tests,advisories,release}.yml`.
+- **Rilis Terverifikasi (`v2.3.0`):** `rilis/ayana-2.3.0-arm64-v8a.apk` (6,14 MB, `versionCode 20300`, `SHA-256 3f021d7dbb85bd7ce5a8fb3ff361d13344604a583bacc59df8a831916dcd50b5`, signed keystore Ayana `CN=Ayana, O=Nawfal Ulinnuha Faiz, C=ID`, lulus `validate_strings.py` 1.906 string & 65 plural 0 error, `:jam:test`, `:player:testDebugUnitTest` 1.051/1.051, `:app:testDebugUnitTest`, `:app:lintDebug`, `:app:lintVitalRelease`, `aapt2`, dan `apksigner`).

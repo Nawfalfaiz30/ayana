@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.ui.AppModel
 import io.github.grapedjuice.ytmrs.ui.AvatarButton
+import io.github.grapedjuice.ytmrs.ui.Icons
 import io.github.grapedjuice.ytmrs.ui.LocalLook
 import io.github.grapedjuice.ytmrs.ui.LocalSpec
 import io.github.grapedjuice.ytmrs.ui.LocalUi
@@ -111,6 +113,24 @@ private fun Header(model: AppModel) {
         }
         if (style.isAyana) {
             val chipShape = io.github.grapedjuice.ytmrs.ui.ayana.ayanaChipShape(style)
+            // 1-tap Recap / Statistics shortcut right in Home header
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(chipShape)
+                    .background(Ytm.surface)
+                    .border(1.dp, Ytm.line2, chipShape)
+                    .clickable { ui.go(Route.Stats) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Stats,
+                    contentDescription = stringResource(R.string.recap_nav_label),
+                    tint = Ytm.accentText,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+            Spacer(Modifier.width(6.dp))
             Row(
                 modifier = Modifier
                     .clip(chipShape)

@@ -128,7 +128,7 @@ internal fun craftOf(style: LookStyle): AyanaThemeCraft = when (style) {
         surface = SurfaceCraft.EditorialAiry,
         defaultSeekBar = SeekBarStyle.Wave,
         visualizer = VisualizerStyle.WaveRibbon,
-        defaultLyricsMotion = LyricsMotion.SpringDepth,
+        defaultLyricsMotion = LyricsMotion.FluidSweep,
         transport = TransportCraft.Editorial,
         monospaceNumbers = false,
         cardRadiusDp = 20,
@@ -152,7 +152,7 @@ internal fun craftOf(style: LookStyle): AyanaThemeCraft = when (style) {
         surface = SurfaceCraft.WashiPaper,
         defaultSeekBar = SeekBarStyle.SoftPill,
         visualizer = VisualizerStyle.OrganicDots,
-        defaultLyricsMotion = LyricsMotion.Fade,
+        defaultLyricsMotion = LyricsMotion.FluidSweep,
         transport = TransportCraft.Washi,
         monospaceNumbers = false,
         cardRadiusDp = 24,
@@ -393,4 +393,11 @@ internal fun Modifier.ayanaSurface(
                 }
         }
     }
+}
+
+/** Small bridge so `ui` package components can apply [ayanaSurface] cleanly without wildcard imports. */
+internal object AyanaCardBridge {
+    @Composable
+    fun Modifier.framedSurface(shape: Shape, accented: Boolean = false): Modifier =
+        this.ayanaSurface(shape = shape, accented = accented)
 }

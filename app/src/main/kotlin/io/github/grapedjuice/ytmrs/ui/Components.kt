@@ -211,16 +211,27 @@ fun Modifier.minTouchTarget(min: Dp = MinTouch): Modifier = layout { measurable,
 /** A shelf's or section's heading: 21 (22 for Home's first) extra bold, gutter 16. */
 @Composable
 fun SectionTitle(title: String, modifier: Modifier = Modifier, size: TextUnit = 21.sp, trailing: @Composable (() -> Unit)? = null) {
+    val ayana = LocalSpec.current.style.isAyana
     Row(
         modifier = modifier.fillMaxWidth().heightIn(min = 32.dp).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (ayana) {
+            Box(
+                Modifier
+                    .width(3.5.dp)
+                    .height(17.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(Ytm.accent),
+            )
+            Spacer(Modifier.width(9.dp))
+        }
         Text(
             title,
             color = Ytm.text,
-            fontSize = size,
+            fontSize = if (ayana) 19.5.sp else size,
             fontWeight = lookWeight(FontWeight.ExtraBold),
-            letterSpacing = lookSpacing((-0.03).em),
+            letterSpacing = lookSpacing((-0.025).em),
             lineHeight = 1.15.em,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -295,11 +306,75 @@ fun CardItem(c: Card, withKind: Boolean = false, onLongClick: (() -> Unit)? = nu
     // A long press opens the card's menu unless the caller says otherwise; a tap opens its page.
     val ui = LocalUi.current
     val long = onLongClick ?: { ui.openCardMenu(c) }
+    val style = LocalSpec.current.style
     // Where the cover is, so an album or playlist can fly from it into its page.
     val spot = remember { CoverSpot() }
     // The card's own cover URL, so the flight starts from the image already in memory.
     val px = coverPx(width)
     val origin = { r: Float -> Origin(spot.box(), coverUrl(c.thumbs, px), r) }
+    if (style.isAyana) {
+        val craft = io.github.grapedjuice.ytmrs.ui.ayana.craftOf(style)
+        val radiusDp = craft.cardRadiusDp.coerceAtMost(20)
+        val cardShape = Ytm.corners.card(radiusDp)
+        if (c.round) {
+            Column(
+                modifier = Modifier
+                    .width(120.dp)
+                    .then(with(io.github.grapedjuice.ytmrs.ui.ayana.AyanaCardBridge) { Modifier.framedSurface(cardShape) })
+                    .combinedClickable(onLongClick = long, onClick = { onClick(null) })
+                    .padding(horizontal = 10.dp, vertical = 11.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    Modifier
+                        .size(86.dp)
+                        .clip(CircleShape)
+                        .border(1.5.dp, Ytm.accent.copy(alpha = 0.55f), CircleShape)
+                        .padding(2.dp),
+                ) {
+                    Cover(c.thumbs, 86.dp, Modifier.size(82.dp), CircleShape)
+                }
+                Spacer(Modifier.height(9.dp))
+                Text(c.title, color = Ytm.text, style = tight(13.5.sp, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                if (under != null) {
+                    Text(under, color = Ytm.dim, style = tight(11.5.sp, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+                }
+            }
+        } else {
+            val innerWidth = width + 4.dp
+            val artSize = innerWidth - 16.dp
+            val thumbShape = RoundedCornerShape((radiusDp - 6).coerceAtLeast(4).dp)
+            val cornerScale = Ytm.corners.card
+            Column(
+                modifier = Modifier
+                    .width(innerWidth)
+                    .then(with(io.github.grapedjuice.ytmrs.ui.ayana.AyanaCardBridge) { Modifier.framedSurface(cardShape) })
+                    .combinedClickable(onLongClick = long, onClick = { onClick(origin(radiusDp.toFloat() * cornerScale)) })
+                    .padding(8.dp),
+            ) {
+                CoverPx(
+                    c.thumbs, px,
+                    Modifier.size(artSize).onPlaced { spot.at = it },
+                    thumbShape,
+                )
+                Spacer(Modifier.height(8.dp))
+                Box(
+                    Modifier
+                        .width(22.dp)
+                        .height(2.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(Ytm.accent.copy(alpha = 0.72f)),
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(c.title, color = Ytm.text, style = tight(13.5.sp, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val line = cardLine(c, withKind)
+                if (line.isNotEmpty()) {
+                    Text(line, color = Ytm.dim, style = tight(11.5.sp, FontWeight.Normal), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+                }
+            }
+        }
+        return
+    }
     if (c.round) {
         Column(
             modifier = Modifier.width(112.dp).clip(Ytm.corners.card(16)).combinedClickable(onLongClick = long, onClick = { onClick(null) }),

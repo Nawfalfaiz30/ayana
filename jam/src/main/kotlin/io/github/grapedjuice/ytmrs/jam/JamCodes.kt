@@ -18,8 +18,8 @@ object JamCodes {
     /** The website's jam page. */
     private const val SITE_PATH = "aerimusic.app/jam"
 
-    /** The app's link scheme. */
-    private const val SCHEME = "aeri"
+    /** The app's supported link schemes (Ayana primary + Aeri backward compatibility). */
+    private val SCHEMES = setOf("ayana", "aeri")
 
     /** The link that opens the app (through the website) on the room. */
     fun shareLink(code: String): String = LINK + code
@@ -50,8 +50,9 @@ object JamCodes {
     }
 
     /**
-     * The room code in a link, if it is a jam link: `aeri://jam/CODE[/]`, `aeri://jam/?c=CODE`
-     * (any case), or the https share link with `?c=CODE`. Opening one only fills the code in.
+     * The room code in a link, if it is a jam link: `ayana://jam/CODE[/]`, `ayana://jam/?c=CODE`,
+     * `aeri://jam/CODE[/]`, `aeri://jam/?c=CODE` (any case), or the https share link with `?c=CODE`.
+     * Opening one only fills the code in.
      */
     fun fromLink(link: String): String? {
         val arg = link.trim().trim('"')
@@ -59,7 +60,7 @@ object JamCodes {
         if (sep < 0) return null
         val scheme = arg.substring(0, sep)
         val rest = arg.substring(sep + 3).substringBefore('#')
-        if (scheme.equals(SCHEME, ignoreCase = true)) {
+        if (SCHEMES.any { scheme.equals(it, ignoreCase = true) }) {
             val path = rest.substringBefore('?').trimEnd('/')
             val query = if ('?' in rest) rest.substringAfter('?') else ""
             val host = path.substringBefore('/')

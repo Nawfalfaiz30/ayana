@@ -162,9 +162,10 @@ internal fun DrawScope.drawLyricsLine(
     line.background?.let { painter.words(canvas, it, pages, lit, style, ink, words, 1f, 0f) }
     // Lines far from the one being sung, where they are to be darker, take these along. They are never brighter than usual.
     val far = min(dim / LyricAlpha.UNSUNG, 1f)
-    // The layer around this makes a line at rest smaller. The outline stays as wide.
+    // Only classic float scales lines at rest; steady karaoke sweep modes stay 1:1.
+    val classicScale = style.motion == LyricsMotion.SpringDepth || style.motion == LyricsMotion.Glide || style.motion == LyricsMotion.Spring
     val size = when {
-        !light.moves -> 1f
+        !light.moves || !classicScale -> 1f
         picking -> mix(LyricShare.REST_SCALE, 1f, mark)
         else -> light.scale
     }

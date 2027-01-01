@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.innertube.Track
 import io.github.grapedjuice.ytmrs.player.DownloadStatus
+import io.github.grapedjuice.ytmrs.player.PersonalTagStore
 import io.github.grapedjuice.ytmrs.player.PlaySource
 import io.github.grapedjuice.ytmrs.player.PlayerState
 import io.github.grapedjuice.ytmrs.player.SourceKind
@@ -151,7 +152,26 @@ internal fun PersonalTagSheet(ui: Ui, track: Track) {
                 val on = tag in active
                 val count = snap.countFor(tag)
                 val label = if (count > 0) "#$tag · $count" else "#$tag"
-                FilterChip(label, on) {
+                val custom = tag !in PersonalTagStore.DEFAULT_TAGS
+                FilterChip(
+                    label = label,
+                    on = on,
+                    end = if (custom) {
+                        {
+                            Icon(
+                                Icons.Close,
+                                contentDescription = stringResource(R.string.tag_delete),
+                                tint = if (on) Ytm.chipSelFg else Ytm.dim,
+                                modifier = Modifier
+                                    .size(16.dp)
+                                    .clickable {
+                                        store.deleteTag(tag)
+                                        ui.toast(ui.string(R.string.toast_tag_deleted, tag))
+                                    },
+                            )
+                        }
+                    } else null,
+                ) {
                     val added = store.toggleTag(track, tag)
                     ui.toast(ui.string(if (added) R.string.toast_tag_added else R.string.toast_tag_removed, tag))
                 }
@@ -269,6 +289,7 @@ internal fun PersonalTagsHead(
     onPlayAll: () -> Unit,
     onShuffleMix: () -> Unit,
     onDownloadTag: (() -> Unit)? = null,
+    onDeleteTag: ((String) -> Unit)? = null,
 ) {
     Column(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         LazyRow(
@@ -281,15 +302,27 @@ internal fun PersonalTagsHead(
                 FilterChip(label, tag == selectedTag) { onSelectTag(tag) }
             }
         }
-        if (selectedTracks.isNotEmpty()) {
+        val canDelete = !selectedTag.isNullOrBlank() && onDeleteTag != null && (selectedTag !in PersonalTagStore.DEFAULT_TAGS || selectedTracks.isNotEmpty())
+        if (selectedTracks.isNotEmpty() || canDelete) {
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                item(key = "mix") { PillButton(stringResource(R.string.tag_mix_play), onClick = onShuffleMix) }
-                item(key = "play") { PillButton(stringResource(R.string.local_files_play_all), onClick = onPlayAll) }
-                if (onDownloadTag != null) {
-                    item(key = "dl") { PillButton(stringResource(R.string.tag_download_all), onClick = onDownloadTag) }
+                if (selectedTracks.isNotEmpty()) {
+                    item(key = "mix") { PillButton(stringResource(R.string.tag_mix_play), onClick = onShuffleMix) }
+                    item(key = "play") { PillButton(stringResource(R.string.local_files_play_all), onClick = onPlayAll) }
+                    if (onDownloadTag != null) {
+                        item(key = "dl") { PillButton(stringResource(R.string.tag_download_all), onClick = onDownloadTag) }
+                    }
+                }
+                if (canDelete && selectedTag != null) {
+                    val isCustom = selectedTag !in PersonalTagStore.DEFAULT_TAGS
+                    item(key = "del") {
+                        PillButton(
+                            label = stringResource(if (isCustom) R.string.tag_delete else R.string.tag_clear),
+                            onClick = { onDeleteTag?.invoke(selectedTag) },
+                        )
+                    }
                 }
             }
         }

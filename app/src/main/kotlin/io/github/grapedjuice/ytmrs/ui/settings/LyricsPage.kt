@@ -91,6 +91,11 @@ private fun LyricsPage(model: AppModel) {
             Divider()
             Opt(stringResource(R.string.lyrics_spacing), null) { Segmented(lyricsSpacings(), o.spacing) { v -> set { it.copy(spacing = v) } } }
             Divider()
+            val animOn = o.motion != LyricsMotion.Fade
+            Toggle(stringResource(R.string.lyrics_karaoke_sweep), stringResource(R.string.lyrics_karaoke_sweep_detail), animOn) { on ->
+                set { it.copy(motion = if (on) LyricsMotion.Auto else LyricsMotion.Fade) }
+            }
+            Divider()
             val motionLabels = lyricsMotions()
             val currentMotion = LyricsLook.offered(o.motion)
             val currentIdx = LyricsLook.MOTIONS.indexOf(currentMotion).coerceAtLeast(0)

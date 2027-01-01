@@ -11,7 +11,7 @@ on:
   pull_request:
     paths-ignore: [README.md, PRIVACY.md, docs/readme/**]
   push:
-    branches: [main]
+    branches: [ayana, main]
     paths-ignore: [README.md, PRIVACY.md, docs/readme/**]
   workflow_dispatch:
 

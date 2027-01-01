@@ -1,5 +1,6 @@
 package io.github.grapedjuice.ytmrs.ui.ayana
 
+import android.os.PowerManager
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -9,13 +10,15 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.platform.LocalContext
 import io.github.grapedjuice.ytmrs.ui.LocalLook
 import io.github.grapedjuice.ytmrs.ui.LocalMotion
 import io.github.grapedjuice.ytmrs.ui.LocalSpec
@@ -56,19 +59,24 @@ internal fun AyanaParticlesOverlay(
     val look = LocalLook.current
     val motion = LocalMotion.current
     val style = LocalSpec.current.style
-    if (!look.ambientParticles || !style.isAyana || motion.still) return
+    val context = LocalContext.current
+    val powerSave = remember(context) {
+        context.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
+    }
+    if (!look.ambientParticles || !style.isAyana || motion.still || powerSave) return
 
-    val progress: Float = if (playing) {
+    // Hold State<Float> without delegating `by` during composition so reading `.value` inside
+    // Canvas triggers draw-phase invalidation only (0 recompositions per frame).
+    val progressState: State<Float>? = if (playing) {
         val transition = rememberInfiniteTransition(label = "ayanaParticles")
-        val anim by transition.animateFloat(
+        transition.animateFloat(
             initialValue = 0f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(tween(14_000, easing = LinearEasing), RepeatMode.Restart),
             label = "particleTick",
         )
-        anim
     } else {
-        0f
+        null
     }
 
     val accent = Ytm.accent
@@ -76,6 +84,7 @@ internal fun AyanaParticlesOverlay(
     val baseAlpha = if (Ytm.light) 0.24f else 0.30f
 
     Canvas(modifier.fillMaxSize()) {
+        val progress = progressState?.value ?: 0f
         val w = size.width
         val h = size.height
         if (w <= 0f || h <= 0f) return@Canvas

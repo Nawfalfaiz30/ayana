@@ -3,6 +3,7 @@ package io.github.grapedjuice.ytmrs.ui.ayana
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -52,6 +53,7 @@ import io.github.grapedjuice.ytmrs.ui.LocalSpec
 import io.github.grapedjuice.ytmrs.ui.PlayPauseGlyph
 import io.github.grapedjuice.ytmrs.ui.Ui
 import io.github.grapedjuice.ytmrs.ui.Ytm
+import io.github.grapedjuice.ytmrs.ui.minTouchTarget
 import io.github.grapedjuice.ytmrs.ui.np.PDim
 import io.github.grapedjuice.ytmrs.ui.np.PText
 import io.github.grapedjuice.ytmrs.ui.tight
@@ -76,7 +78,7 @@ internal enum class PomodoroPhase {
     Break,
 }
 
-/** Pure, unit-testable Pomodoro focus timer state. */
+/** Pure, unit-testable Pomodoro focus timer state anchored to monotonic [endElapsedMs] when running. */
 @Immutable
 internal data class PomodoroState(
     val preset: PomodoroPreset = PomodoroPreset.Classic,
@@ -84,6 +86,7 @@ internal data class PomodoroState(
     val remainingSec: Int = PomodoroPreset.Classic.focusMin * 60,
     val running: Boolean = false,
     val completedSessions: Int = 0,
+    val endElapsedMs: Long? = null,
 ) {
     val totalSec: Int
         get() = (if (phase == PomodoroPhase.Focus) preset.focusMin else preset.breakMin) * 60
@@ -94,18 +97,28 @@ internal data class PomodoroState(
     val formattedTime: String
         get() = String.format(Locale.US, "%02d:%02d", remainingSec / 60, remainingSec % 60)
 
-    fun toggleRunning(): PomodoroState = copy(running = !running)
+    fun toggleRunning(nowElapsedMs: Long? = null): PomodoroState {
+        return if (running) {
+            val synced = if (nowElapsedMs != null) syncNow(nowElapsedMs) else this
+            synced.copy(running = false, endElapsedMs = null)
+        } else {
+            val deadline = nowElapsedMs?.let { it + remainingSec * 1000L }
+            copy(running = true, endElapsedMs = deadline)
+        }
+    }
 
     fun selectPreset(next: PomodoroPreset): PomodoroState = copy(
         preset = next,
         phase = PomodoroPhase.Focus,
         remainingSec = next.focusMin * 60,
         running = false,
+        endElapsedMs = null,
     )
 
     fun reset(): PomodoroState = copy(
         remainingSec = totalSec,
         running = false,
+        endElapsedMs = null,
     )
 
     fun skipPhase(): PomodoroState = when (phase) {
@@ -114,11 +127,33 @@ internal data class PomodoroState(
             remainingSec = preset.breakMin * 60,
             running = false,
             completedSessions = completedSessions + 1,
+            endElapsedMs = null,
         )
         PomodoroPhase.Break -> copy(
             phase = PomodoroPhase.Focus,
             remainingSec = preset.focusMin * 60,
             running = false,
+            endElapsedMs = null,
+        )
+    }
+
+    /** Synchronizes remaining seconds against monotonic [nowElapsedMs] so screen doze never causes drift. */
+    fun syncNow(nowElapsedMs: Long): PomodoroState {
+        if (!running) return this
+        val deadline = endElapsedMs ?: return copy(endElapsedMs = nowElapsedMs + remainingSec * 1000L)
+        val leftMs = deadline - nowElapsedMs
+        if (leftMs > 0L) {
+            val leftSec = ((leftMs + 999L) / 1000L).toInt().coerceAtMost(totalSec)
+            return if (leftSec == remainingSec) this else copy(remainingSec = leftSec)
+        }
+        // Phase elapsed (even if multiple seconds passed during device sleep): transition cleanly.
+        val nextPhase = if (phase == PomodoroPhase.Focus) PomodoroPhase.Break else PomodoroPhase.Focus
+        val nextSec = (if (nextPhase == PomodoroPhase.Focus) preset.focusMin else preset.breakMin) * 60
+        return copy(
+            phase = nextPhase,
+            remainingSec = nextSec,
+            completedSessions = if (phase == PomodoroPhase.Focus) completedSessions + 1 else completedSessions,
+            endElapsedMs = nowElapsedMs + nextSec * 1000L,
         )
     }
 
@@ -258,11 +293,12 @@ internal fun FocusStandBody(
                     val active = p == pomodoro.preset
                     Box(
                         Modifier
+                            .minTouchTarget()
                             .clip(chipShape)
                             .background(if (active) Ytm.accentSoft else Ytm.npChip)
                             .border(1.dp, if (active) Ytm.accent else Ytm.line, chipShape)
                             .clickable { onPomodoro(pomodoro.selectPreset(p)) }
-                            .padding(horizontal = 11.dp, vertical = 6.dp),
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
                     ) {
                         Text(
                             p.label,
@@ -276,9 +312,10 @@ internal fun FocusStandBody(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier
+                        .minTouchTarget()
                         .clip(chipShape)
                         .background(Ytm.accent)
-                        .clickable { onPomodoro(pomodoro.toggleRunning()) }
+                        .clickable { onPomodoro(pomodoro.toggleRunning(SystemClock.elapsedRealtime())) }
                         .padding(horizontal = 22.dp, vertical = 10.dp),
                 ) {
                     Text(
@@ -344,11 +381,12 @@ internal fun FocusStandBody(
                     val active = opt == ambientKind
                     Box(
                         Modifier
+                            .minTouchTarget()
                             .clip(chipShape)
                             .background(if (active) Ytm.accent else Ytm.npChip)
                             .border(1.dp, if (active) Ytm.accent else Ytm.line, chipShape)
                             .clickable { soundPrefs.setAmbientKind(opt) }
-                            .padding(horizontal = 11.dp, vertical = 7.dp),
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
                     ) {
                         Text(
                             stringResource(ambientLabelRes(opt)),

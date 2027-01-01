@@ -411,6 +411,7 @@ private fun AppContent(model: AppModel, player: PlayerController, state: PlayerS
                             }
                         }
                     },
+                    onOpenRecap = { ui.go(Route.Stats) },
                     onOpenSettings = { ui.go(Route.Settings()) },
                     onOpenTheme = { ui.go(Route.Settings(SettingsPage.Theme)) },
                     modifier = Modifier.align(Alignment.CenterStart).then(covered),

@@ -1,18 +1,24 @@
 package io.github.grapedjuice.ytmrs.ui.home
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -23,7 +29,9 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import io.github.grapedjuice.ytmrs.R
 import io.github.grapedjuice.ytmrs.ui.Icons
+import io.github.grapedjuice.ytmrs.ui.LocalSpec
 import io.github.grapedjuice.ytmrs.ui.Ytm
+import io.github.grapedjuice.ytmrs.ui.ayana.ayanaChipShape
 import io.github.grapedjuice.ytmrs.ui.icon
 import io.github.grapedjuice.ytmrs.ui.lookSpacing
 import io.github.grapedjuice.ytmrs.ui.lookWeight
@@ -42,6 +50,8 @@ private val HeadingArrow = icon("heading_arrow", "M9.5 6l6 6-6 6", width = 2.5f)
  */
 @Composable
 internal fun HomeHeading(title: String, modifier: Modifier, onArrange: () -> Unit, size: TextUnit = 21.sp, side: String? = null, onOpen: () -> Unit) {
+    val style = LocalSpec.current.style
+    val ayana = style.isAyana
     Row(
         modifier.fillMaxWidth()
             .combinedClickable(
@@ -51,17 +61,41 @@ internal fun HomeHeading(title: String, modifier: Modifier, onArrange: () -> Uni
             .heightIn(min = 48.dp).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (ayana) {
+            Box(
+                Modifier
+                    .width(3.5.dp)
+                    .height(18.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(Ytm.accent),
+            )
+            Spacer(Modifier.width(9.dp))
+        }
         Text(
-            title, color = Ytm.text, fontSize = size, fontWeight = lookWeight(FontWeight.ExtraBold), letterSpacing = lookSpacing((-0.03).em), lineHeight = 1.15.em,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = side != null),
+            title, color = Ytm.text, fontSize = if (ayana) 19.5.sp else size, fontWeight = lookWeight(FontWeight.ExtraBold), letterSpacing = lookSpacing((-0.025).em), lineHeight = 1.15.em,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = ayana || side != null),
         )
         if (side == null) {
-            Spacer(Modifier.width(4.dp))
-            Icon(HeadingArrow, contentDescription = null, tint = Ytm.faint, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            if (ayana) {
+                val pillShape = ayanaChipShape(style)
+                Box(
+                    Modifier
+                        .clip(pillShape)
+                        .background(Ytm.accentSoft)
+                        .border(1.dp, Ytm.line2, pillShape)
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(HeadingArrow, contentDescription = null, tint = Ytm.accentText, modifier = Modifier.size(14.dp))
+                }
+            } else {
+                Icon(HeadingArrow, contentDescription = null, tint = Ytm.faint, modifier = Modifier.size(18.dp))
+            }
         } else {
-            Text(side, color = Ytm.dim, style = tight(13.sp, FontWeight.SemiBold), maxLines = 1, modifier = Modifier.padding(start = 10.dp))
+            Text(side, color = if (ayana) Ytm.accentText else Ytm.dim, style = tight(13.sp, FontWeight.SemiBold), maxLines = 1, modifier = Modifier.padding(start = 10.dp))
             Spacer(Modifier.width(2.dp))
-            Icon(Icons.ChevronRight, contentDescription = null, tint = Ytm.dim, modifier = Modifier.size(16.dp))
+            Icon(Icons.ChevronRight, contentDescription = null, tint = if (ayana) Ytm.accentText else Ytm.dim, modifier = Modifier.size(16.dp))
         }
     }
 }

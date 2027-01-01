@@ -13,15 +13,12 @@ import android.graphics.RectF
 import android.os.Build
 import android.text.TextPaint
 import android.util.SparseArray
-import io.github.grapedjuice.ytmrs.player.AudioSpectrum
 import io.github.grapedjuice.ytmrs.ui.LyricsMotion
-import kotlin.math.PI
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
 /**
  * Draws text from its pictures, each letter where it is this frame and as lit as it is. One for all lines, for draw
@@ -78,7 +75,21 @@ internal class QuadPainter {
         if (light == null || !light.live && !light.leaving) return
         for (i in words.indices) {
             val word = words[i]
-            wordLook(word, light, look)
+            if (style.motion == LyricsMotion.Fade) {
+                // Animation OFF: calm whole-line fade without per-character sweep or glow
+                if (light.leaving) {
+                    look.opacity = exitLight(light.exitFor)
+                } else if (light.on) {
+                    look.opacity = Curves.EASE.at((light.t - light.start) / LyricSeconds.LINE_FADE)
+                } else {
+                    look.opacity = 0f
+                }
+                look.start = LyricShare.EDGE_START_TO
+                look.end = LyricShare.EDGE_END_TO
+                look.glow = 0f
+            } else {
+                wordLook(word, light, look)
+            }
             if (look.opacity <= 0f || look.end <= 0f) continue
             if (style.glows && ink.glow ushr 24 != 0 && look.glow * style.em > LEAST_GLOW * style.dp) {
                 val blurred = pages.glow(body)
@@ -86,9 +97,8 @@ internal class QuadPainter {
                     // Over the words before it, under its own letters.
                     flush(canvas, letters, page.bitmap, page.shader)
                     val glowBoost = when (style.motion) {
-                        LyricsMotion.SoftBloom -> 1.45f
-                        LyricsMotion.SpringDepth -> 1.25f + AudioSpectrum.vocalEnergy * 0.35f
-                        LyricsMotion.CinemaSpotlight -> 1.30f
+                        LyricsMotion.SoftBloom -> 1.18f
+                        LyricsMotion.CinemaSpotlight -> 1.05f
                         else -> 1f
                     }
                     val share = (look.opacity * opacity * glowBoost).coerceAtMost(1f)
@@ -153,7 +163,11 @@ internal class QuadPainter {
         }
     }
 
-    /** Works out where all letters are now: anime OP/ED kinetic bounce & audio-reactive pulse per [LyricsMotion]. */
+    /**
+     * Computes each letter's resting or calm pose. Karaoke sweep presets stay rock-steady
+     * (zero bounce/scale jitter so eyes never tire); only [LyricsMotion.SpringDepth] adds the
+     * subtle classic float on sung letters.
+     */
     private fun place(body: LaidWords, page: GlyphPage, light: LineLight?, style: LyricsStyle) {
         val rows = body.rows
         val size = body.font.size
@@ -167,24 +181,10 @@ internal class QuadPainter {
         val t = light?.t ?: 0.0
         val moves = light != null && light.live && light.moves
         val on = light != null && moves && light.on
-        val voice = if (on) AudioSpectrum.vocalEnergy else 0f
-        val beat = if (on) AudioSpectrum.beatEnergy else 0f
-        val allowPop = when (style.motion) {
-            LyricsMotion.Fade -> false
-            else -> true
-        }
+        val classicFloat = style.motion == LyricsMotion.SpringDepth || style.motion == LyricsMotion.Glide || style.motion == LyricsMotion.Spring
         for (group in rows.groups) {
-            if (moves && allowPop && group.pops) {
+            if (moves && classicFloat && group.pops) {
                 groupPop(t - rows.words[group.first].start, pop)
-                val popBoost = when (style.motion) {
-                    LyricsMotion.SpringDepth -> 1.6f
-                    LyricsMotion.TelemetrySnap -> 1.3f
-                    LyricsMotion.SoftBloom -> 1.2f
-                    LyricsMotion.FluidSweep -> 0.8f
-                    else -> 0.6f
-                }
-                pop.shift *= popBoost
-                pop.width = 1f + (pop.width - 1f) * popBoost
             } else {
                 pop.shift = 0f
                 pop.width = 1f
@@ -194,21 +194,17 @@ internal class QuadPainter {
                 pops[i * 3] = group.mid
                 pops[i * 3 + 1] = pop.width
                 pops[i * 3 + 2] = pop.shift * size
-                val animateUnits = on && style.motion != LyricsMotion.Fade
+                val animateUnits = on && classicFloat && word.letters
                 for (n in word.units.indices) {
                     val unit = word.units[n]
                     val k = page.firsts[i] + n
                     if (animateUnits) {
-                        val delay = if (word.letters) word.waves[2 * n] else 0.0
-                        val length = if (word.letters) word.waves[2 * n + 1] else max(word.dur, 0.55)
-                        kineticLetterPose(
+                        calmLetterPose(
                             motion = style.motion,
                             e = t - word.start,
-                            delay = delay,
-                            length = length,
+                            delay = word.waves[2 * n],
+                            length = word.waves[2 * n + 1],
                             long = word.long,
-                            voice = voice,
-                            beat = beat,
                             out = pose,
                         )
                     } else {
@@ -433,92 +429,28 @@ internal class QuadPainter {
 }
 
 /**
- * Computes per-character / per-syllable anime OP/ED kinetic scale and lift, modulated by live
- * audio vocal & beat envelopes ([voice], [beat] in 0..1). Pure and zero-allocation.
+ * Computes calm, eye-friendly letter pose for [motion].
+ * All karaoke sweep presets ([LyricsMotion.FluidSweep], [LyricsMotion.SoftBloom],
+ * [LyricsMotion.CinemaSpotlight], [LyricsMotion.TelemetrySnap]) and [LyricsMotion.Fade] keep
+ * letters completely steady (`scale = 1f`, `lift = 0f`) so the synchronized dim-to-bright highlight
+ * sweep stays crystal clear without causing dizziness. Only [LyricsMotion.SpringDepth] adds the
+ * gentle classic float.
  */
-internal fun kineticLetterPose(
+internal fun calmLetterPose(
     motion: LyricsMotion,
     e: Double,
     delay: Double,
     length: Double,
     long: Boolean,
-    voice: Float,
-    beat: Float,
     out: LetterPose,
 ) {
-    if (motion == LyricsMotion.Fade) {
-        out.lift = 0f
-        out.scale = 1f
-        return
-    }
-    val dur = max(length, 0.22)
-    val q = (e - delay) / dur
-    if (q < 0.0) {
-        out.lift = 0f
-        out.scale = 1f
-        return
-    }
-    val p = q.coerceAtMost(1.0).toFloat()
-    val v = voice.coerceIn(0f, 1f)
-    val b = beat.coerceIn(0f, 1f)
-    // Gentle reactive vocal breathing while the syllable stays active in the current line
-    val sustain = (1f - ((q - 0.30).coerceAtLeast(0.0) / 1.9).coerceIn(0.0, 1.0).toFloat())
-
     when (motion) {
-        LyricsMotion.SpringDepth, LyricsMotion.Glide, LyricsMotion.Spring, LyricsMotion.Auto -> {
-            // Energetic Anime OP bounce: crisp elastic pop + live voice-reactive swell
-            val peakScale = (1.24f + v * 0.14f + if (long) 0.06f else 0f).coerceAtMost(1.40f)
-            val peakLift = 0.15f + b * 0.045f
-            if (p < 0.32f) {
-                val k = Curves.EASE_OUT.at(p / 0.32)
-                out.scale = mix(1f, peakScale, k)
-                out.lift = peakLift * k
-            } else {
-                val k = Curves.EASE_IN_OUT.at((p - 0.32) / 0.68)
-                val restScale = 1.03f + v * 0.08f * sustain
-                out.scale = mix(peakScale, restScale, k)
-                out.lift = mix(peakLift, 0.03f + v * 0.025f * sustain, k)
-            }
+        LyricsMotion.SpringDepth, LyricsMotion.Glide, LyricsMotion.Spring -> {
+            letterFloat(e, delay, max(length, 0.22), long, out)
+            // Cap swell gently so even long held syllables stay calm and readable
+            out.scale = out.scale.coerceAtMost(1.06f)
         }
-
-        LyricsMotion.FluidSweep -> {
-            // Smooth Anime ED rolling sine wave across characters
-            val wave = sin(p * PI).toFloat().coerceAtLeast(0f)
-            val swell = (0.18f + v * 0.11f) * wave + v * 0.06f * sustain
-            out.scale = (1f + swell).coerceAtMost(1.34f)
-            out.lift = 0.11f * wave + 0.02f * sustain
-        }
-
-        LyricsMotion.CinemaSpotlight -> {
-            // Theatrical Anime ED: dignified zoom + vocal presence glow
-            val wave = sin(p * PI).toFloat().coerceAtLeast(0f)
-            val hold = Curves.EASE_OUT.at(min(p / 0.45, 1.0))
-            out.scale = (1f + 0.15f * wave + 0.04f * hold + v * 0.09f * sustain).coerceAtMost(1.32f)
-            out.lift = 0.09f * wave + 0.025f * hold
-        }
-
-        LyricsMotion.TelemetrySnap -> {
-            // Rhythmic beat-reactive Walkman/Shinkai precision punch
-            val peakScale = (1.17f + b * 0.11f).coerceAtMost(1.30f)
-            if (p < 0.20f) {
-                val k = Curves.EASE_OUT.at(p / 0.20)
-                out.scale = mix(1f, peakScale, k)
-                out.lift = 0.075f * k
-            } else {
-                val k = Curves.EASE_OUT.at((p - 0.20) / 0.80)
-                out.scale = mix(peakScale, 1.02f + b * 0.05f * sustain, k)
-                out.lift = mix(0.075f, 0.015f, k)
-            }
-        }
-
-        LyricsMotion.SoftBloom -> {
-            // Ethereal anime ballad float + soft vocal bloom
-            val wave = sin(p * PI).toFloat().coerceAtLeast(0f)
-            out.scale = (1f + (0.21f + v * 0.12f) * wave + v * 0.07f * sustain).coerceAtMost(1.36f)
-            out.lift = 0.15f * wave + 0.035f * sustain
-        }
-
-        LyricsMotion.Fade -> {
+        else -> {
             out.lift = 0f
             out.scale = 1f
         }

@@ -39,6 +39,11 @@ class JamCodesTest {
     @Test
     fun links() {
         for (link in listOf(
+            "ayana://jam/ABC234",
+            "ayana://jam/ABC234/",
+            "AYANA://JAM/abc234",
+            "ayana://jam/?c=ABC234",
+            "ayana://jam/JMAB-C234",
             "aeri://jam/ABC234",
             "aeri://jam/ABC234/",
             "AERI://JAM/abc234",

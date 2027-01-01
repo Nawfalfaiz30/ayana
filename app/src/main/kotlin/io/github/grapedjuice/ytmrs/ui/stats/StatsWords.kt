@@ -12,6 +12,7 @@ import io.github.grapedjuice.ytmrs.innertube.Link
 import io.github.grapedjuice.ytmrs.innertube.Track
 import io.github.grapedjuice.ytmrs.player.Insight
 import io.github.grapedjuice.ytmrs.player.ListenStats
+import io.github.grapedjuice.ytmrs.player.PlayFrom
 import io.github.grapedjuice.ytmrs.player.StatsBar
 import io.github.grapedjuice.ytmrs.player.StatsMath
 import io.github.grapedjuice.ytmrs.player.StatsPeriod
@@ -61,6 +62,34 @@ class StatsWords(private val ui: Ui, private val context: Context, private val l
     fun date(day: Long): String {
         val d = LocalDate.ofEpochDay(day)
         return (if (d.year == LocalDate.ofEpochDay(today).year) dayAndMonth else withYear).format(d)
+    }
+
+    fun fullDateWithYear(day: Long): String = withYear.format(LocalDate.ofEpochDay(day))
+
+    fun shortDate(day: Long): String = shortDay.format(LocalDate.ofEpochDay(day))
+
+    fun weekdayAndDate(day: Long): String {
+        val d = LocalDate.ofEpochDay(day)
+        return "${d.dayOfWeek.getDisplayName(TextStyle.FULL_STANDALONE, locale)}, ${shortDay.format(d)}"
+    }
+
+    fun shortWeekday(index0Mon: Int): String =
+        DayOfWeek.of((index0Mon % 7) + 1).getDisplayName(TextStyle.SHORT_STANDALONE, locale)
+
+    fun hourTick(hour: Int): String = hours.format(LocalTime.of(hour % 24, 0))
+
+    fun hourRange(startHour: Int, endHour: Int): String =
+        "${hourTick(startHour)} - ${hourTick(endHour)}"
+
+    fun sourceKindName(kind: String): String = when (kind) {
+        PlayFrom.PLAYLIST -> string(R.string.playlists)
+        PlayFrom.ALBUM -> string(R.string.albums)
+        PlayFrom.ARTIST -> string(R.string.artists)
+        PlayFrom.RADIO -> string(R.string.recap_source_radio)
+        PlayFrom.QUEUE -> string(R.string.recap_source_queue)
+        PlayFrom.JAM -> string(R.string.jam)
+        PlayFrom.SONG, PlayFrom.SONGS -> string(R.string.songs)
+        else -> kind.replaceFirstChar { it.titlecase(locale) }
     }
 
     /** "December 17 – 23". */

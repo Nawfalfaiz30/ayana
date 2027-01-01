@@ -17,7 +17,7 @@ import io.github.grapedjuice.ytmrs.ui.PlayerCover
 import io.github.grapedjuice.ytmrs.ui.SongLyrics
 import io.github.grapedjuice.ytmrs.ui.SongLyricsPrefs
 import io.github.grapedjuice.ytmrs.ui.lyrics.LetterPose
-import io.github.grapedjuice.ytmrs.ui.lyrics.kineticLetterPose
+import io.github.grapedjuice.ytmrs.ui.lyrics.calmLetterPose
 import io.github.grapedjuice.ytmrs.ui.settings.AyanaTransferCodec
 import io.github.grapedjuice.ytmrs.ui.specOf
 import org.junit.Assert.assertEquals
@@ -50,7 +50,9 @@ class AyanaV22ThemeAndUiTest {
         assertEquals(6, surfaces.size)
         assertEquals(6, visualizers.size)
         assertEquals(6, seekBars.size)
-        assertEquals(6, motions.size)
+        // All 6 themes default to calm, zero-bounce karaoke sweep variants (distinctly curated, never dizzying)
+        assertTrue(motions.size >= 4)
+        assertTrue(motions.all { it != LyricsMotion.Fade && it != LyricsMotion.SpringDepth })
 
         assertTrue(LookStyle.Sakura.usesGlass)
         assertTrue(LookStyle.Glass.usesGlass)
@@ -137,6 +139,15 @@ class AyanaV22ThemeAndUiTest {
         state = state.copy(remainingSec = 42, running = true).reset()
         assertEquals(15 * 60, state.remainingSec)
         assertFalse(state.running)
+
+        // Monotonic elapsed-time sync prevents drift across screen sleep/doze
+        val started = PomodoroState(preset = PomodoroPreset.Sprint, remainingSec = 10).toggleRunning(nowElapsedMs = 100_000L)
+        assertEquals(110_000L, started.endElapsedMs)
+        val after6s = started.syncNow(106_000L)
+        assertEquals(4, after6s.remainingSec)
+        val afterPhaseEnd = started.syncNow(112_000L)
+        assertEquals(PomodoroPhase.Break, afterPhaseEnd.phase)
+        assertEquals(1, afterPhaseEnd.completedSessions)
     }
 
     @Test
@@ -177,39 +188,26 @@ class AyanaV22ThemeAndUiTest {
     }
 
     @Test
-    fun animeKineticLyrics_scalesSyllablesAndReactsToVoiceEnergy() {
-        val quiet = LetterPose()
-        val loud = LetterPose()
-        kineticLetterPose(
-            motion = LyricsMotion.SpringDepth,
-            e = 0.16,
-            delay = 0.0,
-            length = 0.50,
-            long = false,
-            voice = 0f,
-            beat = 0f,
-            out = quiet,
-        )
-        kineticLetterPose(
-            motion = LyricsMotion.SpringDepth,
-            e = 0.16,
-            delay = 0.0,
-            length = 0.50,
-            long = false,
-            voice = 0.9f,
-            beat = 0.8f,
-            out = loud,
-        )
-        // Active syllable visibly scales up (> 1.20x) and grows further with vocal energy
-        assertTrue("Expected SpringDepth active scale > 1.20, got ${quiet.scale}", quiet.scale > 1.20f)
-        assertTrue("Expected loud vocal scale (${loud.scale}) > quiet (${quiet.scale})", loud.scale > quiet.scale + 0.06f)
-        assertTrue("Expected visible upward lift > 0.10 em, got ${loud.lift}", loud.lift > 0.10f)
+    fun karaokeLyricsPose_staysSteadyWithoutDizzyBounceAcrossSweepModes() {
+        // Karaoke sweep modes keep letters completely steady (scale = 1.0, lift = 0.0) so sweep never causes dizziness
+        for (mode in listOf(
+            LyricsMotion.FluidSweep,
+            LyricsMotion.SoftBloom,
+            LyricsMotion.CinemaSpotlight,
+            LyricsMotion.TelemetrySnap,
+            LyricsMotion.Fade,
+        )) {
+            val pose = LetterPose()
+            calmLetterPose(mode, e = 0.25, delay = 0.0, length = 0.60, long = true, out = pose)
+            assertEquals("Expected steady 1.0x scale for $mode", 1f, pose.scale, 0.001f)
+            assertEquals("Expected zero vertical bounce for $mode", 0f, pose.lift, 0.001f)
+        }
 
-        // Fade mode stays calm at 1.0x with zero lift
-        val fadePose = LetterPose()
-        kineticLetterPose(LyricsMotion.Fade, 0.16, 0.0, 0.50, false, 0.9f, 0.9f, fadePose)
-        assertEquals(1f, fadePose.scale, 0.001f)
-        assertEquals(0f, fadePose.lift, 0.001f)
+        // Classic SpringDepth applies only a gentle bounded float (scale <= 1.06f)
+        val classic = LetterPose()
+        calmLetterPose(LyricsMotion.SpringDepth, e = 0.36, delay = 0.0, length = 0.90, long = true, out = classic)
+        assertTrue("Expected gentle classic lift > 0", classic.lift > 0f && classic.lift <= 0.06f)
+        assertTrue("Expected gentle bounded scale <= 1.06f, got ${classic.scale}", classic.scale in 1.0f..1.06f)
     }
 
     @Test

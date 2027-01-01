@@ -4,8 +4,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -45,16 +45,20 @@ internal fun AyanaSpectrumBar(
     val light = Ytm.light
     val secondary = ayanaSecondaryAccent(style, light)
     val track = Ytm.npTrack
-    val liveBands: FloatArray = if (playing && !motion.still) {
-        val state by AudioSpectrum.bands.collectAsState()
-        state
+    // Hold State<FloatArray> without reading `.value` during composition so ~30fps updates
+    // invalidate the Canvas draw phase directly (0 recompositions per frame).
+    val bandsState: State<FloatArray>? = if (playing && !motion.still) {
+        AudioSpectrum.bands.collectAsState()
     } else {
-        IdleBands
+        null
     }
-    // Peak-hold memory for Walkman PeakMeter
+    // Peak-hold memory and reusable Path buffers (zero allocations during draw)
     val peakHold = remember { FloatArray(AudioSpectrum.BAND_COUNT) { 0.08f } }
+    val linePath = remember { Path() }
+    val fillPath = remember { Path() }
 
     Canvas(modifier.fillMaxWidth().height(height)) {
+        val liveBands = bandsState?.value ?: IdleBands
         val count = AudioSpectrum.BAND_COUNT
         val w = size.width
         val h = size.height
@@ -65,8 +69,8 @@ internal fun AyanaSpectrumBar(
             VisualizerStyle.WaveRibbon -> {
                 // Aozora Blue: flowing continuous summer wave ribbon + soft vertical gradient fill
                 val stepX = w / (count - 1).coerceAtLeast(1)
-                val linePath = Path()
-                val fillPath = Path()
+                linePath.reset()
+                fillPath.reset()
                 val baseY = h - 2.dp.toPx()
                 fillPath.moveTo(0f, baseY)
                 for (i in 0 until count) {

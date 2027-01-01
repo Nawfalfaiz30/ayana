@@ -125,6 +125,10 @@ fun LyricsOptionsSheet(ui: Ui, state: PlayerState) {
             Column(Modifier.weight(3f)) { AlignmentPick(o) { v -> lyr.setOptions { it.copy(align = v) } } }
         }
         FlowRow(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val animOn = o.motion != LyricsMotion.Fade
+            Chip(stringResource(R.string.lyrics_karaoke_sweep), animOn) {
+                lyr.setOptions { it.copy(motion = if (animOn) LyricsMotion.Fade else LyricsMotion.Auto) }
+            }
             Chip(stringResource(R.string.keep_screen_on), o.keepScreenOn) { lyr.setOptions { it.copy(keepScreenOn = !it.keepScreenOn) } }
             // Weight, spacing and movement, on a sheet of their own so the lyrics show above it.
             val press = remember { MutableInteractionSource() }
@@ -236,11 +240,11 @@ internal fun lyricsMotions(): List<String> = LyricsLook.MOTIONS.map { m ->
     stringResource(
         when (m) {
             LyricsMotion.Auto -> R.string.style_follow_theme
-            LyricsMotion.SpringDepth, LyricsMotion.Glide, LyricsMotion.Spring -> R.string.lyrics_motion_spring_depth
             LyricsMotion.FluidSweep -> R.string.lyrics_motion_fluid_sweep
+            LyricsMotion.SoftBloom -> R.string.lyrics_motion_bloom
             LyricsMotion.CinemaSpotlight -> R.string.lyrics_motion_cinema
             LyricsMotion.TelemetrySnap -> R.string.lyrics_motion_telemetry
-            LyricsMotion.SoftBloom -> R.string.lyrics_motion_bloom
+            LyricsMotion.SpringDepth, LyricsMotion.Glide, LyricsMotion.Spring -> R.string.lyrics_motion_spring_depth
             LyricsMotion.Fade -> R.string.lyrics_motion_fade
         },
     )

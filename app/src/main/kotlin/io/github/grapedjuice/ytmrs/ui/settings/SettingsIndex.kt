@@ -113,6 +113,7 @@ internal val settingEntries: List<SettingEntry> = listOf(
     SettingEntry(SettingsPage.Lyrics, R.string.alignment_label, "left center right lyrics"),
     SettingEntry(SettingsPage.Lyrics, R.string.lyrics_spacing, "gap height lyrics"),
     SettingEntry(SettingsPage.Lyrics, R.string.lyrics_motion, "animation spring scroll lyrics"),
+    SettingEntry(SettingsPage.Lyrics, R.string.lyrics_karaoke_sweep, "karaoke sweep highlight animation fade calm lyrics"),
     SettingEntry(SettingsPage.Lyrics, R.string.lyrics_dim_far, "fade blur other lines lyrics"),
     SettingEntry(SettingsPage.Lyrics, R.string.lyrics_hide_controls, "buttons full screen lyrics"),
     SettingEntry(SettingsPage.Lyrics, R.string.word_sync, "karaoke syllable word by word lyrics"),
@@ -242,5 +243,6 @@ internal val settingEntries: List<SettingEntry> = listOf(
     SettingEntry(SettingsPage.About, R.string.license, "gpl open source legal"),
     SettingEntry(SettingsPage.Licenses, R.string.licenses, "third party notices credits copyright gpl apache mit"),
     SettingEntry(SettingsPage.About, R.string.source_code, "github repository open source"),
+    SettingEntry(SettingsPage.About, R.string.upstream_project, "aeri upstream fork github source code original"),
     SettingEntry(SettingsPage.About, R.string.steps_again, "tutorial hints tour help guide learn gestures start show again introduction"),
 )

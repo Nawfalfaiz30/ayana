@@ -4,6 +4,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -392,9 +393,49 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
     LazyColumn(state = list, modifier = Modifier.underGlass().fillMaxSize(), contentPadding = if (picks.on) pageEndPadding() else dockPadding()) {
         names.set(1, if (chip.songs) songs.map { it.title } else emptyList())
         item(key = "top") {
-            Column(Modifier.statusBarsPadding().padding(top = 20.dp)) {
-                PageTitle(stringResource(R.string.nav_library))
-                if (LocalSpec.current.style.isAyana) {
+            val style = LocalSpec.current.style
+            val ayana = style.isAyana
+            Column(Modifier.statusBarsPadding().padding(top = 18.dp)) {
+                if (ayana) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                        verticalAlignment = Alignment.Bottom,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                stringResource(R.string.library_kicker_jp),
+                                color = Ytm.accentText,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.08.em,
+                                maxLines = 1,
+                                modifier = Modifier.padding(bottom = 2.dp),
+                            )
+                            Text(
+                                stringResource(R.string.nav_library),
+                                color = Ytm.text,
+                                fontSize = 31.sp,
+                                lineHeight = 1.08.em,
+                                letterSpacing = lookSpacing((-0.035).em),
+                                fontWeight = lookWeight(FontWeight.ExtraBold),
+                            )
+                        }
+                        val recapShape = io.github.grapedjuice.ytmrs.ui.ayana.ayanaChipShape(style)
+                        Row(
+                            modifier = Modifier
+                                .minTouchTarget()
+                                .clip(recapShape)
+                                .background(Ytm.accentSoft)
+                                .border(1.dp, Ytm.accent.copy(alpha = 0.45f), recapShape)
+                                .clickable { ui.go(Route.Stats) }
+                                .padding(horizontal = 12.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(Icons.Stats, contentDescription = null, tint = Ytm.accentText, modifier = Modifier.size(15.dp))
+                            Text(stringResource(R.string.recap_nav_label), color = Ytm.accentText, style = tight(12.5.sp, FontWeight.ExtraBold))
+                        }
+                    }
                     AyanaLibraryQuickCards(
                         activeChip = chip,
                         localCount = localTracks.size,
@@ -408,8 +449,13 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
                             lib.view.setChip(LibChip.Tags)
                         },
                     )
+                } else {
+                    PageTitle(stringResource(R.string.nav_library))
                 }
-                val chips = LibChip.entries.filter { it.there(signedIn, podcasts) }
+                // On Ayana themes, LocalFiles and Tags already have dedicated quick cards above — avoid duplicate filter chips.
+                val chips = LibChip.entries.filter {
+                    it.there(signedIn, podcasts) && (!ayana || (it != LibChip.LocalFiles && it != LibChip.Tags))
+                }
                 val chipRow = rememberLazyListState()
                 // Opened on a chip further along than the row shows: that one comes into view.
                 LaunchedEffect(chip) {
@@ -623,6 +669,10 @@ private fun BoxScope.Library(model: AppModel, state: PlayerState, list: LazyList
                         onPlayAll = { if (songs.isNotEmpty()) ui.player.playAll(songs, PlaySource(SourceKind.Songs, "#$activeTag")) },
                         onShuffleMix = { playPersonalTagMix(ui, activeTag, songs) },
                         onDownloadTag = { downloadPersonalTagTracks(ui, activeTag, songs) },
+                        onDeleteTag = { tag ->
+                            personalTags.deleteTag(tag)
+                            ui.toast(ui.string(R.string.toast_tag_deleted, tag))
+                        },
                     )
                 }
                 items(songs.size, key = { "tg-$activeTag-" + songs[it].id }, contentType = { "song" }) { i ->
@@ -811,13 +861,25 @@ private fun LibRow(it: LibItem) {
     val spot = remember { CoverSpot() }
     val px = coverPx(56.dp)
     val corners = Ytm.corners
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 72.dp).combinedClickable(onLongClick = it.onLong, onClick = { it.open(origin(it, spot.box(), 14f * corners.thumb, px)) }).padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val shape = if (it.round) CircleShape else Ytm.corners.thumb(14)
+    val style = LocalSpec.current.style
+    val ayana = style.isAyana
+    val rowMod = if (ayana) {
+        val cardShape = io.github.grapedjuice.ytmrs.ui.ayana.ayanaCardShape(style)
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .then(with(io.github.grapedjuice.ytmrs.ui.ayana.AyanaCardBridge) { Modifier.framedSurface(cardShape, accented = it.pinned) })
+            .heightIn(min = 70.dp)
+            .combinedClickable(onLongClick = it.onLong, onClick = { it.open(origin(it, spot.box(), 14f * corners.thumb, px)) })
+            .padding(start = 10.dp, end = 4.dp, top = 7.dp, bottom = 7.dp)
+    } else {
+        Modifier.fillMaxWidth().heightIn(min = 72.dp).combinedClickable(onLongClick = it.onLong, onClick = { it.open(origin(it, spot.box(), 14f * corners.thumb, px)) }).padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)
+    }
+    Row(rowMod, verticalAlignment = Alignment.CenterVertically) {
+        val shape = if (it.round) CircleShape else Ytm.corners.thumb(if (ayana) 12 else 14)
         val art = it.art
-        if (art != null) art(Modifier.size(56.dp).clip(shape)) else Cover(it.thumbs, 56.dp, Modifier.size(56.dp).onPlaced { lc -> spot.at = lc }, shape)
+        val artSize = if (ayana) 52.dp else 56.dp
+        if (art != null) art(Modifier.size(artSize).clip(shape)) else Cover(it.thumbs, artSize, Modifier.size(artSize).onPlaced { lc -> spot.at = lc }, shape)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(it.title, color = Ytm.text, maxLines = 1, overflow = TextOverflow.Ellipsis, style = tight(15.sp, lookWeight(FontWeight.SemiBold), (-0.005).em))
@@ -841,6 +903,35 @@ private fun LibTile(it: LibItem, modifier: Modifier) {
     val spot = remember { CoverSpot() }
     val px = coverPx(libTileWidth())
     val corners = Ytm.corners
+    val style = LocalSpec.current.style
+    if (style.isAyana) {
+        val cardShape = io.github.grapedjuice.ytmrs.ui.ayana.ayanaCardShape(style)
+        val innerShape = if (it.round) CircleShape else RoundedCornerShape((io.github.grapedjuice.ytmrs.ui.ayana.craftOf(style).cardRadiusDp - 6).coerceAtLeast(4).dp)
+        Column(
+            modifier
+                .then(with(io.github.grapedjuice.ytmrs.ui.ayana.AyanaCardBridge) { Modifier.framedSurface(cardShape, accented = it.pinned) })
+                .combinedClickable(onLongClick = it.onLong, onClick = { it.open(origin(it, spot.box(), 18f * corners.card, px)) })
+                .padding(8.dp),
+            horizontalAlignment = if (it.round) Alignment.CenterHorizontally else Alignment.Start,
+        ) {
+            val m = Modifier.fillMaxWidth().aspectRatio(1f).clip(innerShape)
+            val art = it.art
+            if (art != null) art(m) else Cover(it.thumbs, libTileWidth(), m.onPlaced { lc -> spot.at = lc }, innerShape)
+            Spacer(Modifier.height(9.dp))
+            Text(it.title, color = Ytm.text, fontSize = 14.sp, fontWeight = lookWeight(FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = if (it.round) TextAlign.Center else TextAlign.Start)
+            if ((it.sub.isNotEmpty() || it.pinned || it.onPhone) && !it.round) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
+                    if (it.pinned) {
+                        Icon(Icons.Pin, contentDescription = stringResource(R.string.pinned), tint = Ytm.accentText, modifier = Modifier.size(13.dp).graphicsLayer { rotationZ = 30f })
+                        Spacer(Modifier.width(5.dp))
+                    }
+                    if (it.onPhone) OnPhoneMark()
+                    if (it.sub.isNotEmpty()) Text(it.sub, color = Ytm.dim, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+        return
+    }
     Column(modifier.clip(corners.cardPress(20)).combinedClickable(onLongClick = it.onLong, onClick = { it.open(origin(it, spot.box(), 20f * corners.card, px)) }), horizontalAlignment = if (it.round) Alignment.CenterHorizontally else Alignment.Start) {
         val shape = if (it.round) CircleShape else corners.card(20)
         val m = Modifier.fillMaxWidth().aspectRatio(1f).clip(shape)
@@ -863,11 +954,22 @@ private fun LibTile(it: LibItem, modifier: Modifier) {
 
 @Composable
 private fun NewPlaylistRow(onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 72.dp).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(56.dp).clip(Ytm.corners.thumb(14)).background(Ytm.accentSoft), contentAlignment = Alignment.Center) {
+    val style = LocalSpec.current.style
+    val ayana = style.isAyana
+    val rowMod = if (ayana) {
+        val cardShape = io.github.grapedjuice.ytmrs.ui.ayana.ayanaCardShape(style)
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .then(with(io.github.grapedjuice.ytmrs.ui.ayana.AyanaCardBridge) { Modifier.framedSurface(cardShape) })
+            .heightIn(min = 68.dp)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 7.dp)
+    } else {
+        Modifier.fillMaxWidth().heightIn(min = 72.dp).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 6.dp)
+    }
+    Row(rowMod, verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(if (ayana) 52.dp else 56.dp).clip(Ytm.corners.thumb(if (ayana) 12 else 14)).background(Ytm.accentSoft), contentAlignment = Alignment.Center) {
             Icon(Icons.Plus, contentDescription = null, tint = Ytm.accentText, modifier = Modifier.size(22.dp))
         }
         Spacer(Modifier.width(12.dp))
@@ -937,13 +1039,23 @@ fun OfflineNotice(onClick: (() -> Unit)? = null) {
 internal fun FilterChip(label: String, on: Boolean, end: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
     // Drawn 36 tall (taller with large text), taps land in 48; the press shows on the drawn chip.
     val press = remember { MutableInteractionSource() }
+    val style = LocalSpec.current.style
+    val ayana = style.isAyana
+    val shape = if (ayana) io.github.grapedjuice.ytmrs.ui.ayana.ayanaChipShape(style) else CircleShape
     Box(
         Modifier.minTouchTarget().clickable(interactionSource = press, indication = null, role = Role.Tab, onClick = onClick).semantics { selected = on },
         contentAlignment = Alignment.Center,
     ) {
         Box(
             Modifier.heightIn(min = 36.dp)
-                .chipBox(on, press, Modifier.clip(CircleShape).background(if (on) Ytm.chipSelBg else Ytm.surface).indication(press, LocalIndication.current))
+                .chipBox(
+                    on,
+                    press,
+                    Modifier.clip(shape)
+                        .background(if (on) Ytm.chipSelBg else Ytm.surface)
+                        .then(if (ayana) Modifier.border(1.dp, if (on) Ytm.accent else Ytm.line2, shape) else Modifier)
+                        .indication(press, LocalIndication.current),
+                )
                 .padding(horizontal = 16.dp, vertical = 4.dp),
             contentAlignment = Alignment.Center,
         ) {

@@ -42,11 +42,11 @@ class LyricsLookTest {
         assertEquals(
             listOf(
                 LyricsMotion.Auto,
-                LyricsMotion.SpringDepth,
                 LyricsMotion.FluidSweep,
+                LyricsMotion.SoftBloom,
                 LyricsMotion.CinemaSpotlight,
                 LyricsMotion.TelemetrySnap,
-                LyricsMotion.SoftBloom,
+                LyricsMotion.SpringDepth,
                 LyricsMotion.Fade,
             ),
             LyricsLook.MOTIONS,

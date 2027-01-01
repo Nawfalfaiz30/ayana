@@ -1,11 +1,19 @@
 package io.github.grapedjuice.ytmrs.player
 
+import io.github.grapedjuice.ytmrs.innertube.Link
+import io.github.grapedjuice.ytmrs.innertube.Thumb
+import io.github.grapedjuice.ytmrs.innertube.Track
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.nio.file.Files
+import java.time.LocalDate
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
@@ -107,12 +115,113 @@ class AyanaV22PlayerTest {
     }
 
     @Test
-    fun audioPipelineStatus_formatsTelemetryLabels() {
+    fun audioPipelineStatus_formatsHonestTelemetryLabels() {
         val f48 = AudioPipelineInfo(sampleRate = 48_000, isFloat = true, channels = 2)
-        assertEquals("32-bit Float", f48.bitLabel)
+        assertEquals("32-bit Float PCM", f48.bitLabel)
         assertEquals("48 kHz", f48.khzLabel)
         val p44 = AudioPipelineInfo(sampleRate = 44_100, isFloat = false, channels = 2)
-        assertEquals("16-bit PCM", p44.bitLabel)
+        assertEquals("32-bit Float DSP · 16-bit PCM", p44.bitLabel)
         assertEquals("44.1 kHz", p44.khzLabel)
+    }
+
+    @Test
+    fun recapDetailsMath_computesHeatmapPeakHoursNeverSkippedAndSources() {
+        val day1 = LocalDate.of(2026, 12, 24).toEpochDay()
+        val day2 = LocalDate.of(2026, 12, 25).toEpochDay()
+        val today = LocalDate.of(2027, 1, 1).toEpochDay()
+
+        val t1 = Track(
+            id = "s1",
+            title = "ただ君に晴れ",
+            artists = listOf(Link("Yorushika", "art1")),
+            album = Link("second person", "alb1"),
+            duration = 200,
+            thumbs = listOf(Thumb("https://example.com/1.jpg", 400, 400)),
+        )
+        val t2 = Track(
+            id = "s2",
+            title = "Plagiarism",
+            artists = listOf(Link("Yorushika", "art1")),
+            album = Link("Plagiarism", "alb2"),
+            duration = 240,
+            thumbs = listOf(Thumb("https://example.com/2.jpg", 400, 400)),
+        )
+
+        fun playAt(track: Track, epochDay: Long, hour: Int, heardMs: Long, ended: PlayEnd, ctx: String = PlayFrom.PLAYLIST): Play =
+            Play(
+                song = track,
+                startedMs = epochDay * StatsMath.DAY_MS + hour * StatsMath.HOUR_MS,
+                utcOffsetMin = 0,
+                heardMs = heardMs,
+                lengthMs = (track.duration ?: 200) * 1000L,
+                ended = ended,
+                context = PlayContext(ctx),
+            )
+
+        val plays = listOf(
+            // Dec 24 at 22:00 & 23:00 (2 finished plays of t1)
+            playAt(t1, day1, 22, 200_000L, PlayEnd.Done),
+            playAt(t1, day1, 23, 200_000L, PlayEnd.Done),
+            // Dec 25 at 00:00 (1 finished play of t2 + 1 quick skip of t2)
+            playAt(t2, day2, 0, 240_000L, PlayEnd.Done),
+            playAt(t2, day2, 0, 10_000L, PlayEnd.Changed),
+        )
+
+        val stats = StatsMath.of(plays, StatsPeriod.Month, today)!!
+        val details = RecapDetailsMath.of(plays, StatsPeriod.Month, today, stats)
+
+        assertEquals(2, details.activeDays)
+        assertEquals(30, details.totalPeriodDays)
+        assertEquals(2, details.periodLongestStreak)
+        // t2 was skipped once so only t1 qualifies as Never Skipped
+        assertEquals(listOf("s1"), details.neverSkipped.map { it.item.id })
+        // 3 of 4 plays finished (75%), 1 of 4 skipped (25%)
+        assertEquals(75, details.playedToEndPercent)
+        assertEquals(25, details.skippedPercent)
+        assertEquals(PlayFrom.PLAYLIST, details.topSourceKind)
+        assertEquals(100, details.topSourcePercent)
+        // Peak 3-hour circular window wraps midnight: 22:00 -> 01:00
+        val peak = details.peakWindow
+        assertNotNull(peak)
+        assertEquals(22, peak!!.startHour)
+        assertEquals(1, peak.endHour)
+        // Heatmap is 7x24 with non-zero activity on Dec 24 (Thursday = 3) at 22h
+        assertEquals(7, details.heatmapMs.size)
+        assertEquals(24, details.heatmapMs[0].size)
+        assertEquals(200_000L, details.heatmapMs[StatsMath.weekday(day1)][22])
+        // Biggest day is Dec 24 (400s > Dec 25 250s)
+        assertEquals(day1, details.biggestDay?.from)
+        assertEquals("second person", details.biggestDay?.topLabel)
+    }
+
+    @Test
+    fun trackBookmarkStore_preservesCorruptFileAsBackupWithoutSilentLoss() = runBlocking {
+        val dir = Files.createTempDirectory("ayana-bm-test").toFile()
+        try {
+            val file = File(dir, "track_bookmarks.json")
+            file.writeText("{corrupt_json!!!")
+            val store = TrackBookmarkStore { file }
+            store.awaitLoaded()
+            val bak = File(dir, "track_bookmarks.json.bak")
+            assertTrue("Corrupt file must be backed up as .bak", bak.exists())
+            assertEquals("{corrupt_json!!!", bak.readText())
+            // Subsequent add still works cleanly on fresh state
+            store.add("t1", 30_000L, "Reff")
+            assertEquals(1, store.forTrack("t1").size)
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun standaloneAmbientPlayer_handlesRapidStartStopWithoutLeakingRunningState() {
+        val params = AmbientParams().apply { set(AmbientKind.Off, 0) }
+        val player = StandaloneAmbientPlayer(params, context = null)
+        assertFalse(player.isRunning())
+        repeat(5) {
+            player.start()
+            player.stop()
+        }
+        assertFalse(player.isRunning())
     }
 }

@@ -89,9 +89,15 @@ class Pick(val on: Boolean, val toggle: () -> Unit)
 /** A text field to find songs in a list: 42 high, round, on the surface. [hint] shows while it is empty; [onFocus] hears when it is typed in and left. */
 @Composable
 internal fun FindBox(state: TextFieldState, hint: Int, modifier: Modifier, onFocus: (Boolean) -> Unit = {}) {
-    val shape = Ytm.corners.button(21)
+    val style = LocalSpec.current.style
+    val shape = if (style.isAyana) io.github.grapedjuice.ytmrs.ui.ayana.ayanaChipShape(style) else Ytm.corners.button(21)
+    val boxMod = when {
+        isGlass() -> Modifier.glassPane(shape) { it.surface }
+        style.isAyana -> with(io.github.grapedjuice.ytmrs.ui.ayana.AyanaCardBridge) { Modifier.framedSurface(shape) }
+        else -> Modifier.clip(shape).background(Ytm.surface)
+    }
     Row(
-        modifier.heightIn(min = 42.dp).then(if (isGlass()) Modifier.glassPane(shape) { it.surface } else Modifier.clip(shape).background(Ytm.surface)).padding(start = 14.dp, end = 4.dp),
+        modifier.heightIn(min = 42.dp).then(boxMod).padding(start = 14.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Search, contentDescription = null, tint = Ytm.dim, modifier = Modifier.size(18.dp))

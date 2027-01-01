@@ -201,13 +201,15 @@
     <string name="seek_style_ruler">Pitch Ruler (Walkman)</string>
     <string name="seek_style_classic">Classic Line</string>
 
-    <string name="lyrics_motion_spring_depth">Spring Depth (DoF)</string>
-    <string name="lyrics_motion_fluid_sweep">Fluid Sweep</string>
+    <string name="lyrics_motion_spring_depth">Gentle Float (Classic)</string>
+    <string name="lyrics_motion_fluid_sweep">Karaoke Sweep</string>
     <string name="lyrics_motion_cinema">Cinema Spotlight</string>
-    <string name="lyrics_motion_telemetry">Telemetry Snap</string>
-    <string name="lyrics_motion_bloom">Soft Bloom</string>
+    <string name="lyrics_motion_telemetry">Telemetry Rail</string>
+    <string name="lyrics_motion_bloom">Karaoke Glow</string>
+    <string name="lyrics_karaoke_sweep">Karaoke highlight animation</string>
+    <string name="lyrics_karaoke_sweep_detail">Letters start dim and brighten smoothly in sync as each syllable is sung. Turn off for plain calm line fade.</string>
 
-    <string name="ayana_settings_audio_ready">32-bit Float DSP ready</string>
+    <string name="ayana_settings_audio_ready">32-bit Float DSP · 16-bit PCM</string>
     <string name="sound_pipeline">Audio path</string>
     <string name="ambient_fireplace">Fireplace</string>
     <string name="ambient_cafe">Cafe</string>
@@ -231,4 +233,46 @@
     <string name="player_cover_circle">Circle</string>
     <string name="studio_short">Studio</string>
     <string name="studio_sheet_title">Studio &amp; Sound</string>
+
+    <!-- v2.3.0: Recap, Story, Tag delete, Library header & GPL upstream attribution -->
+    <string name="upstream_project">Upstream project (Aeri)</string>
+    <string name="tag_delete">Delete tag</string>
+    <string name="tag_clear">Clear tag</string>
+    <string name="toast_tag_deleted">Deleted tag %1$s</string>
+    <string name="library_kicker_jp">蔵書 · COLLECTION</string>
+    <string name="recap_nav_label">Recap</string>
+    <string name="recap_kicker_jp">回顧 · LISTENING RECAP</string>
+    <string name="recap_this_device">This device</string>
+    <plurals name="recap_hero_narrative">
+        <item quantity="one">of music, led by %1$s. You came back to %2$s %3$d time.</item>
+        <item quantity="other">of music, led by %1$s. You came back to %2$s %3$d times.</item>
+    </plurals>
+    <string name="recap_hero_narrative_artist">of music, led by %1$s.</string>
+    <string name="recap_hero_narrative_plain">of music heard on this device.</string>
+    <plurals name="recap_active_days">
+        <item quantity="one">music on %1$d of %2$d day</item>
+        <item quantity="other">music on %1$d of %2$d days</item>
+    </plurals>
+    <string name="recap_play_story">Play the story</string>
+    <string name="recap_share_card">Share card</string>
+    <string name="recap_mostly_subject">Mostly %1$s</string>
+    <string name="recap_never_skipped">Never skipped</string>
+    <string name="recap_never_skipped_empty">No unskipped tracks recorded in this period yet.</string>
+    <string name="recap_when_you_listen">When you listen</string>
+    <string name="recap_peak_hours">Peak hours</string>
+    <string name="recap_biggest_day">Biggest day</string>
+    <string name="recap_longest_streak">Longest streak</string>
+    <string name="recap_played_to_end">Played to the end</string>
+    <string name="recap_skipped">Skipped</string>
+    <string name="recap_mostly_from">Mostly started from</string>
+    <string name="recap_source_radio">Radio</string>
+    <string name="recap_source_queue">Queue</string>
+    <string name="recap_story_total_kicker">YOUR LISTENING TIME</string>
+    <string name="recap_story_rhythm_kicker">YOUR LISTENING RHYTHM</string>
+    <string name="recap_story_end_kicker">THAT\'S YOUR RECAP</string>
+    <string name="recap_story_tap_hint">Tap left or right to navigate</string>
+    <plurals name="recap_days_count">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
 </resources>

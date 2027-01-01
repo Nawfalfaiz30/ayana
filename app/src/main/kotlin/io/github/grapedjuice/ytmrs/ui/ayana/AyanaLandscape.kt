@@ -1,7 +1,9 @@
 package io.github.grapedjuice.ytmrs.ui.ayana
 
 import android.content.res.Configuration
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -170,6 +172,7 @@ internal fun navRailTotalWidth(): Dp {
 internal fun AyanaNavRail(
     selected: Tab,
     onSelectTab: (Tab) -> Unit,
+    onOpenRecap: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenTheme: () -> Unit,
     modifier: Modifier = Modifier,
@@ -228,6 +231,14 @@ internal fun AyanaNavRail(
             )
             Spacer(Modifier.height(6.dp))
         }
+        RailButton(
+            icon = Icons.Stats,
+            label = stringResource(R.string.recap_nav_label),
+            active = false,
+            shape = shape,
+            onClick = onOpenRecap,
+        )
+        Spacer(Modifier.height(6.dp))
         RailButton(
             icon = SettingsGearIcon,
             label = stringResource(R.string.nav_settings),
@@ -713,11 +724,14 @@ internal fun DeskStandOverlay(
     var showControls by remember { mutableStateOf(true) }
     var controlTouchCount by remember { mutableIntStateOf(0) }
 
-    // Tick Pomodoro only while running (isolated to Focus mode)
+    // Tick Pomodoro against monotonic SystemClock.elapsedRealtime() so doze never causes drift
     LaunchedEffect(pomodoro.running) {
+        if (pomodoro.running && pomodoro.endElapsedMs == null) {
+            pomodoro = pomodoro.syncNow(SystemClock.elapsedRealtime())
+        }
         while (pomodoro.running) {
-            delay(1000)
-            pomodoro = pomodoro.tick()
+            delay(500)
+            pomodoro = pomodoro.syncNow(SystemClock.elapsedRealtime())
         }
     }
 
@@ -732,10 +746,21 @@ internal fun DeskStandOverlay(
         }
     }
 
-    // Standalone procedural ambient engine when in Focus Mode with music paused & ambient selected
+    // Standalone procedural ambient engine when in Focus Mode with music paused & ambient selected.
+    // Stops cleanly on ON_STOP so minimizing the app never leaves background audio running silently.
     val ambientKind by services.soundPrefs.ambientKind.collectAsState()
-    val standaloneAmbient = remember(services.soundPrefs) { StandaloneAmbientPlayer(services.soundPrefs.params.ambient) }
-    val needStandalone = standMode == StandMode.Focus && !state.isPlaying && ambientKind != AmbientKind.Off
+    val standaloneAmbient = remember(services.soundPrefs, context) {
+        StandaloneAmbientPlayer(services.soundPrefs.params.ambient, context)
+    }
+    var appForeground by remember { mutableStateOf(true) }
+    LifecycleStartEffect(standaloneAmbient) {
+        appForeground = true
+        onStopOrDispose {
+            appForeground = false
+            standaloneAmbient.stop()
+        }
+    }
+    val needStandalone = appForeground && standMode == StandMode.Focus && !state.isPlaying && ambientKind != AmbientKind.Off
     LaunchedEffect(needStandalone) {
         standaloneAmbient.setActive(needStandalone)
     }
@@ -1190,20 +1215,20 @@ private fun DeskThemeCover(
         CoverFrameStyle.WashiGallery -> RoundedCornerShape(20.dp)
         else -> RoundedCornerShape(16.dp)
     }
-    val spinDeg = if (walkman && playing && !LocalMotion.current.still) {
+    val spinState = if (walkman && playing && !LocalMotion.current.still) {
         val inf = rememberInfiniteTransition(label = "deskCdSpin")
         inf.animateFloat(
             initialValue = 0f,
             targetValue = 360f,
             animationSpec = infiniteRepeatable(tween(18_000, easing = LinearEasing), RepeatMode.Restart),
             label = "deskCdDeg",
-        ).value
-    } else 0f
+        )
+    } else null
 
     val sizedMod = if (size != null) modifier.size(size) else modifier
     Box(
         modifier = sizedMod
-            .graphicsLayer { rotationZ = spinDeg }
+            .graphicsLayer { rotationZ = spinState?.value ?: 0f }
             .clip(shape)
             .border(1.5.dp, if (frame == CoverFrameStyle.FrostedHalo || frame == CoverFrameStyle.TelemetryHud) Ytm.accent.copy(alpha = 0.55f) else Ytm.line2, shape)
             .background(Ytm.placeholder),

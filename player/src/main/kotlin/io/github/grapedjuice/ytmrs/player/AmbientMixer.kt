@@ -1,7 +1,10 @@
 package io.github.grapedjuice.ytmrs.player
 
+import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioTrack
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.PI
@@ -297,48 +300,103 @@ class AmbientMixer(private val params: AmbientParams, rate: Int) {
 /**
  * Lightweight standalone PCM ambient runner for Focus / Study Mode when music is paused.
  * Synthesizes via [AmbientMixer] on a dedicated background thread using Android's native
- * float [AudioTrack], stopping cleanly whenever music resumes or Focus Mode closes.
+ * float [AudioTrack]. Each session owns an isolated stop token to avoid stop/start races
+ * and requests transient-safe AudioFocus when a [context] is supplied.
  */
-class StandaloneAmbientPlayer(private val params: AmbientParams) {
-    private val running = AtomicBoolean(false)
-    @Volatile private var worker: Thread? = null
+class StandaloneAmbientPlayer(
+    private val params: AmbientParams,
+    private val context: Context? = null,
+) {
+    private class Session {
+        val alive = AtomicBoolean(true)
+        @Volatile var pausedByFocus = false
+        @Volatile var thread: Thread? = null
+    }
+
+    private val lock = Any()
+    private var activeSession: Session? = null
+
+    fun isRunning(): Boolean = synchronized(lock) { activeSession?.alive?.get() == true }
 
     fun setActive(active: Boolean) {
         if (active) start() else stop()
     }
 
     fun start() {
-        if (!running.compareAndSet(false, true)) return
-        val t = Thread({
-            val rate = 32_000
-            val channels = 2
-            val minBuf = AudioTrack.getMinBufferSize(
-                rate,
-                AudioFormat.CHANNEL_OUT_STEREO,
-                AudioFormat.ENCODING_PCM_FLOAT,
-            ).coerceAtLeast(4096)
-            val track = runCatching {
-                AudioTrack.Builder()
-                    .setAudioAttributes(
-                        AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_MEDIA)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                            .build(),
-                    )
-                    .setAudioFormat(
-                        AudioFormat.Builder()
-                            .setEncoding(AudioFormat.ENCODING_PCM_FLOAT)
-                            .setSampleRate(rate)
-                            .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
-                            .build(),
-                    )
-                    .setBufferSizeInBytes(minBuf * 2)
-                    .setTransferMode(AudioTrack.MODE_STREAM)
+        val session: Session
+        synchronized(lock) {
+            if (activeSession?.alive?.get() == true) return
+            session = Session()
+            activeSession = session
+        }
+
+        val audioManager = runCatching { context?.applicationContext?.getSystemService(AudioManager::class.java) }.getOrNull()
+        val audioAttrs = runCatching {
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                .build()
+        }.getOrNull()
+        val focusRequest = if (audioManager != null && audioAttrs != null) {
+            runCatching {
+                val listener = AudioManager.OnAudioFocusChangeListener { change ->
+                    when (change) {
+                        AudioManager.AUDIOFOCUS_LOSS -> stopSession(session)
+                        AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
+                        AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> session.pausedByFocus = true
+                        AudioManager.AUDIOFOCUS_GAIN -> session.pausedByFocus = false
+                    }
+                }
+                AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                    .setAudioAttributes(audioAttrs)
+                    .setOnAudioFocusChangeListener(listener)
                     .build()
             }.getOrNull()
+        } else {
+            null
+        }
+
+        val t = Thread({
+            var hasFocus = false
+            if (audioManager != null && focusRequest != null) {
+                val res = runCatching { audioManager.requestAudioFocus(focusRequest) }.getOrDefault(AudioManager.AUDIOFOCUS_REQUEST_FAILED)
+                if (res != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+                    clearSession(session)
+                    return@Thread
+                }
+                hasFocus = true
+            }
+            val rate = 32_000
+            val channels = 2
+            val minBuf = runCatching {
+                AudioTrack.getMinBufferSize(
+                    rate,
+                    AudioFormat.CHANNEL_OUT_STEREO,
+                    AudioFormat.ENCODING_PCM_FLOAT,
+                )
+            }.getOrDefault(4096).coerceAtLeast(4096)
+            val track = if (audioAttrs != null) {
+                runCatching {
+                    AudioTrack.Builder()
+                        .setAudioAttributes(audioAttrs)
+                        .setAudioFormat(
+                            AudioFormat.Builder()
+                                .setEncoding(AudioFormat.ENCODING_PCM_FLOAT)
+                                .setSampleRate(rate)
+                                .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
+                                .build(),
+                        )
+                        .setBufferSizeInBytes(minBuf * 2)
+                        .setTransferMode(AudioTrack.MODE_STREAM)
+                        .build()
+                }.getOrNull()
+            } else null
             if (track == null || track.state != AudioTrack.STATE_INITIALIZED) {
                 track?.release()
-                running.set(false)
+                if (hasFocus && audioManager != null && focusRequest != null) {
+                    try { audioManager.abandonAudioFocusRequest(focusRequest) } catch (_: Throwable) {}
+                }
+                clearSession(session)
                 return@Thread
             }
             val mixer = AmbientMixer(params, rate)
@@ -347,7 +405,11 @@ class StandaloneAmbientPlayer(private val params: AmbientParams) {
             val frame = FloatArray(channels)
             try {
                 track.play()
-                while (running.get()) {
+                while (session.alive.get()) {
+                    if (session.pausedByFocus) {
+                        Thread.sleep(60)
+                        continue
+                    }
                     var any = false
                     for (i in 0 until blockFrames) {
                         frame[0] = 0f
@@ -370,16 +432,45 @@ class StandaloneAmbientPlayer(private val params: AmbientParams) {
                     track.release()
                 } catch (_: IllegalStateException) {
                 }
-                running.set(false)
+                if (hasFocus && audioManager != null && focusRequest != null) {
+                    try { audioManager.abandonAudioFocusRequest(focusRequest) } catch (_: Throwable) {}
+                }
+                clearSession(session)
             }
         }, "AyanaFocusAmbient").apply { isDaemon = true }
-        worker = t
-        t.start()
+
+        synchronized(lock) {
+            if (activeSession === session && session.alive.get()) {
+                session.thread = t
+                t.start()
+            }
+        }
     }
 
     fun stop() {
-        running.set(false)
-        worker?.interrupt()
-        worker = null
+        val current = synchronized(lock) {
+            val s = activeSession
+            activeSession = null
+            s
+        }
+        current?.let {
+            it.alive.set(false)
+            it.thread?.interrupt()
+        }
+    }
+
+    private fun stopSession(session: Session) {
+        synchronized(lock) {
+            if (activeSession === session) activeSession = null
+        }
+        session.alive.set(false)
+        session.thread?.interrupt()
+    }
+
+    private fun clearSession(session: Session) {
+        session.alive.set(false)
+        synchronized(lock) {
+            if (activeSession === session) activeSession = null
+        }
     }
 }
