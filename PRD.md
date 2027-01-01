@@ -233,7 +233,6 @@ flowchart LR
 
 ## 6. Kebutuhan Non-Fungsional
 
-- **Ukuran APK:** APK release `arm64-v8a` maksimal **7,5 MB** (basis saat ini 5,80 MB; penambahan `values-in`, ikon vektor, dan modul lokal diperkirakan menambah <0,6 MB).
 - **Performa Lirik:** menghilangkan timeout proxy 2,5 detik sehingga lirik dari Unison/LRCLib tampil lebih cepat pada lagu yang belum di-cache.
 - **Privasi dan Jaringan:**
   - 0 telemetry/analytics/crash reporting.
